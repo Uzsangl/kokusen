@@ -1892,7 +1892,7 @@ Object.assign(ENEMIES, {
   // 共闘降臨★5:ゼノ【適応】。トキバミの抜け落ちが本来より進んだ世界線で、時間移動で肉体が弱るボトルネックを解消したゼノ(始まりの前のゼノの完全上位互換)
   xa_body: { ...ENEMIES.xeno_body, name: 'ゼノ【適応】', secret: null, hp: 12000,
     traits: [{ key: 'hardshell', name: '鋼の刻・適応', desc: 'DFSは下げられない。巻き戻っても下がらない', noHalf: true },
-      { key: 'regen', name: '刻戻り', desc: 'ラリーが終わるたびにHP2500回復', heal: 2500 },
+      { key: 'regen', name: '刻戻り', desc: 'ラリーが終わるたびにHP500回復', heal: 500 },
       { key: 'unbreak', name: '適応した肉体', desc: `${BREAK_NAME}で受けるダメージ半減`, cut: 0.5 }],
     actions: {
       rock:     { name: '圧し止め', rate: RATE.huge, selfPerm: { atk: 2000 }, seal: 1 },
