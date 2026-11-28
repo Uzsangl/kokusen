@@ -3114,6 +3114,7 @@ function adaptKind(S, side, me) {
     else if (A.win >= 13 && A.nl >= 6) { A.st = 'ura'; A.left = 5; A.uraL = 0; }   // 13ラリーでプレイヤーの勝ち+あいこが6回以上なら、5ラリー裏読み
     else { if (A.win >= 13) { A.win = 0; A.nl = 0; } if (A.gap <= 0) lottery(); }
   }
+  if (A.st === 'persona' && !tbl.kinds.includes(A.kind)) lottery();   // ボスが入れ替わって(肉体⇄精神離脱体)、今の性格を持っていなければ、すぐ抽選
   A.low[S.hist.length] = foe && lowHp(foe) ? HAND_KEYS.filter((h) => guardHand(foe, h)) : null;   // このラリーの前に、相手がピンチで守りの技を持っていたか
   return A.st === 'persona' ? A.kind : A.st;
 }
