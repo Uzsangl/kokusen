@@ -4641,6 +4641,139 @@ async function sakibareRainbowFx() {
 // BREAKの瞬間:画面のガラスにひびが走り、もう一度ひびが伸びてから、砕け散る
 // at:ひびの起点(省略すると勝負の枠の中央)、onBreak:ガラスが砕ける瞬間に呼ぶ
 // instant:ひびを走らせずに、すぐ砕く(ガチャの板の3回目のタップ)
+// ===== BREAKのあとに降ってくるガラスの破片(最後の1枚に顔が映る)=====
+// 割れたあと、小さめの破片6個と大きな破片1枚が、縦の軸(85度)まわりに回りながら上から降ってくる。
+// 大きな破片が真ん中を通るあいだはスロー。その面に、BREAKしたキャラの顔が映る(こちらは青、相手は紫で左右逆)。
+// 映る顔:ふつうはそのキャラ自身。カジ・カジ【始】はナギ、レイはアワイ、ツル・ツル・天眼は目が赤く光るツル・天眼
+const GlassFall = (() => {
+  const VW = 780, VH = 1520, F = 1400, CAMZ = 1400;   // 決まった大きさの仮の画面で計算して、実際の画面に合わせて縮める
+  const FACE_OF = { kaji: 'nagi', p_kaji_shi: 'nagi', rei: 'awai', tsuru: 'tsuru_red', p_tsuru_ten: 'tsuru_red' };
+  const imgs = {};
+  const load = (src) => imgs[src] || (imgs[src] = new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; }));
+  // 映る顔の絵(ふちをぼかして、四角く見えないようにする)
+  async function faceOf(ch) {
+    const key = FACE_OF[ch.id] || ICON_ALIAS[ch.id] || ch.id;
+    let im, crop;
+    if (key === 'nagi') { im = await load('img/nagi-face.webp'); crop = [0, 0, 512, 512]; }
+    else {
+      const id = key === 'tsuru_red' ? 'tsuru2' : key;
+      if (!ICON_IDS.has(id)) return null;
+      im = await load(`icons/${id}.webp${ICON_REV[id] ? '?r=' + ICON_REV[id] : ''}`); crop = [30, 14, 132, 132];   // 顔のあたりを大きく
+    }
+    if (!im) return null;
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+    g.drawImage(im, crop[0], crop[1], crop[2], crop[3], 0, 0, 512, 512);
+    if (key === 'tsuru_red') {   // ツル・天眼の目を赤く光らせる(アイコンの目の位置)
+      g.globalCompositeOperation = 'lighter';
+      for (const [ex, ey] of [[88, 62], [115, 60]]) {
+        const x = (ex - crop[0]) / crop[2] * 512, y = (ey - crop[1]) / crop[3] * 512;
+        for (const [r, col] of [[60, 'rgba(140,0,12,.9)'], [28, 'rgba(255,40,50,.95)'], [11, 'rgba(255,190,180,1)']]) {
+          const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+        }
+      }
+      g.globalCompositeOperation = 'source-over';
+    }
+    g.globalCompositeOperation = 'destination-in';
+    const m = g.createRadialGradient(256, 266, 130, 256, 266, 256); m.addColorStop(0, '#000'); m.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = m; g.fillRect(0, 0, 512, 512);
+    return c;
+  }
+  // すりガラスのくもり
+  let TEX = null;
+  const tex = () => { if (TEX) return TEX; TEX = document.createElement('canvas'); TEX.width = TEX.height = 256; const t = TEX.getContext('2d');
+    for (let i = 0; i < 700; i++) { const x = Math.random() * 256, y = Math.random() * 256, r = 6 + Math.random() * 30, g = t.createRadialGradient(x, y, 0, x, y, r), a = Math.random() * 0.07; g.addColorStop(0, `rgba(225,238,250,${a})`); g.addColorStop(1, 'rgba(225,238,250,0)'); t.fillStyle = g; t.fillRect(x - r, y - r, r * 2, r * 2); }
+    return TEX; };
+  const rot = (v, k, a) => { const c = Math.cos(a), s = Math.sin(a), d = k[0] * v[0] + k[1] * v[1] + k[2] * v[2];
+    return [v[0] * c + (k[1] * v[2] - k[2] * v[1]) * s + k[0] * d * (1 - c), v[1] * c + (k[2] * v[0] - k[0] * v[2]) * s + k[1] * d * (1 - c), v[2] * c + (k[0] * v[1] - k[1] * v[0]) * s + k[2] * d * (1 - c)]; };
+  const proj = (q) => { const z = q[2] + CAMZ; return [VW / 2 + (F * q[0]) / z, VH / 2 + (F * q[1]) / z, z]; };
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = (a) => { const n = Math.hypot(...a) || 1; return a.map((x) => x / n); };
+  const LIGHT = norm([0.4, -0.8, -0.5]);
+  const glint = (n, pos) => { const view = norm([-pos[0], -pos[1], -(pos[2] + CAMZ)]), h = norm([LIGHT[0] + view[0], LIGHT[1] + view[1], LIGHT[2] + view[2]]); return Math.pow(Math.abs(dot(n, h)), 30); };
+  const seg = (k, pts) => { for (let i = 0; i < pts.length - 1; i++) { const [k0, v0] = pts[i], [k1, v1] = pts[i + 1]; if (k <= k1) return v0 + (v1 - v0) * (k - k0) / (k1 - k0); } return pts[pts.length - 1][1]; };
+
+  async function play(ch, foe) {
+    if (REDUCE || FX.short) return;
+    const face = ch ? await faceOf(ch) : null;
+    const cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
+    cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;';
+    $('fx').appendChild(cv);
+    const g = cv.getContext('2d'), sc = Math.max(cv.width / VW, cv.height / VH) * 0.92, ox = (cv.width - VW * sc) / 2, oy = (cv.height - VH * sc) / 2;
+    // 色:こちらは青、相手は紫
+    const C = foe ? { edge: '200,170,255', glow: '190,150,255', fill: 'rgba(12,4,20,.36)', dim: '14,0,28', side: [205, 185, 255] } : { edge: '170,205,255', glow: '150,195,255', fill: 'rgba(3,10,28,.38)', dim: '0,8,30', side: [200, 225, 255] };
+    const mir = foe ? -1 : 1;   // 相手は左右逆
+    const tan5 = Math.tan(5 * Math.PI / 180), AXIS = [-mir * Math.sin(5 * Math.PI / 180), Math.cos(5 * Math.PI / 180), 0];
+    const tilt = ([x, y]) => [x - mir * y * tan5, y];
+    // 時間の流れ:大きな破片が真ん中を通るあいだだけスロー
+    const T = foe ? { A: 0.25, SA: 0.62, SB: 1.27, B: 1.7, END: 1.95 } : { A: 0.25, SA: 0.7, SB: 1.8, B: 2.2, END: 2.5 };
+    const rate = (t) => (t < T.SA - 0.25 ? 1 : t < T.SA ? 1 - 0.88 * (t - (T.SA - 0.25)) / 0.25 : t < T.SB ? 0.12 : t < T.SB + 0.25 ? 0.12 + 0.88 * (t - T.SB) / 0.25 : 1);
+    const tab = [0]; for (let i = 1; i <= 3000; i++) tab.push(tab[i - 1] + rate((i - 0.5) / 1000) / 1000);
+    const simT = (t) => tab[Math.max(0, Math.min(3000, Math.round(t * 1000)))];
+    const HA = simT(T.A), HB = simT(T.B), KS = (simT(T.SA) - HA) / (HB - HA), KE = (simT(T.SB) - HA) / (HB - HA), MID = simT((T.SA + T.SB) / 2);
+    const HERO = [[12, -455], [190, -170], [255, 70], [150, 300], [-15, 455], [-180, 195], [-250, -30], [-160, -235]].map(([x, y]) => tilt([x * 0.8 * mir, y * 0.8]));
+    const SMALL = [[-230, -380, 0.32, -520, 3400, 1.6], [210, -250, 0.40, 380, 3000, -1.3], [-300, 300, 0.34, 250, 2600, 2.0], [360, 200, 0.36, -380, 2800, 1.1], [-140, -150, 0.28, 620, 3200, -1.8], [150, -820, 0.20, -760, 3600, 2.4]]
+      .map(([x, z, s, ym, v, w]) => { const j = () => 0.75 + Math.random() * 0.5, pts = [[(Math.random() - 0.5) * 40, -430], [150 * j(), -150 * j()], [170 * j(), 110 * j()], [(Math.random() - 0.5) * 40, 430], [-160 * j(), 160 * j()], [-150 * j(), -120 * j()]];
+        return { x: x * mir, z, v, w: w * mir, local: pts.map(([a, b]) => tilt([a * s, b * s])), th: 16 * s + 6, a0: Math.random() * 6.28, st0: MID - (ym + 1600) / v }; });
+    const TX = tex();
+    // 厚みのある板。faceFn で表の面の中身を描く
+    function slab(local, th, pos, ang, blur, faceFn) {
+      const tf = (x, y, z) => { const r = rot([x, y, z], AXIS, ang); return [r[0] + pos[0], r[1] + pos[1], r[2] + pos[2]]; };
+      const front = local.map(([x, y]) => tf(x, y, 0)), back = local.map(([x, y]) => tf(x, y, th));
+      if (front.some((q) => q[2] + CAMZ < 60)) return;
+      const nF = norm(rot([0, 0, -1], AXIS, ang)), view = norm([-pos[0], -pos[1], -(pos[2] + CAMZ)]);
+      g.save(); g.filter = blur > 1.5 ? `blur(${(blur * sc).toFixed(1)}px)` : 'none';
+      const n = local.length;
+      for (let i = 0; i < n; i++) {   // 切り口(厚み):光を受けて明るい
+        const a = front[i], b = front[(i + 1) % n], c = back[(i + 1) % n], d = back[i], sn = norm(cross(sub(b, a), sub(d, a)));
+        if (dot(sn, view) < 0) continue;
+        const gl = glint(sn, pos), base = 0.3 + 0.55 * Math.abs(dot(sn, LIGHT)), p = [a, b, c, d].map(proj);
+        g.fillStyle = `rgba(${C.side[0]},${C.side[1]},${C.side[2]},${Math.min(1, base * 0.75 + gl)})`;
+        g.beginPath(); p.forEach((q, k) => (k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.fill();
+      }
+      const pf = front.map(proj), facing = Math.pow(Math.max(0, dot(nF, view)), 3), gF = glint(nF, pos);
+      const path = () => { g.beginPath(); pf.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); };
+      path(); g.fillStyle = C.fill; g.fill();
+      g.save(); g.clip();
+      const xs = pf.map((q) => q[0]), ys = pf.map((q) => q[1]), bx = Math.min(...xs), bw = Math.max(...xs) - bx, by = Math.min(...ys), bh = Math.max(...ys) - by;
+      if (faceFn) faceFn(bx, by, bw, bh, facing);
+      g.globalAlpha = 0.6; g.drawImage(TX, 20, 30, 200, 200, bx - bw * 0.1, by, bw * 1.2, bh * 0.65);   // すりガラスのくもり
+      const gl = Math.min(0.75, facing * 0.3 + gF * 1.2);
+      if (gl > 0.02) { g.globalAlpha = gl; const rg = g.createRadialGradient(bx + bw * 0.4, by + bh * 0.78, 0, bx + bw * 0.4, by + bh * 0.78, bh * 0.48); rg.addColorStop(0, `rgba(${C.glow},1)`); rg.addColorStop(1, `rgba(${C.glow},0)`); g.fillStyle = rg; g.fillRect(bx, by, bw, bh); }
+      g.restore();
+      path(); g.lineJoin = 'round'; g.lineWidth = 2.2 * (F / (pos[2] + CAMZ)); g.shadowColor = `rgba(${C.edge},.95)`; g.shadowBlur = 10 * sc; g.strokeStyle = `rgba(245,250,255,${0.75 + Math.min(0.25, gF)})`; g.stroke();   // ふちが光る
+      g.restore();
+    }
+    function frame(t) {
+      const st = simT(t);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+      // 破片が降るあいだ、画面を少し暗く(こちらは青、相手は紫がかる)
+      const dim = Math.min(0.7, Math.max(0, (t - 0.05) / 0.3) * 0.7) * (t > T.B ? Math.max(0, 1 - (t - T.B) / 0.3) : 1);
+      g.fillStyle = `rgba(${C.dim},${dim})`; g.fillRect(0, 0, cv.width, cv.height);
+      g.setTransform(sc, 0, 0, sc, ox, oy);
+      const smallAt = (o) => { const tt = st - o.st0, y = -1600 + tt * o.v; return tt < 0 || y > 1900 ? null : { pos: [o.x, y, o.z], ang: o.a0 + tt * o.w * 3 }; };
+      const k = (st - HA) / (HB - HA);
+      const hero = k >= 0 && k <= 1 ? (() => { const y = seg(k, [[0, -1700], [KS, -110], [KE, 110], [1, 1800]]), u = (y + 1700) / 3500;
+        return { pos: [seg(k, [[0, 60 * mir], [KS, 15 * mir], [KE, -15 * mir], [1, -60 * mir]]), y, -640], ang: mir * (u - 0.5) * 1.2 * Math.PI * 2 }; })() : null;
+      const drawSmall = (o) => { const h = smallAt(o); if (h) slab(o.local, o.th, h.pos, h.ang, Math.abs(h.pos[2] + CAMZ - 760) / 140, null); };
+      SMALL.filter((o) => o.z > -640).sort((a, b) => b.z - a.z).forEach(drawSmall);
+      if (hero) slab(HERO, 20, hero.pos, hero.ang, Math.abs(hero.pos[2] + CAMZ - 720) / 160, face && ((bx, by, bw, bh, facing) => {
+        if (facing < 0.02) return;
+        const sz = Math.min(bw * 1.1, bh * 0.75);
+        g.save(); g.globalAlpha = 0.62 * facing; g.translate(bx + bw / 2, by + bh * 0.45); g.scale(-1, 1); g.drawImage(face, -sz / 2, -sz / 2, sz, sz); g.restore();   // 鏡なので左右が逆
+      }));
+      SMALL.filter((o) => o.z <= -640).sort((a, b) => b.z - a.z).forEach(drawSmall);
+    }
+    await new Promise((done) => {
+      const t0 = performance.now();
+      const step = (now) => { const t = (now - t0) / 1000; if (t >= T.END) { done(); return; } frame(t); requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+    cv.remove();
+  }
+  return { play };
+})();
+
 async function shatter(violet, at, onBreak, instant) {
   // 対戦画面の真ん中(PC版は枠が分かれているので、両方の手の間)から入る
   const st = $('stage').getBoundingClientRect();
@@ -5211,6 +5344,7 @@ async function normalRally(hand, cpuHand, why) {
 
   if (S.teams[0].breakReady) {
     await shatter(false);
+    await GlassFall.play(active(S.teams[0]).ch, false);   // 降ってくる破片に顔が映る(こちらは青)
     freeze(true);
     Sound.breakIn();
     await WazaCut.play(null, BREAK_NAME, 'rainbow', 1700);   // こちらのBREAKは虹。キャラなしで大きく
@@ -5256,6 +5390,7 @@ async function playerBreak(hand) {
 // 相手のBREAK。forced は対人戦で相手が選んだ手
 async function cpuBreak(forced) {
   await shatter(true);
+  await GlassFall.play(active(S.teams[1]).ch, true);   // 相手のBREAK:紫で左右逆、相手のキャラの顔が映る
   freeze(true);
   Sound.breakIn();
   await WazaCut.play(null, BREAK_NAME, 'purple', 1600, true);   // 相手のBREAKは紫(左右逆)
