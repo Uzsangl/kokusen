@@ -4068,7 +4068,8 @@ const WazaCut = (() => {
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
   const imgs = {};
   const imgOf = (src) => imgs[src] || (imgs[src] = Object.assign(new Image(), { src }));
-  function play(ch, name, kind, ms = 1150) {
+  // flip:相手の技。キャラは右、文字は左寄り、流れる向きも左右逆
+  function play(ch, name, kind, ms = 1150, flip = false) {
     const cv = $('wazaCut'); if (!cv) return Promise.resolve();
     const ctx = cv.getContext('2d'), P = PAL[kind];
     const base = ICON_ALIAS[ch.id] || ch.id, img = ICON_IDS.has(base) ? imgOf(`icons/${base}.webp${ICON_REV[base] ? '?r=' + ICON_REV[base] : ''}`) : null;
@@ -4081,7 +4082,7 @@ const WazaCut = (() => {
     // 文字は一度だけ作っておく
     const tc = document.createElement('canvas'); tc.width = W; tc.height = H; const tx = tc.getContext('2d');
     const fs = Math.min(230, W * 0.6 / [...name].length), kan = /[一-鿿]/.test(name) ? 0.6 : 1;
-    const FONT = `${fs}px "Dela Gothic One", "Hiragino Sans", sans-serif`, TX = W * 0.56, TY = H * 0.6;
+    const FONT = `${fs}px "Dela Gothic One", "Hiragino Sans", sans-serif`, TX = W * (flip ? 0.44 : 0.56), TY = H * 0.6;
     const prep = (c) => { c.translate(TX, TY); c.transform(1, 0, -0.22, 1, 0, 0); c.font = FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; };
     tx.save(); prep(tx);
     const top = -fs * 0.55, bot = fs * 0.55;
@@ -4129,6 +4130,7 @@ const WazaCut = (() => {
       const bg = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.7);
       bg.addColorStop(0, rgba(kind === 'white' ? P.deep : P.main, 1)); bg.addColorStop(0.55, rgba(P.deep, 1)); bg.addColorStop(1, P.base);
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      ctx.save(); if (flip) ctx.setTransform(-1, 0, 0, 1, W, 0);   // 背景だけ左右を裏返す(キャラと文字は裏返さない)
       ctx.globalCompositeOperation = 'lighter';
       for (const [yc, hh, x0] of [[H * 0.82, 70, 0], [H * 0.82, 22, 0], [H * 0.14, 56, W * 0.3], [H * 0.14, 16, W * 0.3]]) {
         const gb = ctx.createLinearGradient(0, yc - hh, 0, yc + hh);
@@ -4150,9 +4152,10 @@ const WazaCut = (() => {
         const x = ((p.x - t * p.sp) % W + W) % W, a = 0.5 + 0.5 * Math.sin(t * 6 + p.tw), r = p.r * 2.2;
         ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath(); ctx.moveTo(x, p.y - r); ctx.lineTo(x + r * 0.25, p.y); ctx.lineTo(x, p.y + r); ctx.lineTo(x - r * 0.25, p.y); ctx.closePath(); ctx.fill();
       }
+      ctx.restore();
       ctx.globalCompositeOperation = 'source-over';
-      // キャラは帯の手前。左からすべりこむ
-      const e = 1 - Math.pow(1 - Math.min(1, t / 0.2), 3), ox = -(1 - e) * W * 0.5, cx = W * 0.3 + ox, cy = H * 0.44;
+      // キャラは帯の手前。こちらは左から、相手は右からすべりこむ
+      const e = 1 - Math.pow(1 - Math.min(1, t / 0.2), 3), ox = (flip ? 1 : -1) * (1 - e) * W * 0.5, cx = W * (flip ? 0.7 : 0.3) + ox, cy = H * 0.44;
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3 * (1 - out);
       const au = ctx.createRadialGradient(cx, cy, sz * 0.2, cx, cy, sz * 0.62); au.addColorStop(0, rgba(P.main, 0.9)); au.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = au; ctx.fillRect(cx - sz, cy - sz, sz * 2, sz * 2); ctx.restore();
@@ -4184,10 +4187,10 @@ const WazaCut = (() => {
   const LV = { white: 0, blue: 1, green: 2, orange: 3, red: 4 };
   return { play, kindOf, LV };
 })();
-async function wazaCut(card, name, rate, dealt) {
+async function wazaCut(card, name, rate, dealt, foe) {
   const kind = WazaCut.kindOf(rate, dealt);
   Sound.wazaCut(WazaCut.LV[kind]);
-  await WazaCut.play(card.ch, name, kind);
+  await WazaCut.play(card.ch, name, kind, 1150, !!foe);
 }
 
 async function cutin(big, small, cls, ms) {
@@ -4709,9 +4712,8 @@ async function strike(side, hand, a, o, isBreak) {
   const lastKill = kill && S.over && S.winner === 0;   // 最後の敵を倒して勝ちが決まった(プチュンはこのときだけ)
   if (mine && o.hit) { S.maxHit = Math.max(S.maxHit || 0, dealt); if (o.hit.half && kill) S.rainbows = (S.rainbows || 0) + 1; }   // 称号用
   // 技名のカットイン:極大のときと、倒す一撃のとき
-  // こちらの技は、強さで色の変わるカットイン(試作)。相手の技は今までどおり
-  if (mine) await wazaCut(o.cards[side], a.name, rate, dealt);
-  else if (rate >= RATE.max) { Sound.cue(3); await cutin(a.name, RATE_LABEL[rate], 'red', 650); }
+  // 技名のカットイン(試作):強さで色が変わる。相手の技は左右逆
+  await wazaCut(o.cards[side], a.name, rate, dealt, !mine);
   setStage(mine ? 'win' : 'lose', `${HANDS[hand].power}「${a.name}」`);
   // ゼノ【仮面】の十の跳躍が、遅咲きの刻(ATK10倍)のBREAKで出たとき:赤と紫のガラスの破片と重低音
   const att = o.cards[side], lb = isBreak && hand === 'scissors' ? traitOf(att, 'lateBreak') : null;
