@@ -4072,10 +4072,11 @@ const WazaCut = (() => {
   const imgs = {};
   const imgOf = (src) => imgs[src] || (imgs[src] = Object.assign(new Image(), { src }));
   // flip:相手の技。キャラは右、文字は左寄り、流れる向きも左右逆
-  function play(ch, name, kind, ms = 1150, flip = false) {
+  function play(ch, name, kind, ms = 1500, flip = false) {
+    const solo = !ch;   // キャラなし(BREAKの告知):文字を真ん中に大きく
     const cv = $('wazaCut'); if (!cv) return Promise.resolve();
     const ctx = cv.getContext('2d'), P = PAL[kind];
-    const base = ICON_ALIAS[ch.id] || ch.id, img = ICON_IDS.has(base) ? imgOf(`icons/${base}.webp${ICON_REV[base] ? '?r=' + ICON_REV[base] : ''}`) : null;
+    const base = ch && (ICON_ALIAS[ch.id] || ch.id), img = ch && ICON_IDS.has(base) ? imgOf(`icons/${base}.webp${ICON_REV[base] ? '?r=' + ICON_REV[base] : ''}`) : null;
     let seed = 7; const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const streaks = Array.from({ length: 150 }, () => {
       const band = R(), y = band < 0.35 ? H * (0.74 + R() * 0.16) : band < 0.6 ? H * (0.06 + R() * 0.22) : R() * H;
@@ -4084,8 +4085,8 @@ const WazaCut = (() => {
     const parts = Array.from({ length: 40 }, () => ({ x: R() * W, y: R() * H, r: 1 + R() * 3, sp: 30 + R() * 120, tw: R() * 6 }));
     // 文字は一度だけ作っておく
     const tc = document.createElement('canvas'); tc.width = W; tc.height = H; const tx = tc.getContext('2d');
-    const fs = Math.min(230, W * 0.6 / [...name].length), kan = /[一-鿿]/.test(name) ? 0.6 : 1;
-    const FONT = `${fs}px "Dela Gothic One", "Hiragino Sans", sans-serif`, TX = W * (flip ? 0.44 : 0.56), TY = H * 0.6;
+    const fs = solo ? Math.min(320, W * 0.88 / [...name].length) : Math.min(230, W * 0.6 / [...name].length), kan = /[一-鿿]/.test(name) ? 0.6 : 1;
+    const FONT = `${fs}px "Dela Gothic One", "Hiragino Sans", sans-serif`, TX = solo ? W / 2 : W * (flip ? 0.44 : 0.56), TY = solo ? H * 0.52 : H * 0.6;
     const prep = (c) => { c.translate(TX, TY); c.transform(1, 0, -0.22, 1, 0, 0); c.font = FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; };
     tx.save(); prep(tx);
     const top = -fs * 0.55, bot = fs * 0.55;
@@ -4163,10 +4164,10 @@ const WazaCut = (() => {
       ctx.globalCompositeOperation = 'source-over';
       // キャラは帯の手前。こちらは左から、相手は右からすべりこむ
       const e = 1 - Math.pow(1 - Math.min(1, t / 0.2), 3), ox = (flip ? 1 : -1) * (1 - e) * W * 0.5, cx = W * (flip ? 0.7 : 0.3) + ox, cy = H * 0.44;
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3 * (1 - out);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (solo ? 0 : 0.3) * (1 - out);
       const au = ctx.createRadialGradient(cx, cy, sz * 0.2, cx, cy, sz * 0.62); au.addColorStop(0, P.rainbow ? hue(t * 360, 60, 0.9) : rgba(P.main, 0.9)); au.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = au; ctx.fillRect(cx - sz, cy - sz, sz * 2, sz * 2); ctx.restore();
-      ctx.drawImage(oc, cx - sz / 2, cy - sz / 2);
+      if (!solo) ctx.drawImage(oc, cx - sz / 2, cy - sz / 2);
       // 文字を叩きつけて、少しゆれる
       if (t >= 0.12) {
         const tt = t - 0.12, k = Math.min(1, tt / 0.12), sc = 1 + (1 - k) * 1.3, shake = tt > 0.12 && tt < 0.4 ? (1 - (tt - 0.12) / 0.28) * 12 : 0;
@@ -4200,7 +4201,7 @@ const WazaCut = (() => {
 async function wazaCut(card, name, rate, dealt, foe) {
   const kind = WazaCut.kindOf(rate, dealt);
   Sound.wazaCut(WazaCut.LV[kind]);
-  await WazaCut.play(card.ch, name, kind, 1150, !!foe);
+  await WazaCut.play(card.ch, name, kind, 1500, !!foe);
 }
 
 async function cutin(big, small, cls, ms) {
@@ -5194,7 +5195,7 @@ async function normalRally(hand, cpuHand, why) {
     await shatter(false);
     freeze(true);
     Sound.breakIn();
-    await WazaCut.play(active(S.teams[0]).ch, BREAK_NAME, 'rainbow', 1200);   // こちらのBREAKは虹
+    await WazaCut.play(null, BREAK_NAME, 'rainbow', 1700);   // こちらのBREAKは虹。キャラなしで大きく
     setStage('heat4', '');
     $('cue').innerHTML = S.spectate ? `<span class="rainbow">${escHtml(S.teams[0].label)}の${BREAK_NAME}!</span>` : `<span class="rainbow">${BREAK_NAME}! 好きな手を選べ</span>`;
     setResult(S.spectate ? `${S.teams[0].label}が手を選んでいます…` : `${BREAK_NAME}! 好きな手が確定で通る`);
@@ -5239,7 +5240,7 @@ async function cpuBreak(forced) {
   await shatter(true);
   freeze(true);
   Sound.breakIn();
-  await WazaCut.play(active(S.teams[1]).ch, BREAK_NAME, 'purple', 1100, true);   // 相手のBREAKは紫(左右逆)
+  await WazaCut.play(null, BREAK_NAME, 'purple', 1600, true);   // 相手のBREAKは紫(左右逆)
   const b = before();
   const pickB = () => (S.cpuLevel >= 2 ? aiBreakHand(S, 1) : pickBreakHand(S, 1));
   const h = forced || (S.coop ? coopRng('b', pickB) : pickB());   // 共闘降臨:3人の端末で同じくじを引く
