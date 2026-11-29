@@ -465,7 +465,7 @@
   .pop.t-white { color: #ffffff; } .pop.t-red { color: #ff3b4e; } .pop.t-gold { color: #ffd24a; }
   .pop.rainbow { text-shadow: none; filter: drop-shadow(0 2px 0 #000) drop-shadow(0 0 10px #fff); font-size: 3.2rem; animation: pop 1.7s ease-out forwards, hue 1.2s linear infinite; }
   @keyframes pop { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.4); } 10% { opacity: 1; transform: translate(-50%, -60%) scale(1.4); } 18% { transform: translate(-50%, -60%) scale(1); } 75% { opacity: 1; transform: translate(-50%, -75%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -130%) scale(1); } }
-  #wazaCut { position: fixed; left: 50%; top: 30%; width: min(100vw, 560px); aspect-ratio: 16 / 9; transform: translate(-50%, -50%); z-index: 7; display: none; pointer-events: none; }
+  #wazaCut { position: fixed; left: 50%; top: 30%; width: min(100vw, 560px); aspect-ratio: 16 / 9; transform: translate(-50%, 0); z-index: 7; display: none; pointer-events: none; }
   #wazaCut.show { display: block; }
   #cutin { position: absolute; left: 0; right: 0; top: 34%; display: none; }
   #cutin.show { display: block; }
@@ -3571,7 +3571,9 @@ const Sound = (() => {
       tone(1400, 0.12, { type: 'square', vol: 0.05 + lv * 0.015, to: 300, at: 0.13 });   // 電気が走るような音
       if (lv >= 2) tone(2200, 0.18, { type: 'sawtooth', vol: 0.04, to: 600, at: 0.16 });
       if (lv >= 3) cymbal(0.13, 0.1 + (lv - 3) * 0.06, 0.6);
-      if (lv >= 4) { kyuin(2, 0.3, 0.1); tone(55, 0.7, { vol: 0.5, at: 0.13 }); }
+      if (lv === 4) { kyuin(2, 0.3, 0.1); tone(55, 0.7, { vol: 0.5, at: 0.13 }); }
+      if (lv === 5) { tone(45, 0.9, { vol: 0.6, at: 0.13 }); tone(110, 0.8, { type: 'sawtooth', vol: 0.08, to: 70, at: 0.13 }); tone(233, 0.8, { type: 'sawtooth', vol: 0.05, to: 160, at: 0.2 }); }   // 相手のBREAK:重く、濁った音
+      if (lv === 6) { kyuin(4, 0.05, 0.13); seq([1568, 1976, 2349, 2637, 3136, 3951, 4186], 0.05, { vol: 0.07, dur: 0.14, at: 0.32 }); tone(55, 0.8, { vol: 0.5, at: 0.13 }); }   // こちらのBREAK:告知音の連打
     },
     // リーチ中の鼓動
     heart() { tone(58, 0.16, { vol: 0.85, to: 46 }); tone(58, 0.16, { vol: 0.6, to: 46, at: 0.2 }); },
@@ -4064,7 +4066,10 @@ const WazaCut = (() => {
     green:  { base: '#001405', main: [40, 220, 60], light: [200, 255, 120], deep: [0, 110, 20] },
     blue:   { base: '#000a1e', main: [30, 144, 255], light: [150, 230, 255], deep: [0, 50, 160] },
     white:  { base: '#0b0d12', main: [215, 225, 240], light: [255, 255, 255], deep: [95, 105, 125] },
+    purple: { base: '#0c0014', main: [160, 60, 255], light: [225, 180, 255], deep: [70, 0, 130] },   // 相手のBREAK
+    rainbow: { base: '#05000f', main: [255, 255, 255], light: [255, 255, 255], deep: [120, 0, 200], rainbow: true },   // こちらのBREAK
   };
+  const hue = (h, l = 60, a = 1) => `hsla(${((h % 360) + 360) % 360},100%,${l}%,${a})`;
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
   const imgs = {};
   const imgOf = (src) => imgs[src] || (imgs[src] = Object.assign(new Image(), { src }));
@@ -4076,7 +4081,7 @@ const WazaCut = (() => {
     let seed = 7; const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const streaks = Array.from({ length: 150 }, () => {
       const band = R(), y = band < 0.35 ? H * (0.74 + R() * 0.16) : band < 0.6 ? H * (0.06 + R() * 0.22) : R() * H;
-      return { y, x: R() * W * 1.6, len: 90 + R() * 400, th: 1.2 + R() * (band < 0.6 ? 12 : 5), sp: 700 + R() * 1500, a: 0.25 + R() * 0.75 };
+      return { y, x: R() * W * 1.6, len: 90 + R() * 400, th: 1.2 + R() * (band < 0.6 ? 12 : 5), sp: 700 + R() * 1500, a: 0.25 + R() * 0.75, h: R() * 360 };
     });
     const parts = Array.from({ length: 40 }, () => ({ x: R() * W, y: R() * H, r: 1 + R() * 3, sp: 30 + R() * 120, tw: R() * 6 }));
     // 文字は一度だけ作っておく
@@ -4086,15 +4091,17 @@ const WazaCut = (() => {
     const prep = (c) => { c.translate(TX, TY); c.transform(1, 0, -0.22, 1, 0, 0); c.font = FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; };
     tx.save(); prep(tx);
     const top = -fs * 0.55, bot = fs * 0.55;
-    tx.shadowColor = rgba(P.main, 1); tx.shadowBlur = 40; tx.lineWidth = fs * 0.2 * kan; tx.strokeStyle = '#04060c'; tx.strokeText(name, 0, 0); tx.shadowBlur = 0;
+    tx.shadowColor = P.rainbow ? 'rgba(255,255,255,.9)' : rgba(P.main, 1); tx.shadowBlur = 40; tx.lineWidth = fs * 0.2 * kan; tx.strokeStyle = '#04060c'; tx.strokeText(name, 0, 0); tx.shadowBlur = 0;
     const g = tx.createLinearGradient(0, top, 0, bot);
     [[0, '#fff7d0'], [0.3, '#e8b330'], [0.5, '#fff2b0'], [0.62, '#a8700a'], [1, '#ffe27a']].forEach(([k, c]) => g.addColorStop(k, c));
     tx.lineWidth = fs * 0.13 * kan; tx.strokeStyle = g; tx.strokeText(name, 0, 0);
     tx.lineWidth = fs * 0.06 * kan; tx.strokeStyle = '#0a0d18'; tx.strokeText(name, 0, 0);
     tx.restore();
     const fc = document.createElement('canvas'); fc.width = W; fc.height = H; const f = fc.getContext('2d'); prep(f);
-    const tw = f.measureText(name).width, fill = f.createLinearGradient(0, top, 0, bot);
-    [[0, '#ffffff'], [0.28, rgba(P.light, 1)], [0.47, rgba(P.main, 1)], [0.5, rgba(P.deep, 1)], [0.8, rgba(P.main, 1)], [1, rgba(P.light, 1)]].forEach(([k, c]) => fill.addColorStop(k, c));
+    const tw = f.measureText(name).width;
+    let fill;
+    if (P.rainbow) { fill = f.createLinearGradient(-tw / 2, 0, tw / 2, 0); ['#3af', '#2e6', '#ff3', '#f80', '#f2a', '#a3f'].forEach((c, i, a) => fill.addColorStop(i / (a.length - 1), c)); }
+    else { fill = f.createLinearGradient(0, top, 0, bot); [[0, '#ffffff'], [0.28, rgba(P.light, 1)], [0.47, rgba(P.main, 1)], [0.5, rgba(P.deep, 1)], [0.8, rgba(P.main, 1)], [1, rgba(P.light, 1)]].forEach(([k, c]) => fill.addColorStop(k, c)); }
     f.fillStyle = fill; f.fillText(name, 0, 0);
     f.globalCompositeOperation = 'source-atop';
     const sh = f.createLinearGradient(0, top, 0, bot);
@@ -4105,7 +4112,7 @@ const WazaCut = (() => {
     const sz = H * 0.95, oc = document.createElement('canvas'); oc.width = oc.height = Math.ceil(sz);
     if (img && img.complete && img.naturalWidth) {
       const o = oc.getContext('2d'); o.drawImage(img, 0, 0, sz, sz);
-      const tint = o.createLinearGradient(0, 0, 0, sz); tint.addColorStop(0, 'rgba(0,0,0,0)'); tint.addColorStop(1, rgba(P.main, 0.3));
+      const tint = o.createLinearGradient(0, 0, 0, sz); tint.addColorStop(0, 'rgba(0,0,0,0)'); tint.addColorStop(1, P.rainbow ? 'rgba(200,80,255,.3)' : rgba(P.main, 0.3));
       o.fillStyle = tint; o.fillRect(0, 0, sz, sz);
       o.globalCompositeOperation = 'destination-in';
       const m = o.createRadialGradient(sz / 2, sz * 0.45, sz * 0.36, sz / 2, sz * 0.5, sz * 0.5); m.addColorStop(0, '#000'); m.addColorStop(1, 'rgba(0,0,0,0)');
@@ -4117,7 +4124,8 @@ const WazaCut = (() => {
       for (const s of streaks) {
         const x = ((s.x - t * s.sp) % (W * 1.6) + W * 1.6) % (W * 1.6) - W * 0.3;
         const gr = ctx.createLinearGradient(x, 0, x + s.len, 0);
-        gr.addColorStop(0, rgba(P.main, 0)); gr.addColorStop(0.25, rgba(P.main, s.a)); gr.addColorStop(0.6, `rgba(255,255,255,${s.a * 0.9})`); gr.addColorStop(1, rgba(P.main, 0));
+        const col = (a) => (P.rainbow ? hue(s.h + (x / W) * 120, 60, a) : rgba(P.main, a));
+        gr.addColorStop(0, col(0)); gr.addColorStop(0.25, col(s.a)); gr.addColorStop(0.6, `rgba(255,255,255,${s.a * 0.9})`); gr.addColorStop(1, col(0));
         ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(x + s.len / 2, s.y, s.len / 2, s.th, 0, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
@@ -4128,8 +4136,9 @@ const WazaCut = (() => {
       ctx.globalAlpha = 1 - out;
       ctx.globalCompositeOperation = 'source-over';
       const bg = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.7);
-      bg.addColorStop(0, rgba(kind === 'white' ? P.deep : P.main, 1)); bg.addColorStop(0.55, rgba(P.deep, 1)); bg.addColorStop(1, P.base);
+      bg.addColorStop(0, P.rainbow ? '#2a0a50' : rgba(kind === 'white' ? P.deep : P.main, 1)); bg.addColorStop(0.55, P.rainbow ? '#12042a' : rgba(P.deep, 1)); bg.addColorStop(1, P.base);
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      if (P.rainbow) { const rg = ctx.createLinearGradient(0, 0, W, 0); ['#0c4', '#0cf', '#33f', '#c0f', '#f04', '#f80'].forEach((c, i, a) => rg.addColorStop(i / (a.length - 1), c)); ctx.globalAlpha = 0.55 * (1 - out); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1 - out; }
       ctx.save(); if (flip) ctx.setTransform(-1, 0, 0, 1, W, 0);   // 背景だけ左右を裏返す(キャラと文字は裏返さない)
       ctx.globalCompositeOperation = 'lighter';
       for (const [yc, hh, x0] of [[H * 0.82, 70, 0], [H * 0.82, 22, 0], [H * 0.14, 56, W * 0.3], [H * 0.14, 16, W * 0.3]]) {
@@ -4142,7 +4151,7 @@ const WazaCut = (() => {
         const pts = bolt(y0, x0, x1, amp);
         ctx.save(); ctx.transform(1, -0.08, 0, 1, 0, 30);
         for (const [lw, a, blur] of [[6, 0.25, 18], [1.8, 0.95, 6]]) {
-          ctx.lineWidth = lw; ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.shadowBlur = blur; ctx.shadowColor = rgba(P.main, 1);
+          ctx.lineWidth = lw; ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.shadowBlur = blur; ctx.shadowColor = P.rainbow ? hue(x0 + t * 400, 60) : rgba(P.main, 1);
           ctx.beginPath(); pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
         }
         ctx.restore();
@@ -4157,7 +4166,7 @@ const WazaCut = (() => {
       // キャラは帯の手前。こちらは左から、相手は右からすべりこむ
       const e = 1 - Math.pow(1 - Math.min(1, t / 0.2), 3), ox = (flip ? 1 : -1) * (1 - e) * W * 0.5, cx = W * (flip ? 0.7 : 0.3) + ox, cy = H * 0.44;
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3 * (1 - out);
-      const au = ctx.createRadialGradient(cx, cy, sz * 0.2, cx, cy, sz * 0.62); au.addColorStop(0, rgba(P.main, 0.9)); au.addColorStop(1, 'rgba(0,0,0,0)');
+      const au = ctx.createRadialGradient(cx, cy, sz * 0.2, cx, cy, sz * 0.62); au.addColorStop(0, P.rainbow ? hue(t * 360, 60, 0.9) : rgba(P.main, 0.9)); au.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = au; ctx.fillRect(cx - sz, cy - sz, sz * 2, sz * 2); ctx.restore();
       ctx.drawImage(oc, cx - sz / 2, cy - sz / 2);
       // 文字を叩きつけて、少しゆれる
@@ -4171,6 +4180,9 @@ const WazaCut = (() => {
       if (t < 0.08) { ctx.fillStyle = `rgba(255,255,255,${(0.08 - t) / 0.08})`; ctx.fillRect(0, 0, W, H); }
       ctx.globalAlpha = 1;
     }
+    // お互いの手(スロット)が見えるように、そのすぐ下に出す
+    const sl = $('slotCpu') && $('slotCpu').getBoundingClientRect();
+    cv.style.top = sl && sl.bottom > 0 ? `${Math.round(sl.bottom + 6)}px` : '30%';
     cv.classList.add('show');
     return new Promise((done) => {
       const t0 = performance.now();
@@ -4183,12 +4195,13 @@ const WazaCut = (() => {
     });
   }
   // 技の強さ → 色と効果音の重さ
-  const kindOf = (rate, dealt) => (!dealt ? 'white' : rate >= RATE.max ? 'red' : rate >= RATE.huge ? 'orange' : rate >= RATE.big ? 'green' : 'blue');
-  const LV = { white: 0, blue: 1, green: 2, orange: 3, red: 4 };
+  // BREAKの一撃は、こちらが虹・相手が紫
+  const kindOf = (rate, dealt, isBreak, foe) => (isBreak ? (foe ? 'purple' : 'rainbow') : !dealt ? 'white' : rate >= RATE.max ? 'red' : rate >= RATE.huge ? 'orange' : rate >= RATE.big ? 'green' : 'blue');
+  const LV = { white: 0, blue: 1, green: 2, orange: 3, red: 4, purple: 5, rainbow: 6 };
   return { play, kindOf, LV };
 })();
-async function wazaCut(card, name, rate, dealt, foe) {
-  const kind = WazaCut.kindOf(rate, dealt);
+async function wazaCut(card, name, rate, dealt, foe, isBreak) {
+  const kind = WazaCut.kindOf(rate, dealt, isBreak, foe);
   Sound.wazaCut(WazaCut.LV[kind]);
   await WazaCut.play(card.ch, name, kind, 1150, !!foe);
 }
@@ -4713,7 +4726,7 @@ async function strike(side, hand, a, o, isBreak) {
   if (mine && o.hit) { S.maxHit = Math.max(S.maxHit || 0, dealt); if (o.hit.half && kill) S.rainbows = (S.rainbows || 0) + 1; }   // 称号用
   // 技名のカットイン:極大のときと、倒す一撃のとき
   // 技名のカットイン(試作):強さで色が変わる。相手の技は左右逆
-  await wazaCut(o.cards[side], a.name, rate, dealt, !mine);
+  await wazaCut(o.cards[side], a.name, rate, dealt, !mine, isBreak);
   setStage(mine ? 'win' : 'lose', `${HANDS[hand].power}「${a.name}」`);
   // ゼノ【仮面】の十の跳躍が、遅咲きの刻(ATK10倍)のBREAKで出たとき:赤と紫のガラスの破片と重低音
   const att = o.cards[side], lb = isBreak && hand === 'scissors' ? traitOf(att, 'lateBreak') : null;
