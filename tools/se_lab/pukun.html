@@ -1,0 +1,276 @@
+<!doctype html><meta charset="utf-8"><script>
+// 「プクーン」の候補をオフラインで合成して WAV にする
+function mk(c, out) {
+  const tone = (f, dur, o = {}) => {
+    const t = (o.at || 0), vol = o.vol || 0.2, a = o.attack || 0.004;
+    const osc = c.createOscillator(), g = c.createGain();
+    osc.type = o.type || 'sine';
+    osc.frequency.setValueAtTime(f, t);
+    if (o.pts) o.pts.forEach(([ft, tt]) => osc.frequency.exponentialRampToValueAtTime(ft, t + tt));
+    else if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + (o.glide || dur));
+    if (o.vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = o.vib; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * (o.vibDepth || 0.02), t + (o.vibDelay || 0.15)); l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t + dur + 0.05); }
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + a);
+    if (o.hold) g.gain.setValueAtTime(vol, t + o.hold);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(g); g.connect(out); osc.start(t); osc.stop(t + dur + 0.05);
+  };
+  const noise = (dur, o = {}) => {
+    const t = o.at || 0, buf = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; f.type = o.type || 'lowpass'; f.frequency.setValueAtTime(o.freq || 1200, t); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+    g.gain.setValueAtTime(o.vol || 0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(g); g.connect(out); s.start(t);
+  };
+  return { tone, noise };
+}
+const P = {
+  // A:プ(低い破裂)→ ク(短く上がる)→ ーン(高い音をビブラートで長く伸ばす)
+  A({ tone, noise }) {
+    noise(0.03, { type: 'lowpass', freq: 900, vol: 0.5 }); tone(160, 0.08, { vol: 0.6, to: 80 });
+    tone(520, 0.07, { type: 'square', vol: 0.08, to: 1040, at: 0.06 });
+    tone(1040, 1.25, { type: 'triangle', vol: 0.22, at: 0.12, hold: 0.5, vib: 6, vibDepth: 0.025, vibDelay: 0.3 });
+    tone(2080, 1.1, { type: 'sine', vol: 0.06, at: 0.12, hold: 0.4, vib: 6, vibDepth: 0.025, vibDelay: 0.3 });
+  },
+  // B:スロットっぽく。キュンキュン(下がる音を5回)→ 最後に長く下がる「ーン」(送ってもらった音に近づけた)
+  B({ tone }) {
+    for (let i = 0; i < 5; i++) { const at = i * 0.1; tone(940, 0.1, { type: 'square', vol: 0.1, to: 640, at }); tone(1880, 0.09, { type: 'sine', vol: 0.04, to: 1280, at }); }
+    tone(1050, 0.75, { type: 'square', vol: 0.12, at: 0.52, to: 560, glide: 0.65 });
+    tone(2100, 0.7, { type: 'sine', vol: 0.05, at: 0.52, to: 1120, glide: 0.65 });
+    tone(90, 0.5, { vol: 0.35, at: 0.52, to: 50 });
+  },
+  // C:きらっとした鈴のプクーン。下から一気に上がって、高いところで震えながら消える
+  C({ tone, noise }) {
+    tone(300, 0.05, { vol: 0.4, to: 150 });
+    tone(420, 0.16, { type: 'sine', vol: 0.18, to: 1320, at: 0.03 });
+    [1320, 1980, 2640].forEach((f, i) => tone(f, 1.2 - i * 0.2, { type: 'sine', vol: [0.16, 0.07, 0.04][i], at: 0.18, vib: 9, vibDepth: 0.012, vibDelay: 0.1 }));
+    noise(0.5, { type: 'highpass', freq: 7000, vol: 0.05, at: 0.18 });
+  },
+  // D:太くてかわいい「ぽこーん」。低めのプ → 跳ねるク → 少し下がりながら伸びるーン
+  D({ tone }) {
+    tone(140, 0.09, { vol: 0.7, to: 70 });
+    tone(330, 0.06, { type: 'square', vol: 0.1, to: 880, at: 0.07 });
+    tone(880, 1.1, { type: 'square', vol: 0.09, at: 0.13, pts: [[920, 0.08], [700, 1.0]], vib: 7, vibDepth: 0.03, vibDelay: 0.25 });
+    tone(440, 1.0, { type: 'triangle', vol: 0.14, at: 0.13, pts: [[460, 0.08], [350, 0.95]] });
+  },
+};
+
+// ---- B をもとに、3つの楽器を重ねた案 ----
+// 楽器:FM(鐘・金属)
+function fm(c, out, f, dur, o = {}) {
+  const t = o.at || 0, car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), g = c.createGain();
+  car.frequency.setValueAtTime(f, t); mod.frequency.setValueAtTime(f * (o.ratio || 3.5), t);
+  if (o.to) { car.frequency.exponentialRampToValueAtTime(o.to, t + (o.glide || dur)); mod.frequency.exponentialRampToValueAtTime(o.to * (o.ratio || 3.5), t + (o.glide || dur)); }
+  mg.gain.setValueAtTime(f * (o.index || 2), t); mg.gain.exponentialRampToValueAtTime(f * 0.05, t + dur);
+  mod.connect(mg); mg.connect(car.frequency);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(o.vol || 0.15, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  car.connect(g); g.connect(out); car.start(t); mod.start(t); car.stop(t + dur + 0.05); mod.stop(t + dur + 0.05);
+}
+// 楽器:のこぎり波を2本ずらして、ローパスを通した太い音(シンセのリード)
+function saw(c, out, f, dur, o = {}) {
+  const t = o.at || 0, flt = c.createBiquadFilter(), g = c.createGain();
+  flt.type = 'lowpass'; flt.frequency.setValueAtTime(o.cut || 2800, t); flt.Q.value = o.q || 4; if (o.cutTo) flt.frequency.exponentialRampToValueAtTime(o.cutTo, t + dur);
+  for (const d of [-7, 7]) { const os = c.createOscillator(); os.type = 'sawtooth'; os.detune.value = d; os.frequency.setValueAtTime(f, t); if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, t + (o.glide || dur)); os.connect(flt); os.start(t); os.stop(t + dur + 0.05); }
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(o.vol || 0.08, t + 0.005); if (o.hold) g.gain.setValueAtTime(o.vol || 0.08, t + o.hold); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  flt.connect(g); g.connect(out);
+}
+Object.assign(P, {
+  // B1:ピコピコ(矩形波)+ 鐘(FM)+ 太いベース。キュンキュンは矩形波、拍の頭に鐘、最後のーンは3つ重ね
+  B1(h, c, out) {
+    const { tone } = h;
+    const notes = [988, 880, 784, 880, 988];   // シ・ラ・ソ・ラ・シ
+    notes.forEach((f, i) => { const at = i * 0.1; tone(f, 0.095, { type: 'square', vol: 0.09, to: f * 0.68, at }); fm(c, out, f * 2, 0.18, { at, vol: 0.05, ratio: 3.5, index: 1.5 }); });
+    tone(1047, 0.8, { type: 'square', vol: 0.1, at: 0.52, to: 523, glide: 0.7 });
+    fm(c, out, 2093, 0.9, { at: 0.52, vol: 0.09, ratio: 2.76, index: 2.2 });
+    tone(131, 0.55, { type: 'triangle', vol: 0.4, at: 0.52, to: 65 });
+  },
+  // B2:シンセのリード(のこぎり波)+ きらきら(高い正弦波の和音)+ 低いドン。キュンキュンは太く、ーンで和音が広がる
+  B2(h, c, out) {
+    const { tone, noise } = h;
+    for (let i = 0; i < 5; i++) { const at = i * 0.1; saw(c, out, 940, 0.1, { at, vol: 0.07, to: 620, cut: 3200, cutTo: 1200 }); }
+    saw(c, out, 1050, 0.85, { at: 0.52, vol: 0.08, to: 560, glide: 0.7, cut: 4000, cutTo: 900, hold: 0.15 });
+    [1568, 1976, 2349, 3136].forEach((f, i) => tone(f, 0.9 - i * 0.1, { type: 'sine', vol: 0.035, at: 0.52 + i * 0.03, vib: 8, vibDepth: 0.01, vibDelay: 0.05 }));
+    tone(98, 0.45, { vol: 0.5, at: 0.52, to: 45 }); noise(0.12, { type: 'lowpass', freq: 1500, to: 200, vol: 0.25, at: 0.52 });
+  },
+  // B3:木琴っぽい(三角波を短く)+ オルガン(正弦波の倍音を重ねる)+ 鈴(高い音+ノイズ)。やわらかくて明るい
+  B3(h, c, out) {
+    const { tone, noise } = h;
+    const notes = [1175, 1047, 880, 784, 659];   // レ・ド・ラ・ソ・ミ と下がっていく
+    notes.forEach((f, i) => { const at = i * 0.09; tone(f, 0.16, { type: 'triangle', vol: 0.16, at, to: f * 0.92, glide: 0.05 }); tone(f * 4, 0.05, { type: 'sine', vol: 0.03, at }); });
+    [523, 1047, 1568].forEach((f, i) => tone(f, 0.9, { type: 'sine', vol: [0.14, 0.07, 0.04][i], at: 0.47, pts: [[f * 1.02, 0.06], [f * 0.75, 0.85]], vib: 6, vibDepth: 0.015, vibDelay: 0.2 }));
+    [2637, 3136].forEach((f, i) => tone(f, 0.6, { type: 'sine', vol: 0.04, at: 0.47 + i * 0.05, vib: 14, vibDepth: 0.01, vibDelay: 0.02 }));
+    noise(0.35, { type: 'highpass', freq: 8000, vol: 0.06, at: 0.47 });
+  },
+});
+
+// ---- ドラムロール「どるるるるるん」を入れた案 ----
+// 小太鼓(ノイズ+胴の音)、タム(下がる音)、大太鼓、シンバル
+function drum(h, kind, at, vol = 1) {
+  const { tone, noise } = h;
+  if (kind === 'snare') { noise(0.09, { type: 'bandpass', freq: 2600, vol: 0.32 * vol, at }); tone(210, 0.07, { type: 'triangle', vol: 0.22 * vol, to: 160, at }); }
+  if (kind === 'tom') { tone(170, 0.16, { vol: 0.45 * vol, to: 90, at }); noise(0.04, { type: 'lowpass', freq: 1800, vol: 0.15 * vol, at }); }
+  if (kind === 'kick') { tone(120, 0.32, { vol: 0.9 * vol, to: 42, at }); noise(0.02, { type: 'lowpass', freq: 3000, vol: 0.3 * vol, at }); }
+  if (kind === 'crash') { noise(1.1, { type: 'highpass', freq: 5200, vol: 0.2 * vol, at }); noise(0.5, { type: 'bandpass', freq: 9000, vol: 0.12 * vol, at }); }
+}
+// どるるるる:だんだん速く、だんだん強く(0.5秒)
+function roll(h, kind, n = 14, len = 0.5) { for (let i = 0; i < n; i++) { const k = i / (n - 1), at = len * (1 - Math.pow(1 - k, 1.6)); drum(h, kind, at, 0.35 + 0.65 * k); } }
+Object.assign(P, {
+  // D1:ドラムロール(小太鼓)+ ピコピコ(B案のキュン)+ 鐘。るるるの上でキュンが上がっていき、「ん」で鐘とシンバル
+  D1(h, c, out) {
+    const { tone } = h;
+    roll(h, 'snare', 14, 0.5);
+    [659, 784, 880, 988].forEach((f, i) => tone(f, 0.11, { type: 'square', vol: 0.07, to: f * 0.75, at: 0.08 + i * 0.11 }));
+    drum(h, 'kick', 0.52); drum(h, 'crash', 0.52);
+    tone(1047, 0.8, { type: 'square', vol: 0.09, at: 0.52, to: 523, glide: 0.7 });
+    fm(c, out, 2093, 0.9, { at: 0.52, vol: 0.08, ratio: 2.76, index: 2.2 });
+  },
+  // D2:タムで「どこどこどるるる」と下りていくロール + シンセのリード + きらきら和音
+  D2(h, c, out) {
+    const { tone } = h;
+    for (let i = 0; i < 12; i++) { const k = i / 11, at = 0.5 * (1 - Math.pow(1 - k, 1.5)); const f = 260 - k * 140; tone(f, 0.14, { vol: 0.4 * (0.4 + 0.6 * k), to: f * 0.55, at }); }
+    saw(c, out, 520, 0.5, { at: 0, vol: 0.04, to: 1040, cut: 1500, cutTo: 4000 });   // るるるの間に上がっていくうなり
+    drum(h, 'kick', 0.52); drum(h, 'crash', 0.52);
+    saw(c, out, 1050, 0.85, { at: 0.52, vol: 0.07, to: 560, glide: 0.7, cut: 4000, cutTo: 900, hold: 0.15 });
+    [1568, 1976, 2349, 3136].forEach((f, i) => tone(f, 0.9 - i * 0.1, { type: 'sine', vol: 0.03, at: 0.54 + i * 0.03, vib: 8, vibDepth: 0.01, vibDelay: 0.05 }));
+  },
+  // D3:小太鼓のロール + 木琴(上がっていく)+ オルガン。「ん」で大太鼓とオルガンの和音
+  D3(h, c, out) {
+    const { tone } = h;
+    roll(h, 'snare', 16, 0.5);
+    [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.14, { type: 'triangle', vol: 0.14, at: 0.06 + i * 0.12 }));
+    drum(h, 'kick', 0.52); drum(h, 'crash', 0.52, 0.8);
+    [523, 1047, 1568].forEach((f, i) => tone(f, 0.9, { type: 'sine', vol: [0.14, 0.07, 0.04][i], at: 0.52, pts: [[f * 1.02, 0.06], [f * 0.75, 0.85]], vib: 6, vibDepth: 0.015, vibDelay: 0.2 }));
+  },
+});
+
+// ---- D2 の楽器を、全部打楽器にした案 ----
+const tomRoll = (h) => { const { tone } = h; for (let i = 0; i < 12; i++) { const k = i / 11, at = 0.5 * (1 - Math.pow(1 - k, 1.5)); const f = 260 - k * 140; tone(f, 0.14, { vol: 0.4 * (0.4 + 0.6 * k), to: f * 0.55, at }); } };
+// 鉄琴・グロッケン(高い正弦波+少し高い倍音、すぐ減る)
+const glock = (h, f, at, vol = 0.1, dur = 0.7) => { h.tone(f, dur, { type: 'sine', vol, at }); h.tone(f * 2.76, dur * 0.4, { type: 'sine', vol: vol * 0.35, at }); h.tone(f * 5.4, dur * 0.15, { type: 'sine', vol: vol * 0.15, at }); };
+// スチールドラム(FMでぽわんとした金属)
+const steel = (c, out, f, at, vol = 0.12, dur = 0.5) => fm(c, out, f, dur, { at, vol, ratio: 2, index: 1.2 });
+// カウベル(2つの四角い音を帯域で絞る)
+const cowbell = (h, at, vol = 0.12) => { h.tone(587, 0.25, { type: 'square', vol, at }); h.tone(845, 0.25, { type: 'square', vol: vol * 0.8, at }); };
+// ティンパニ(低い音がうなりながら伸びる)
+const timpani = (h, f, at, vol = 0.5, dur = 1.0) => { h.tone(f, dur, { vol, at, pts: [[f * 1.05, 0.02], [f * 0.97, dur * 0.9]] }); h.tone(f * 1.5, dur * 0.6, { vol: vol * 0.25, at }); h.noise(0.05, { type: 'lowpass', freq: 900, vol: vol * 0.3, at }); };
+Object.assign(P, {
+  // P1:タム + 鉄琴(るるるの上で上がっていき、ーンで和音)+ ティンパニ(んで重く伸びる)
+  P1(h, c, out) {
+    tomRoll(h);
+    [1568, 1760, 1976, 2349].forEach((f, i) => glock(h, f, 0.08 + i * 0.11, 0.07, 0.3));
+    drum(h, 'kick', 0.52); drum(h, 'crash', 0.52);
+    timpani(h, 87, 0.52, 0.55, 1.0);
+    [2093, 2637, 3136].forEach((f, i) => glock(h, f, 0.54 + i * 0.04, 0.09, 0.9));
+  },
+  // P2:タム + スチールドラム(ぽわんと上がって、ーンで下がる連打)+ 鈴(しゃらん)
+  P2(h, c, out) {
+    tomRoll(h);
+    [659, 784, 880, 988].forEach((f, i) => steel(c, out, f, 0.08 + i * 0.11, 0.09, 0.25));
+    drum(h, 'kick', 0.52); drum(h, 'crash', 0.52, 0.7);
+    [1047, 988, 880, 784, 659, 523].forEach((f, i) => steel(c, out, f, 0.52 + i * 0.1, 0.11 - i * 0.012, 0.4));
+    h.noise(0.6, { type: 'highpass', freq: 8500, vol: 0.09, at: 0.52 }); [3520, 4186].forEach((f, i) => h.tone(f, 0.5, { vol: 0.035, at: 0.54 + i * 0.05, vib: 18, vibDepth: 0.01, vibDelay: 0.01 }));
+  },
+  // P3:タム + カウベル(拍の頭でコン)+ チャイム(んで高い鐘がゆらぎながら伸びる)
+  P3(h, c, out) {
+    tomRoll(h);
+    [0.0, 0.22, 0.38, 0.47].forEach((at, i) => cowbell(h, at, 0.05 + i * 0.02));
+    drum(h, 'kick', 0.52); drum(h, 'crash', 0.52);
+    [1319, 1047, 880].forEach((f, i) => fm(c, out, f, 1.0 - i * 0.1, { at: 0.52 + i * 0.12, vol: 0.1, ratio: 3.5, index: 1.8 }));
+    timpani(h, 98, 0.52, 0.35, 0.7);
+  },
+});
+
+Object.assign(P, {
+  // D1b:D1 からピコピコ(矩形波)を消したもの。小太鼓のロール + 「ん」で大太鼓・シンバル・鐘
+  D1b(h, c, out) {
+    roll(h, 'snare', 14, 0.5);
+    drum(h, 'kick', 0.52); drum(h, 'crash', 0.52);
+    h.tone(1047, 0.8, { type: 'square', vol: 0.09, at: 0.52, to: 523, glide: 0.7 });   // 最後の「ーン」は残す
+    // 「ドューン」:ーンと同じ形で下がる重低音(1オクターブ下を2本重ねて、少しうねらせる)
+    h.tone(131, 1.0, { type: 'sawtooth', vol: 0.12, at: 0.52, to: 49, glide: 0.85, hold: 0.25 });
+    h.tone(65, 1.05, { type: 'sine', vol: 0.55, at: 0.52, to: 33, glide: 0.9, hold: 0.3, vib: 5, vibDepth: 0.03, vibDelay: 0.3 });
+    fm(c, out, 2093, 0.9, { at: 0.52, vol: 0.08, ratio: 2.76, index: 2.2 });
+  },
+});
+
+Object.assign(P, {
+  // D1L:D1b(ピコピコなし+ドューン)の終わりを伸ばして、ゆっくり消える
+  D1L(h, c, out) {
+    roll(h, 'snare', 14, 0.5);
+    drum(h, 'kick', 0.52); noise14(h);
+    fm(c, out, 2093, 1.6, { at: 0.52, vol: 0.08, ratio: 2.76, index: 2.2 });
+    h.tone(1047, 1.7, { type: 'square', vol: 0.09, at: 0.52, to: 523, glide: 1.4 });
+    h.tone(131, 1.9, { type: 'sawtooth', vol: 0.12, at: 0.52, to: 49, glide: 1.6, hold: 0.25 });
+    h.tone(65, 2.0, { type: 'sine', vol: 0.55, at: 0.52, to: 33, glide: 1.7, hold: 0.3, vib: 5, vibDepth: 0.03, vibDelay: 0.3 });
+  },
+});
+function noise14(h) { h.noise(1.8, { type: 'highpass', freq: 5200, vol: 0.2, at: 0.52 }); h.noise(0.9, { type: 'bandpass', freq: 9000, vol: 0.12, at: 0.52 }); }
+
+// ---- ゲームに入れた形(赤・極大)を、そのまま書き出す。G はいまの音、GS は「シャキーン」を足したもの ----
+function gameCut(h, c, out, shaki, hi = 1047) {
+  const { tone, noise } = h, at = 0.14, k = 1;
+  for (let i = 0; i < 6; i++) { const q = i / 5, t0 = at * (1 - Math.pow(1 - q, 1.6)) * 0.92; noise(0.09, { type: 'bandpass', freq: 2600, vol: 0.32 * (0.6 + 0.4 * q) * k, at: t0 }); tone(210, 0.07, { type: 'triangle', vol: 0.22 * (0.6 + 0.4 * q) * k, to: 160, at: t0 }); }
+  tone(120, 0.32, { vol: 0.9 * k, to: 42, at }); noise(0.02, { type: 'lowpass', freq: 3000, vol: 0.3 * k, at });
+  noise(1.36, { type: 'highpass', freq: 5200, vol: 0.2 * k, at }); noise(0.9, { type: 'bandpass', freq: 9000, vol: 0.12 * k, at });
+  fm(c, out, 2093, 1.36, { at, vol: 0.08, ratio: 2.76, index: 2.2 });
+  { const t = at, up = 0.3, end = 1.36, osc = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain();
+    osc.type = 'square'; osc.frequency.setValueAtTime(1047, t); osc.frequency.exponentialRampToValueAtTime(523, t + end);
+    l.frequency.value = 25; lg.gain.setValueAtTime(0, t); lg.gain.setValueAtTime(0, t + up); lg.gain.linearRampToValueAtTime(1175 * 0.03, t + up + 0.05);
+    l.connect(lg); lg.connect(osc.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09, t + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + end);
+    osc.connect(g); g.connect(out); osc.start(t); l.start(t); osc.stop(t + end + 0.05); l.stop(t + end + 0.05); }
+  tone(131, 1.36, { type: 'sawtooth', vol: 0.12 * k, to: 49, at });
+  tone(65, 1.36, { vol: 0.55 * k, to: 33, at, vib: 5, vibDepth: 0.03 });
+  if (shaki) {
+    // シャキーン:刃がこすれる「シャッ」(高いノイズが上へ走る)→ 金属の「キーン」(高い金属音が細かく震えながら伸びる)
+    noise(0.16, { type: 'bandpass', freq: 2500, to: 11000, vol: 0.3, at: at - 0.02 });
+    fm(c, out, 3520, 1.1, { at: at + 0.05, vol: 0.07, ratio: 1.41, index: 3 });
+    [4186, 5274].forEach((f, i) => tone(f, 1.0 - i * 0.2, { type: 'sine', vol: 0.05 - i * 0.015, at: at + 0.05, vib: 22, vibDepth: 0.006, vibDelay: 0.02 }));
+  }
+}
+Object.assign(P, { H1(h, c, out) { gameCut(h, c, out, false, 1568); }, H2(h, c, out) { gameCut(h, c, out, false, 2093); }, G(h, c, out) { gameCut(h, c, out, false); }, GS(h, c, out) { gameCut(h, c, out, true); } });
+
+// ---- 色ごとのグレード。赤(いまの音)をもとに、少しずつ下げていく ----
+// o: semi(半音でいくつ下げるか) roll(るるるの数) kick(ドンの強さ) crash(シャーンの長さ 0でなし) bell(鐘の強さ)
+//    tail(ーンの長さ) drop(ーンをどこまで下げるか、比) vib(震え 0/1) sub(ドューンの強さ) saw(ザラっとした低音 0/1) vol(全体)
+function gradeCut(h, c, out, o) {
+  const { tone, noise } = h, at = 0.14, m = Math.pow(2, -(o.semi || 0) / 12), v = o.vol;
+  for (let i = 0; i < o.roll; i++) { const q = o.roll > 1 ? i / (o.roll - 1) : 1, t0 = at * (1 - Math.pow(1 - q, 1.6)) * 0.92 + (o.roll === 1 ? at * 0.6 : 0); noise(0.09, { type: 'bandpass', freq: 2600, vol: 0.32 * (0.6 + 0.4 * q) * v, at: t0 }); tone(210, 0.07, { type: 'triangle', vol: 0.22 * (0.6 + 0.4 * q) * v, to: 160, at: t0 }); }
+  if (o.kick) { tone(120, 0.32, { vol: 0.9 * o.kick * v, to: 42, at }); noise(0.02, { type: 'lowpass', freq: 3000, vol: 0.3 * o.kick * v, at }); }
+  if (o.crash) { noise(o.crash, { type: 'highpass', freq: 5200, vol: 0.2 * v, at }); noise(Math.min(0.9, o.crash), { type: 'bandpass', freq: 9000, vol: 0.12 * v, at }); }
+  if (o.hat) noise(0.12, { type: 'highpass', freq: 8000, vol: 0.15 * v, at });
+  if (o.bell) fm(c, out, 2093 * m, 1.36, { at, vol: 0.08 * o.bell * v, ratio: 2.76, index: 2.2 });
+  { const t = at, up = 0.3, end = o.tail, f0 = 1047 * m, f2 = f0 * o.drop, osc = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain();
+    osc.type = 'square'; osc.frequency.setValueAtTime(f0, t); osc.frequency.exponentialRampToValueAtTime(f2, t + end);
+    l.frequency.value = 25; lg.gain.setValueAtTime(0, t); if (o.vib && end > up) { lg.gain.setValueAtTime(0, t + up); lg.gain.linearRampToValueAtTime(f0 * 0.03, t + up + 0.05); }
+    l.connect(lg); lg.connect(osc.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09 * v, t + 0.004); g.gain.setTargetAtTime(0.0001, t + 0.05, end / 3.2);   // ゆっくり消える
+    osc.connect(g); g.connect(out); osc.start(t); l.start(t); osc.stop(t + end + 0.05); l.stop(t + end + 0.05); }
+  if (o.saw) tone(131 * m, o.tail, { type: 'sawtooth', vol: 0.12 * v, to: 49 * m, at });
+  if (o.sub) tone(65 * m, o.tail, { vol: 0.55 * o.sub * v, to: 33 * m, at, vib: 5, vibDepth: 0.03 });
+}
+const RED = { semi: 0, roll: 6, kick: 1, crash: 1.36, bell: 1, tail: 1.36, drop: 0.5, vib: 1, sub: 1, saw: 1, vol: 1 };
+const GRADE = {
+  // 案1:へらしていく(音の高さは同じ。強い色ほど部品が多い)
+  '1_red': RED,
+  '1_orange': { ...RED, roll: 5, crash: 0.9, tail: 1.2, sub: 0.8, vol: 0.9 },
+  '1_green': { ...RED, roll: 3, kick: 0.7, crash: 0, hat: 1, tail: 1.3, drop: 0.65, vib: 0, sub: 0.55, saw: 0, vol: 0.8 },
+  '1_blue': { ...RED, roll: 1, kick: 0.45, crash: 0, tail: 1.25, drop: 0.8, vib: 0, sub: 0, saw: 0, vol: 0.7 },
+  '1_white': { ...RED, roll: 0, kick: 0, crash: 0, bell: 0.8, tail: 1.2, drop: 0.95, vib: 0, sub: 0, saw: 0, vol: 0.6 },
+  // 案2:低くしていく(部品は全部そのまま。色が下がるほど音の高さと強さが下がる)
+  '2_red': RED,
+  '2_orange': { ...RED, semi: 2, vol: 0.9, tail: 1.25 },
+  '2_green': { ...RED, semi: 5, vol: 0.8, tail: 1.36, crash: 1.1 },
+  '2_blue': { ...RED, semi: 7, vol: 0.7, tail: 1.3, crash: 0.9, vib: 0 },
+  '2_white': { ...RED, semi: 12, vol: 0.55, tail: 1.25, crash: 0, kick: 0, sub: 0, saw: 0, vib: 0, roll: 2 },
+};
+Object.keys(GRADE).forEach((k) => { P['g' + k] = (h, c, out) => gradeCut(h, c, out, GRADE[k]); });
+async function render(k) {
+  const c = new OfflineAudioContext(1, 44100 * 3.2, 44100), comp = c.createDynamicsCompressor(), m = c.createGain(); m.gain.value = 0.55; m.connect(comp); comp.connect(c.destination);
+  P[k](mk(c, m), c, m);
+  const b = await c.startRendering(), d = b.getChannelData(0), n = d.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const ws = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+  ws(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); ws(8, 'WAVE'); ws(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); ws(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true);
+  let s = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+</script>
