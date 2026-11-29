@@ -1,0 +1,109 @@
+# 刻戦(KOKUSEN)開発メモ(AIエージェント向け)
+
+Codex や Claude Code などのAIエージェントが、このリポジトリで作業を続けるための引き継ぎメモ。
+ゲームの中身・世界観は `WORLD.md`、運用(公開・広告・通報・サーバーで守っているもの)は `OPERATIONS.md` を読む。
+
+## 1. どんなゲームか
+- 本格じゃんけん競技「刻戦」。勝った手で出る技が変わる、3枚のキャラで戦う心理戦。
+- 公開URL:https://kokusen.org/ (GitHub Pages。リポジトリ直下の `CNAME` は消さない)
+- ブラウザだけで動く1ファイルのゲーム(`index.html`)と、Supabase(ログイン・レート・ガチャ・共闘など)。
+- モード:CPU戦、ソロのステージ(★1〜★5・降臨・刻の回廊)、対人(フリー・レート・ランク戦)、3人の共闘降臨(PeerJS)、ガチャ。
+
+## 2. ファイル
+| 場所 | 中身 |
+|---|---|
+| `index.html` | ゲーム全部(約9300行)。ゲームの計算は `// <logic>` 〜 `// </logic>` の間 |
+| `version.json` | `{ "ver": "X.XX" }`。`index.html` の `APP_VER` と必ず同じにする |
+| `WORLD.md` | 世界観・キャラ・パッチノート(末尾に `- verX.XX:` の行) |
+| `OPERATIONS.md` | 運用の決まり |
+| `supabase/` | SQL。`partNN_*.sql` を順に足してきた。新しいものは `schema.sql` にも追記する |
+| `tools/bossrate.js` | ボスの勝率を測る道具(下の「確かめ方」) |
+| `tools/build-pages.js` | `howto.html`・`characters.html`・`world.html` をゲームのデータから書き出す |
+| `tools/cutin_mock.html` | 色別カットインの試作(本番の実装は `index.html` の `WazaCut`) |
+| `.claude/skills/boss-rate/SKILL.md` | ボスの勝率の出し方の手順(必ずこの手順で出す) |
+| `icons/`・`img/`・`bg/`・`bgm/`・`se/` | 絵・背景・曲・効果音 |
+| `howto.html`・`characters.html`・`world.html` | 書き出したページ。直接は書き換えない(AdSense 用。別のチャットが担当) |
+
+## 3. ブランチと公開
+- **本番**:`claude/sharp-faraday-kkq0lh`(GitHub Pages はここから公開)
+- **作業用**:`claude/kokusen-next`。ふだんの変更はここに積む。
+- 本番ブランチには、別のチャット(運用・AdSense 担当)のコミットが入ることがある。消さずに残す。
+- **オーナーが「オッケー」「リリースして」と言うまで、本番には出さない。** 文脈があいまいなときは確認する。
+
+### リリースの手順
+1. `git checkout claude/sharp-faraday-kkq0lh`
+2. `git fetch origin claude/sharp-faraday-kkq0lh && git merge --ff-only FETCH_HEAD`
+3. `git merge --no-edit claude/kokusen-next`
+4. `index.html` の `APP_VER` を 0.01 上げ、`version.json` も同じ値にする
+5. `sed -i 's/^- (次の版):/- verX.XX:/' WORLD.md`(パッチノートの「次の版」を版番号に)
+6. 文法の確認(下の「確かめ方」)
+7. コミットして push
+8. `git checkout claude/kokusen-next && git merge --ff-only claude/sharp-faraday-kkq0lh` して push
+9. オーナーに次のSQLを渡す(古い版でランク戦などを始められないようにする):
+   ```sql
+   update public.app_config set v='X.XX' where k='min_ver';
+   ```
+   https://supabase.com/dashboard/project/qebyhyftdqkthjplopcl/sql/new
+
+## 4. 作業の決まり(オーナーとの約束)
+- **返事は日本語**。専門用語を避け、やさしい言葉で書く。コードのコメントも日本語。
+- 新しい内容(キャラ・ボス・演出など)は、まず「叩き台」を見せて、了承をもらってから作る。小さな手直しはそのまま直してよい。
+- ボスやキャラの数値・技を詰めるときは、**キャラ詳細のカードのスクリーンショット**を見せる(`openCharDetail(...)` を開いて撮る)。
+- 見た目の変更は、スクリーンショットや動画(効果音つき)で見せる。複数案を求められたら、並べた画像で見せる。
+- いらないシミュレーションは回さない。頼まれたとき・数値を決めるときだけ。
+- SQL が必要なときは、コピーしてそのまま貼れる全文と、上の SQL エディタのリンクを渡す。
+- パッチノート:変更したら `WORLD.md` の最新の版の行の下に `- (次の版):〜` を足す(リリースで版番号に置き換わる)。
+- ルールブックの文章やキャラの数値・技・特性を変えたら `node tools/build-pages.js` を実行し、書き出した3ページも一緒にコミットする(`OPERATIONS.md` の決まり)。
+- サーバーに保存する情報や他人に見える情報が増えたら `privacy.html` の表と最終更新日を直す。
+- プルリクエストは作らない。コミットメッセージやコードに、AIのモデル名を書かない。
+
+### 安全のための決まり
+- Supabase の service_role キーやデータベースのパスワードは扱わない(頼まない・書かない)。`index.html` にある publishable キーは公開してよいもの。
+- パスワードは保存しない。マスター(運営)のメールアドレスは、ハッシュだけを置いている。オーナーのメールアドレスを書かない・外に送らない。
+- レート・カケラ・キャラの所持・ガチャの抽選などは、サーバーの関数だけが書き換える。端末側で書き換えられるようにしない。
+
+## 5. コードの要点(`index.html`)
+- **データ**:`CHARACTERS`(ベーシック)・`SPECIAL_CHARS`・`GACHA_CHARS`、`ENEMIES`(ボス)、`STAGES`、`RATE = { normal: 1, big: 1.25, huge: 1.5, max: 2 }`(通常・大・特大・極大)。
+- **ダメージ**:`damage()`。おおよそ `ATK × 倍率 × フィジカル × (1 − 相手のDFS ÷ 10000)`。BREAK は相手のDFSを無視する。
+- **BREAK**:3連勝(`BREAK_STREAK`)で発動。`playerBreak` / `cpuBreak`。
+- **CPU**:`aiHand(S, side, level)`。★5のボスは `adaptKind()` で性格が移り変わる:
+  - ①初期性格:ボスごとの手(`ADAPT[id].init`)を45%、ほかを27.5%ずつ。3ラリー続く。
+  - 3性格:2ラリーごとに、プレイヤーの癖(`lawScores`)に一番合う性格を抽選する。同じ性格は3回続けない。合う性格がなければ3性格から等倍でくじ。
+  - 裏読み:3性格の13ラリーで、プレイヤーの勝ち+あいこが6回以上なら5ラリー。その間にボスが3敗したらティルトへ。
+  - ティルト:3〜5連敗(くじ)で入り、3〜5ラリーのあいだ手を33%ずつ。明けたら①へ。
+  - 狙いの手は決めた割合(多くは70%)で出し、外れたら残りの2手を半々で出す。
+- **共闘降臨**:PeerJS(`kokusen-coop-<部屋コード>`)、ホストが中継。乱数は `coopRng`。読みの状態はプレイヤーごと(`S.coop.adapt[owner]`)。
+- **カットイン**:`WazaCut.play(ch, 文字, 色, ms, 左右逆, 下の一言, hold)`(キャンバス `#wazaCut`)。
+  - 技:赤 極大 / オレンジ 特大 / 緑 大 / 青 通常 / 白 ダメージなし。相手の技はキャラが右・向きが左右逆。
+  - BREAK の告知:こちら虹・相手紫(キャラなし)。確定:金。
+  - 既存の `cutin()`・`cutinHold()`(特性。タップで閉じる)も同じ形で出す。色の対応は `CUT_KIND`。
+  - 字は Google Fonts の Dela Gothic One。文字ごとに読み込むので、出す文字を指定して `document.fonts.load` してから描く。
+- **効果音**:`Sound`(WebAudio で合成)。技のカットインは `Sound.wazaCut(lv)`。曲は `Bgm`。
+
+## 6. 確かめ方
+- ローカルで開く:`python3 -m http.server 8123` → http://127.0.0.1:8123/index.html
+- **文法の確認**(リリース前に必ず):
+  ```
+  python3 -c "import re;s=open('index.html').read();open('/tmp/chk.js','w').write('\n;\n'.join(b for a,b in re.findall(r'<script(?![^>]*src)([^>]*)>(.*?)</script>',s,re.S) if 'ld+json' not in a))" && node --check /tmp/chk.js
+  ```
+- **計算だけを Node で動かす**:
+  ```js
+  const html = require('fs').readFileSync('index.html', 'utf8');
+  const logic = html.split('// <logic>')[1].split('// </logic>')[0];
+  const api = new Function(logic + '; return { CHARACTERS, SPECIAL_CHARS, GACHA_CHARS, ENEMIES, STAGES, stageFoes, newMatch, rally, breakRally, aiHand, aiBreakHand, active };')();
+  ```
+- **ボスの勝率**:`node tools/bossrate.js --stage <ステージid> --load fixed5 --final 60`(手順は `.claude/skills/boss-rate/SKILL.md`)。
+- **画面の確認**:Playwright(Chromium)で開き、`showTitle(false)` → `startMatch([...], [...], 'CPU')` → `normalRally('rock', 'scissors')`(こちらの手, 相手の手)で好きな結果を出せる。キャラは `charById('id')`。
+- 動画に効果音を入れるときは、`AudioNode.prototype.connect` を差し替えて出力を `MediaStreamDestination` に分け、`MediaRecorder` で録って、画面の動画と ffmpeg で合わせる。
+
+## 7. いまの状態(2026年11月29日)
+- 本番は **ver2.01**。`claude/kokusen-next` は本番と同じ。
+- 最近の変更:
+  - ver1.98:★5ボスの性格の流れを作り直し(上の「CPU」)。
+  - ver1.99〜2.00:共闘降臨ゼノ【適応】の調整(肉体の回復500、精神離脱体ATK2000+HP30%以下でATK+3000、巻き戻し7ラリー、巻き戻ってもこちらは今のまま)。
+  - ver2.01:カットインの一新(上の「カットイン」)。
+- 未決・宿題:
+  - 戦略講座(並べ方・読み合い・時間の3項目)の叩き台を見せて、返事待ち。
+  - ティルトに入る連敗数のくじを引くタイミング(今は試合の最初とティルトに入った瞬間だけ)を変えるか、未決。
+  - ver1.98 で性格の説明文・ボスのヒント文を変えたので、`node tools/build-pages.js` で書き出したページが古いままの可能性がある。確認する。
+  - `tools/cutin_mock.html` と `tools/cutin/kaji.png` は試作。公開ページにも載っているので、いらなければ消してよい。
