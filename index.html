@@ -3571,9 +3571,7 @@ const Sound = (() => {
       tone(1400, 0.12, { type: 'square', vol: 0.05 + lv * 0.015, to: 300, at: 0.13 });   // 電気が走るような音
       if (lv >= 2) tone(2200, 0.18, { type: 'sawtooth', vol: 0.04, to: 600, at: 0.16 });
       if (lv >= 3) cymbal(0.13, 0.1 + (lv - 3) * 0.06, 0.6);
-      if (lv === 4) { kyuin(2, 0.3, 0.1); tone(55, 0.7, { vol: 0.5, at: 0.13 }); }
-      if (lv === 5) { tone(45, 0.9, { vol: 0.6, at: 0.13 }); tone(110, 0.8, { type: 'sawtooth', vol: 0.08, to: 70, at: 0.13 }); tone(233, 0.8, { type: 'sawtooth', vol: 0.05, to: 160, at: 0.2 }); }   // 相手のBREAK:重く、濁った音
-      if (lv === 6) { kyuin(4, 0.05, 0.13); seq([1568, 1976, 2349, 2637, 3136, 3951, 4186], 0.05, { vol: 0.07, dur: 0.14, at: 0.32 }); tone(55, 0.8, { vol: 0.5, at: 0.13 }); }   // こちらのBREAK:告知音の連打
+      if (lv >= 4) { kyuin(2, 0.3, 0.1); tone(55, 0.7, { vol: 0.5, at: 0.13 }); }
     },
     // リーチ中の鼓動
     heart() { tone(58, 0.16, { vol: 0.85, to: 46 }); tone(58, 0.16, { vol: 0.6, to: 46, at: 0.2 }); },
@@ -4066,8 +4064,8 @@ const WazaCut = (() => {
     green:  { base: '#001405', main: [40, 220, 60], light: [200, 255, 120], deep: [0, 110, 20] },
     blue:   { base: '#000a1e', main: [30, 144, 255], light: [150, 230, 255], deep: [0, 50, 160] },
     white:  { base: '#0b0d12', main: [215, 225, 240], light: [255, 255, 255], deep: [95, 105, 125] },
-    purple: { base: '#0c0014', main: [160, 60, 255], light: [225, 180, 255], deep: [70, 0, 130] },   // 相手のBREAK
-    rainbow: { base: '#05000f', main: [255, 255, 255], light: [255, 255, 255], deep: [120, 0, 200], rainbow: true },   // こちらのBREAK
+    purple: { base: '#0c0014', main: [160, 60, 255], light: [225, 180, 255], deep: [70, 0, 130] },   // 相手のBREAKの告知
+    rainbow: { base: '#05000f', main: [255, 255, 255], light: [255, 255, 255], deep: [120, 0, 200], rainbow: true },   // こちらのBREAKの告知
   };
   const hue = (h, l = 60, a = 1) => `hsla(${((h % 360) + 360) % 360},100%,${l}%,${a})`;
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
@@ -4195,13 +4193,12 @@ const WazaCut = (() => {
     });
   }
   // 技の強さ → 色と効果音の重さ
-  // BREAKの一撃は、こちらが虹・相手が紫
-  const kindOf = (rate, dealt, isBreak, foe) => (isBreak ? (foe ? 'purple' : 'rainbow') : !dealt ? 'white' : rate >= RATE.max ? 'red' : rate >= RATE.huge ? 'orange' : rate >= RATE.big ? 'green' : 'blue');
-  const LV = { white: 0, blue: 1, green: 2, orange: 3, red: 4, purple: 5, rainbow: 6 };
+  const kindOf = (rate, dealt) => (!dealt ? 'white' : rate >= RATE.max ? 'red' : rate >= RATE.huge ? 'orange' : rate >= RATE.big ? 'green' : 'blue');
+  const LV = { white: 0, blue: 1, green: 2, orange: 3, red: 4 };
   return { play, kindOf, LV };
 })();
-async function wazaCut(card, name, rate, dealt, foe, isBreak) {
-  const kind = WazaCut.kindOf(rate, dealt, isBreak, foe);
+async function wazaCut(card, name, rate, dealt, foe) {
+  const kind = WazaCut.kindOf(rate, dealt);
   Sound.wazaCut(WazaCut.LV[kind]);
   await WazaCut.play(card.ch, name, kind, 1150, !!foe);
 }
@@ -4726,7 +4723,7 @@ async function strike(side, hand, a, o, isBreak) {
   if (mine && o.hit) { S.maxHit = Math.max(S.maxHit || 0, dealt); if (o.hit.half && kill) S.rainbows = (S.rainbows || 0) + 1; }   // 称号用
   // 技名のカットイン:極大のときと、倒す一撃のとき
   // 技名のカットイン(試作):強さで色が変わる。相手の技は左右逆
-  await wazaCut(o.cards[side], a.name, rate, dealt, !mine, isBreak);
+  await wazaCut(o.cards[side], a.name, rate, dealt, !mine);   // BREAK中の技も、色は技の強さのまま
   setStage(mine ? 'win' : 'lose', `${HANDS[hand].power}「${a.name}」`);
   // ゼノ【仮面】の十の跳躍が、遅咲きの刻(ATK10倍)のBREAKで出たとき:赤と紫のガラスの破片と重低音
   const att = o.cards[side], lb = isBreak && hand === 'scissors' ? traitOf(att, 'lateBreak') : null;
@@ -5197,7 +5194,7 @@ async function normalRally(hand, cpuHand, why) {
     await shatter(false);
     freeze(true);
     Sound.breakIn();
-    await cutin(BREAK_NAME, '時が止まる。好きな手が確定で通る', 'rainbow', 1200);
+    await WazaCut.play(active(S.teams[0]).ch, BREAK_NAME, 'rainbow', 1200);   // こちらのBREAKは虹
     setStage('heat4', '');
     $('cue').innerHTML = S.spectate ? `<span class="rainbow">${escHtml(S.teams[0].label)}の${BREAK_NAME}!</span>` : `<span class="rainbow">${BREAK_NAME}! 好きな手を選べ</span>`;
     setResult(S.spectate ? `${S.teams[0].label}が手を選んでいます…` : `${BREAK_NAME}! 好きな手が確定で通る`);
@@ -5242,7 +5239,7 @@ async function cpuBreak(forced) {
   await shatter(true);
   freeze(true);
   Sound.breakIn();
-  await cutin(BREAK_NAME, '相手の時間だけが動く', 'violet', 1000);
+  await WazaCut.play(active(S.teams[1]).ch, BREAK_NAME, 'purple', 1100, true);   // 相手のBREAKは紫(左右逆)
   const b = before();
   const pickB = () => (S.cpuLevel >= 2 ? aiBreakHand(S, 1) : pickBreakHand(S, 1));
   const h = forced || (S.coop ? coopRng('b', pickB) : pickB());   // 共闘降臨:3人の端末で同じくじを引く
