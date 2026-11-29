@@ -4095,7 +4095,7 @@ const WazaCut = (() => {
     // 文字は一度だけ作っておく
     const tc = document.createElement('canvas'); tc.width = W; tc.height = H; const tx = tc.getContext('2d');
     const fs = solo ? Math.min(sub ? 250 : 320, W * 0.88 / [...name].length) : Math.min(230, W * 0.6 / [...name].length), kan = /[一-鿿]/.test(name) ? 0.6 : 1;
-    const FONT = `${fs}px "Dela Gothic One", "Hiragino Sans", sans-serif`, TX = solo ? W / 2 : W * (flip ? 0.44 : 0.56), TY = solo ? H * (sub ? 0.44 : 0.52) : H * 0.6;
+    const FONT = `${fs}px "Dela Gothic One", "Hiragino Sans", sans-serif`, TX = solo ? W / 2 : W * (flip ? 0.44 : 0.56), TY = solo ? H * (sub ? 0.44 : 0.46) : H * 0.6;
     const prep = (c) => { c.translate(TX, TY); c.transform(1, 0, -0.22, 1, 0, 0); c.font = FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; };
     tx.save(); prep(tx);
     const top = -fs * 0.55, bot = fs * 0.55;
