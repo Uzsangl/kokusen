@@ -4231,8 +4231,10 @@ async function wazaCut(card, name, rate, dealt, foe) {
 
 // 既存のカットインも、技名のカットインと同じ形で出す(キャラなし・文字は真ん中)
 const CUT_KIND = { gold: 'gold', violet: 'purple', plain: 'white', trait: 'green', traitFoe: 'red', red: 'red', evil: 'evil', rainbow: 'rainbow' };
-async function cutin(big, small, cls, ms, ch) {
-  await WazaCut.play(ch || null, big, CUT_KIND[cls] || 'gold', Math.max(1000, ms), cls === 'traitFoe', small || '');
+// ch:一緒に出すキャラ(名前を伏せているキャラは出さない)。flip:相手側(キャラは右から)
+async function cutin(big, small, cls, ms, ch, flip) {
+  const c = ch && !secretOn(ch) ? ch : null;
+  await WazaCut.play(c, big, CUT_KIND[cls] || 'gold', Math.max(1000, ms), flip != null ? flip : cls === 'traitFoe', small || '');
 }
 function freeze(v) {
   frozen = v;
@@ -4975,9 +4977,9 @@ async function stageFx(o) {
       const next = active(S.teams[1]);
       flash('#4ade80'); Sound.heal();
       await cutin(`${e.n}体撃破`, '味方が全回復した', 'gold', 1200);
-      if (next.ch.id === 'xeno_body') { Bgm.switchTo('xeno'); Sound.breakIn(); await cutin(nameOf(next), '始まりの前', 'evil', 1500); }
-      else if (next.ch.id === 'tokibami') { Bgm.switchTo('toki'); Sound.breakIn(); await cutin('トキバミ', '止めておいてくれて、ありがとう', 'violet', 1500); }
-      else await cutin(nameOf(next), `${e.n + 1}体目`, 'gold', 1000);
+      if (next.ch.id === 'xeno_body') { Bgm.switchTo('xeno'); Sound.breakIn(); await cutin(nameOf(next), '始まりの前', 'evil', 1500, next.ch, true); }
+      else if (next.ch.id === 'tokibami') { Bgm.switchTo('toki'); Sound.breakIn(); await cutin('トキバミ', '止めておいてくれて、ありがとう', 'violet', 1500, next.ch, true); }
+      else await cutin(nameOf(next), `${e.n + 1}体目`, 'gold', 1000, next.ch, true);
       render();
     }
     if (e.type === 'lastBreath' && e.side === 1) {
@@ -5100,7 +5102,7 @@ async function entryFx() {
     if (n !== S.krShownN) {
       S.krShownN = n;
       Sound.cue(1);
-      await cutin(`${n}体目`, `${dispName(f)}(Lv${f.krLv})`, f.krBoss ? 'evil' : 'plain', 750);
+      await cutin(`${n}体目`, `${dispName(f)}(Lv${f.krLv})`, f.krBoss ? 'evil' : 'plain', 750, f, true);
     }
   }
   for (const t of S.teams) {
@@ -5150,7 +5152,7 @@ async function aftermath(o) {
     const c = active(S.teams[i]);
     if (!c || c.hp <= 0 || c === o.cards[i]) continue;
     Sound.cue(1);
-    await cutin(dispName(c.ch), `${S.teams[i].label}の次のキャラ`, i === 0 ? 'gold' : 'violet', 900);
+    await cutin(dispName(c.ch), `${S.teams[i].label}の次のキャラ`, i === 0 ? 'gold' : 'violet', 900, c.ch, i === 1);
   }
 }
 
@@ -9127,18 +9129,19 @@ async function startMatch(mine, theirs, foeLabel, opt = {}) {
   if (opt.stage && opt.stage.aura) setTimeout(() => Aura.start(opt.stage.aura), 50);   // ★5ツル戦:初めから赤いオーラ
   if (opt.stage && opt.stage.bossBgm) Bgm.ready(opt.stage.bgm || 'main').then(() => Bgm.prepare(opt.stage.bossBgm));   // 降臨:2階のボスの曲を先に読み込む
   Sound.cue(2);
+  const bossCh = (id) => (S.teams[1].cards.find((c) => c.ch.id === id) || active(S.teams[1])).ch;   // 登場のカットインに出すボス
   if (S.stage && S.stage.id === 'x5') {
     Sound.breakIn();
-    await cutin(nameOf(active(S.teams[1])), '始まりの前', 'evil', 1500);
+    await cutin(nameOf(active(S.teams[1])), '始まりの前', 'evil', 1500, active(S.teams[1]).ch, true);
   } else if (S.stage && S.stage.id === 'k5') {
     clearTimeout(tickTimer); Sound.breakIn(); flash('#ffffff');
-    await cutin('カジ【始】', 'ここが、始まりだ', 'evil', 1600);
+    await cutin('カジ【始】', 'ここが、始まりだ', 'evil', 1600, bossCh('b_kaji_shi'), true);
   } else if (S.stage && S.stage.id === 'k4') {
     clearTimeout(tickTimer); Sound.breakIn();
-    await cutin('カジ', '激戦の余波', 'gold', 1400);
+    await cutin('カジ', '激戦の余波', 'gold', 1400, bossCh('b_kaji'), true);
   } else if (S.stage && S.stage.id === 't4') {
     clearTimeout(tickTimer); Sound.breakIn();
-    await cutin('トキバミ', '止めておいてくれて、ありがとう', 'violet', 1500);
+    await cutin('トキバミ', '止めておいてくれて、ありがとう', 'violet', 1500, bossCh('tokibami'), true);
   } else {
     if (S.spectate) await cutin('観戦', `${S.teams[0].label} vs ${S.teams[1].label}`, 'gold', 1200);
     else if (PVP.on) await cutin(`VS ${PVP.foeName || '相手(ゲスト)'}`, `${PVP.rank ? `ランク戦 第${PVP.rank.g + 1}戦` : PVP.rated ? 'ランク戦' : PVP.kind === 'random' ? 'フリー戦' : 'プラベ'}　${active(S.teams[0]).ch.name} vs ${active(S.teams[1]).ch.name}`, PVP.rated ? 'evil' : 'gold', 1400);
