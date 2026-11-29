@@ -479,7 +479,7 @@
   }
   #cutin .big { font-size: clamp(2.6rem, 13vw, 5rem); font-weight: 900; letter-spacing: .12em; line-height: 1.1; color: var(--c, var(--gold)); text-shadow: 0 0 24px var(--c, var(--gold)); animation: slam calc(.3s * var(--spd)) cubic-bezier(.2, 1.6, .4, 1); }
   #cutin .small { font-size: .95rem; color: #fff; letter-spacing: .08em; }
-  #cutin .cuthint { text-align: center; margin-top: 6px; font-size: .72rem; color: #cfd3ee; opacity: .8; animation: cuthint 1.2s ease-in-out infinite; }
+  #cutin .cuthint, body > .cuthint { text-align: center; margin-top: 6px; font-size: .72rem; color: #cfd3ee; opacity: .8; animation: cuthint 1.2s ease-in-out infinite; }
   @keyframes cuthint { 50% { opacity: .35; } }
   #cutin.gold { --c: #f5c451; } #cutin.violet { --c: #a78bff; } #cutin.plain { --c: #cfd3ee; } #cutin.trait { --c: #4ade80; } #cutin.traitFoe { --c: #ff6b6b; } #cutin.red { --c: #ff4d5e; } #cutin.evil { --c: #ff2a3d; }
   #cutin.evil .band { background: linear-gradient(90deg, transparent, #1a0006ee 15%, #1a0006ee 85%, transparent); }
@@ -4066,6 +4066,7 @@ const WazaCut = (() => {
     green:  { base: '#001405', main: [40, 220, 60], light: [200, 255, 120], deep: [0, 110, 20] },
     blue:   { base: '#000a1e', main: [30, 144, 255], light: [150, 230, 255], deep: [0, 50, 160] },
     white:  { base: '#0b0d12', main: [215, 225, 240], light: [255, 255, 255], deep: [95, 105, 125] },
+    evil:   { base: '#080000', main: [190, 0, 30], light: [255, 130, 130], deep: [55, 0, 10] },   // 不穏(ゼノなど)
     gold:   { base: '#140c00', main: [255, 190, 40], light: [255, 242, 170], deep: [150, 90, 0] },   // 確定
     purple: { base: '#0c0014', main: [160, 60, 255], light: [225, 180, 255], deep: [70, 0, 130] },   // 相手のBREAKの告知
     rainbow: { base: '#05000f', main: [255, 255, 255], light: [255, 255, 255], deep: [120, 0, 200], rainbow: true },   // こちらのBREAKの告知
@@ -4078,7 +4079,8 @@ const WazaCut = (() => {
   const FONT_Q = '100px "Dela Gothic One"';
   if (document.fonts) document.fonts.load(FONT_Q).catch(() => {});   // 太い字を先に読んでおく
   // sub:技名の下に出す小さな一言
-  async function play(ch, name, kind, ms = 1500, flip = false, sub = '') {
+  // hold:渡したPromiseが終わるまで出し続ける(タップで閉じるカットイン)
+  async function play(ch, name, kind, ms = 1500, flip = false, sub = '', hold = null) {
     // 太い字がまだ読めていなければ、少しだけ待つ(細い字のまま出さない)
     // (字の形は文字ごとに分けて配られるので、出す文字を指定して読む)
     if (document.fonts && !document.fonts.check(FONT_Q, name)) await Promise.race([document.fonts.load(FONT_Q, name).catch(() => {}), sleep(800)]);
@@ -4095,7 +4097,7 @@ const WazaCut = (() => {
     // 文字は一度だけ作っておく
     const tc = document.createElement('canvas'); tc.width = W; tc.height = H; const tx = tc.getContext('2d');
     const fs = solo ? Math.min(sub ? 250 : 320, W * 0.88 / [...name].length) : Math.min(230, W * 0.6 / [...name].length), kan = /[一-鿿]/.test(name) ? 0.6 : 1;
-    const FONT = `${fs}px "Dela Gothic One", "Hiragino Sans", sans-serif`, TX = solo ? W / 2 : W * (flip ? 0.44 : 0.56), TY = solo ? H * (sub ? 0.44 : 0.46) : H * 0.6;
+    const FONT = `${fs}px "Dela Gothic One", "Hiragino Sans", sans-serif`, TX = solo ? W / 2 : W * (flip ? 0.44 : 0.56), TY = solo ? H * (sub ? 0.44 : 0.46) : H * (sub ? 0.5 : 0.6);
     const prep = (c) => { c.translate(TX, TY); c.transform(1, 0, -0.22, 1, 0, 0); c.font = FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; };
     tx.save(); prep(tx);
     const top = -fs * 0.55, bot = fs * 0.55;
@@ -4117,8 +4119,16 @@ const WazaCut = (() => {
     f.fillStyle = sh; f.fillRect(-tw, top, tw * 2, bot - top);
     tx.drawImage(fc, 0, 0);
     if (sub) {
-      tx.save(); tx.font = `900 ${Math.round(H * 0.075)}px "Hiragino Sans", "Noto Sans JP", sans-serif`; tx.textAlign = 'center'; tx.textBaseline = 'middle';
-      tx.lineWidth = 8; tx.lineJoin = 'round'; tx.strokeStyle = 'rgba(0,0,0,.85)'; tx.strokeText(sub, TX, TY + fs * 0.62); tx.fillStyle = '#fff'; tx.fillText(sub, TX, TY + fs * 0.62); tx.restore();
+      // 下の一言:はみ出すなら字を小さく、それでも長ければ2行に分ける
+      tx.save(); tx.textAlign = 'center'; tx.textBaseline = 'middle'; tx.lineJoin = 'round';
+      const subFont = (px) => `900 ${px}px "Hiragino Sans", "Noto Sans JP", sans-serif`, maxW = W * 0.92;
+      let px = Math.round(H * 0.075), lines = [sub];
+      tx.font = subFont(px);
+      if (tx.measureText(sub).width > maxW) { px = Math.max(26, Math.floor(px * maxW / tx.measureText(sub).width)); tx.font = subFont(px); }
+      if (tx.measureText(sub).width > maxW) { const ch2 = [...sub], mid = Math.ceil(ch2.length / 2); lines = [ch2.slice(0, mid).join(''), ch2.slice(mid).join('')]; }
+      const lw = Math.max(...lines.map((l) => tx.measureText(l).width)), x = Math.min(W - lw / 2 - 16, Math.max(lw / 2 + 16, TX));
+      lines.forEach((l, i) => { const y = TY + fs * 0.62 + i * px * 1.2; tx.lineWidth = 8; tx.strokeStyle = 'rgba(0,0,0,.85)'; tx.strokeText(l, x, y); tx.fillStyle = '#fff'; tx.fillText(l, x, y); });
+      tx.restore();
     }
     // キャラ(ふちをぼかした丸抜き)も一度だけ
     const sz = H * 0.95, oc = document.createElement('canvas'); oc.width = oc.height = Math.ceil(sz);
@@ -4143,7 +4153,7 @@ const WazaCut = (() => {
       ctx.restore();
     };
     function frame(t) {
-      const out = Math.max(0, (t - (ms / 1000 - 0.15)) / 0.15);   // 最後の0.15秒で消える
+      const out = Math.max(0, (t - (endAt - 0.15)) / 0.15);   // 最後の0.15秒で消える
       ctx.clearRect(0, 0, W, H);
       ctx.globalAlpha = 1 - out;
       ctx.globalCompositeOperation = 'source-over';
@@ -4195,12 +4205,14 @@ const WazaCut = (() => {
     // お互いの手(スロット)が見えるように、そのすぐ下に出す
     const sl = $('slotCpu') && $('slotCpu').getBoundingClientRect();
     cv.style.top = sl && sl.bottom > 0 ? `${Math.round(sl.bottom - 14)}px` : '30%';   // 上の端は透明なので、手の下に少し重ねる
+    let endAt = hold ? Infinity : ms / 1000;
     cv.classList.add('show');
     return new Promise((done) => {
       const t0 = performance.now();
+      if (hold) hold.then(() => { endAt = Math.max(0.4, (performance.now() - t0) / 1000) + 0.15; });
       const step = (now) => {
         const t = (now - t0) / 1000;
-        if (t * 1000 >= ms) { cv.classList.remove('show'); ctx.clearRect(0, 0, W, H); done(); return; }
+        if (t >= endAt) { cv.classList.remove('show'); ctx.clearRect(0, 0, W, H); done(); return; }
         frame(t); requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
@@ -4217,15 +4229,10 @@ async function wazaCut(card, name, rate, dealt, foe) {
   await WazaCut.play(card.ch, name, kind, 1500, !!foe);
 }
 
-async function cutin(big, small, cls, ms) {
-  const el = $('cutin');
-  $('cutBig').textContent = big;
-  $('cutBig').style.fontSize = `min(${(78 / Math.max(3, [...big].length)).toFixed(1)}vw, 5rem)`;
-  $('cutBig').className = 'big' + (cls === 'rainbow' ? ' rainbow' : '');
-  $('cutSmall').innerHTML = withShard(small || '');   // 💠は空間のカケラの絵にする
-  el.className = 'show ' + cls;
-  await sleep(ms);
-  el.className = '';
+// 既存のカットインも、技名のカットインと同じ形で出す(キャラなし・文字は真ん中)
+const CUT_KIND = { gold: 'gold', violet: 'purple', plain: 'white', trait: 'green', traitFoe: 'red', red: 'red', evil: 'evil', rainbow: 'rainbow' };
+async function cutin(big, small, cls, ms, ch) {
+  await WazaCut.play(ch || null, big, CUT_KIND[cls] || 'gold', Math.max(1000, ms), cls === 'traitFoe', small || '');
 }
 function freeze(v) {
   frozen = v;
@@ -4894,27 +4901,25 @@ async function traitShow(c, key) {
   const mine = S && S.teams[0].cards.includes(c), who = S && S.spectate ? S.teams[mine ? 0 : 1].label : mine ? '味方' : '相手';
   const big = `「${t.name}」`, small = `${who}・${dispName(c.ch)}:${every && !first ? every(c, t) : `${t.desc || ''}${every ? `(${every(c, t)})` : ''}`}`;
   const cls = mine ? 'trait' : 'traitFoe';
-  if (S && S.spectate) await cutin(big, small, cls, every && !first ? 800 : 1200);   // 観戦は止めずに流す
-  else await cutinHold(big, small, cls);
+  if (S && S.spectate) await cutin(big, small, cls, every && !first ? 800 : 1200, c.ch);   // 観戦は止めずに流す
+  else await cutinHold(big, small, cls, c.ch);
 }
 // 画面をタップするまで残すカットイン(出てから0.7秒は、うっかり閉じないようにタップを受けつけない)
-async function cutinHold(big, small, cls) {
-  const el = $('cutin');
-  $('cutBig').textContent = big;
-  $('cutBig').style.fontSize = `min(${(78 / Math.max(3, [...big].length)).toFixed(1)}vw, 5rem)`;
-  $('cutBig').className = 'big';
-  $('cutSmall').innerHTML = withShard(small || '');   // 💠は空間のカケラの絵にする
-  el.className = 'show ' + cls;
+async function cutinHold(big, small, cls, ch) {
   const cover = document.createElement('div');   // 画面全体でタップを受ける(下のボタンは押せない)
-  cover.style.cssText = 'position:fixed;inset:0;z-index:7;';
+  cover.style.cssText = 'position:fixed;inset:0;z-index:8;';
   document.body.appendChild(cover);
-  await new Promise((r) => setTimeout(r, 700));
-  const hint = document.createElement('div');
-  hint.className = 'cuthint'; hint.textContent = 'タップで次へ';
-  el.appendChild(hint);
-  await new Promise((res) => { cover.addEventListener('pointerup', (e) => { e.preventDefault(); e.stopPropagation(); res(); }, { once: true }); });
-  cover.remove(); hint.remove();
-  el.className = '';
+  const tapped = (async () => {
+    await new Promise((r) => setTimeout(r, 700));
+    const hint = document.createElement('div');
+    hint.className = 'cuthint'; hint.textContent = 'タップで次へ';
+    hint.style.cssText = 'position:fixed;left:0;right:0;bottom:22%;z-index:8;';
+    document.body.appendChild(hint);
+    await new Promise((res) => { cover.addEventListener('pointerup', (e) => { e.preventDefault(); e.stopPropagation(); res(); }, { once: true }); });
+    hint.remove();
+  })();
+  await WazaCut.play(ch || null, big, CUT_KIND[cls] || 'gold', 1500, cls === 'traitFoe', small || '', tapped);
+  cover.remove();
 }
 async function traitFx() {
   const list = (S && S.trig ? S.trig.splice(0) : []), done = new Set();
