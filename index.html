@@ -4093,6 +4093,8 @@ function pop(side, text, cls, dy = 0) {
 // カットインに映すキャラの絵:大きい絵(img/face/、512px)があればそれを、なければアイコン(192px)を使う
 const FACE_HI = new Set(['kaji', 'tomari', 'mio', 'moyai', 'shio', 'kasumi', 'moto', 'uro', 'hajime', 'rei_open', 'hane', 'yajiri', 'haya', 'tsuru', 'xeno_spirit', 'xeno_body', 'tokibami', 'xa_spirit', 'xa_body', 'kasane', 'emo', 'rizu', 'k_isami', 'k_setsuna', 'k_yuragi', 'awai', 'rei', 'justice', 'tsuru2', 'g_z5', 'yugake', 'k_urei', 'k_hare', 'g_a1', 'g_z3a', 'g_y1', 'g_z3b', 'g_y2', 'g_a2', 'g_a3c', 'g_a4', 'g_z3c', 'g_y3a', 'kaji_shi', 'k_utsuro', 'k_osore', 'g_y3c', 'g_z4', 'g_z2', 'g_a3a', 'g_y4', 'g_y3b', 'g_a3b', 'a_chain', 'a_guard', 'z_wind', 'y_runner', 'y_seer', 'z_mask', 'a_lamp', 'y_archer', 'g_z1']);
 const faceSrc = (id) => (FACE_HI.has(id) ? `img/face/${id}.webp` : `icons/${id}.webp${ICON_REV[id] ? '?r=' + ICON_REV[id] : ''}`);
+// カットインの大きい文字の字体(w:太さ f:字体の名前)
+let CUT_FONT = { w: 900, f: '"Hiragino Sans", "Noto Sans JP", system-ui, sans-serif' };
 // ===== 技名のカットイン(色で技の強さ:赤 極大 / オレンジ 特大 / 緑 大 / 青 通常 / 白 ダメージなし)=====
 const WazaCut = (() => {
   const W = 960, H = 540;
@@ -4114,7 +4116,7 @@ const WazaCut = (() => {
   const imgs = {};
   const imgOf = (src) => imgs[src] || (imgs[src] = Object.assign(new Image(), { src }));
   // flip:相手の技。キャラは右、文字は左寄り、流れる向きも左右逆
-  const FONT_Q = '100px "Dela Gothic One"';
+  const FONT_Q = `${CUT_FONT.w} 100px ${CUT_FONT.f.split(',')[0]}`;
   if (document.fonts) document.fonts.load(FONT_Q).catch(() => {});   // 太い字を先に読んでおく
   // sub:技名の下に出す小さな一言
   // hold:渡したPromiseが終わるまで出し続ける(タップで閉じるカットイン)
@@ -4136,7 +4138,7 @@ const WazaCut = (() => {
     const tc = document.createElement('canvas'); tc.width = W; tc.height = H; const tx = tc.getContext('2d');
     const fs = solo ? Math.min(sub ? 250 : 320, W * 0.88 / [...name].length) : Math.min(sub ? 170 : 230, W * 0.6 / [...name].length), kan = /[一-鿿]/.test(name) ? 0.6 : 1;
     // 文字:前のカットインと同じ、端末の太い字(ヒラギノの極太など)。字間を少しあけ、斜めにはしない
-    const FONT = `900 ${fs}px "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif`, TX = solo ? W / 2 : W * (flip ? 0.44 : 0.56), TY = solo ? H * (sub ? 0.44 : 0.46) : Math.max(H * (sub ? 0.5 : 0.6), EYE_Y + fs * 0.55 + 16);   // キャラの目は文字で隠さない(文字は目より下)
+    const FONT = `${CUT_FONT.w} ${fs}px ${CUT_FONT.f}`, TX = solo ? W / 2 : W * (flip ? 0.44 : 0.56), TY = solo ? H * (sub ? 0.44 : 0.46) : Math.max(H * (sub ? 0.5 : 0.6), EYE_Y + fs * 0.55 + 16);   // キャラの目は文字で隠さない(文字は目より下)
     const prep = (c) => { c.translate(TX, TY); c.font = FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; if ('letterSpacing' in c) c.letterSpacing = `${Math.round(fs * 0.12)}px`; };
     tx.save(); prep(tx);
     const top = -fs * 0.55, bot = fs * 0.55;
