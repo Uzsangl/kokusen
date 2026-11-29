@@ -4127,7 +4127,7 @@ const WazaCut = (() => {
       if (tx.measureText(sub).width > maxW) { px = Math.max(26, Math.floor(px * maxW / tx.measureText(sub).width)); tx.font = subFont(px); }
       if (tx.measureText(sub).width > maxW) { const ch2 = [...sub], mid = Math.ceil(ch2.length / 2); lines = [ch2.slice(0, mid).join(''), ch2.slice(mid).join('')]; }
       const lw = Math.max(...lines.map((l) => tx.measureText(l).width)), x = Math.min(W - lw / 2 - 16, Math.max(lw / 2 + 16, TX));
-      lines.forEach((l, i) => { const y = TY + fs * 0.62 + i * px * 1.2; tx.lineWidth = 8; tx.strokeStyle = 'rgba(0,0,0,.85)'; tx.strokeText(l, x, y); tx.fillStyle = '#fff'; tx.fillText(l, x, y); });
+      lines.forEach((l, i) => { const y = TY + fs * 0.5 + px * 0.95 + i * px * 1.2;   /* 大きい字と重ならないように */ tx.lineWidth = 8; tx.strokeStyle = 'rgba(0,0,0,.85)'; tx.strokeText(l, x, y); tx.fillStyle = '#fff'; tx.fillText(l, x, y); });
       tx.restore();
     }
     // キャラ(ふちをぼかした丸抜き)も一度だけ
