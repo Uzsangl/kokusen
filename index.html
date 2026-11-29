@@ -3582,9 +3582,9 @@ const Sound = (() => {
         car.frequency.value = f; mod.frequency.value = f * 2.76; mg.gain.setValueAtTime(f * 2.2, t); mg.gain.exponentialRampToValueAtTime(f * 0.05, t + d);
         mod.connect(mg); mg.connect(car.frequency); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.08 * (lv ? k : 0.8), t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + d);
         car.connect(g); g.connect(master); car.start(t); mod.start(t); car.stop(t + d + 0.05); mod.stop(t + d + 0.05); }
-      // ーン:少し上がって(0.08秒)、そこから下がり始めると同時に小刻みに震える(0.04秒に1回)。カットインが消えるのと同時に消える
-      { const t = c.currentTime + at, up = 0.08, f0 = 1047, f1 = 1175, f2 = lv ? 523 : 880, osc = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain();
-        osc.type = 'square'; osc.frequency.setValueAtTime(f0, t); osc.frequency.exponentialRampToValueAtTime(f1, t + up); osc.frequency.exponentialRampToValueAtTime(f2, t + end);
+      // ーン:ドンから下がっていき、下がり始めて0.1秒たったら小刻みに震える(0.04秒に1回)。カットインが消えるのと同時に消える
+      { const t = c.currentTime + at, up = 0.1, f0 = 1047, f1 = 1047, f2 = lv ? 523 : 880, osc = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain();
+        osc.type = 'square'; osc.frequency.setValueAtTime(f0, t); osc.frequency.exponentialRampToValueAtTime(f2, t + end);
         l.frequency.value = 25; lg.gain.setValueAtTime(0, t); lg.gain.setValueAtTime(0, t + up); lg.gain.linearRampToValueAtTime(f1 * 0.03, t + up + 0.05);
         l.connect(lg); lg.connect(osc.frequency);
         g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09 * k, t + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t + end);
