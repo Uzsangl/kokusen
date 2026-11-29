@@ -3572,39 +3572,19 @@ const Sound = (() => {
     // 緑・青・白:「シャーン」+ やわらかい音で上がっていく「チャラララン」(地味め)
     wazaCut(lv) {
       const c = ac(); if (!c || !on) return;
-      const at = 0.14, now = c.currentTime;
-      const roll = (n, v) => { for (let i = 0; i < n; i++) { const q = n > 1 ? i / (n - 1) : 1, t0 = at * (1 - Math.pow(1 - q, 1.6)) * 0.92;
-        noise(0.09, { type: 'bandpass', freq: 2600, vol: 0.32 * (0.6 + 0.4 * q) * v, at: t0 }); tone(210, 0.07, { type: 'triangle', vol: 0.22 * (0.6 + 0.4 * q) * v, to: 160, at: t0 }); } };
-      // 高さが下がりながら、ゆっくり消える音(震え:up秒後から0.04秒に1回)
-      const slide = (f0, f2, end, vol, vib) => { const t = now + at, osc = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain();
-        osc.type = 'square'; osc.frequency.setValueAtTime(f0, t); osc.frequency.exponentialRampToValueAtTime(f2, t + end);
-        l.frequency.value = 25; lg.gain.setValueAtTime(0, t); if (vib) { lg.gain.setValueAtTime(0, t + 0.3); lg.gain.linearRampToValueAtTime(f0 * 0.03, t + 0.35); }
-        l.connect(lg); lg.connect(osc.frequency);
-        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.setTargetAtTime(0.0001, t + 0.05, end / 3.2);
-        osc.connect(g); g.connect(master); osc.start(t); l.start(t); osc.stop(t + end + 0.3); l.stop(t + end + 0.3); };
-      const bell = (d, v) => { const t = now + at, f = 2093, car = c.createOscillator(), mod = c.createOscillator(), mg = c.createGain(), g = c.createGain();   // キーン(鐘)
-        car.frequency.value = f; mod.frequency.value = f * 2.76; mg.gain.setValueAtTime(f * 2.2, t); mg.gain.exponentialRampToValueAtTime(f * 0.05, t + d);
-        mod.connect(mg); mg.connect(car.frequency); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.08 * v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.001, t + d);
-        car.connect(g); g.connect(master); car.start(t); mod.start(t); car.stop(t + d + 0.05); mod.stop(t + d + 0.05); };
-      if (lv >= 3) {
-        const v = lv === 4 ? 1 : 0.9, end = lv === 4 ? 1.36 : 1.2;
-        roll(lv === 4 ? 6 : 5, v);
-        tone(120, 0.32, { vol: 0.9 * v, to: 42, at }); noise(0.02, { type: 'lowpass', freq: 3000, vol: 0.3 * v, at });   // ドン
-        noise(lv === 4 ? 1.36 : 0.9, { type: 'highpass', freq: 5200, vol: 0.2 * v, at }); noise(0.9, { type: 'bandpass', freq: 9000, vol: 0.12 * v, at });   // シャーン
-        bell(1.36, v);
-        slide(1047, 523, end, 0.09 * v, true);   // ーン
-        if (lv === 4) slide(523, 262, 1.25, 0.09 * 0.55, false);   // 赤だけ:低い「ドゥーン」も一緒に
-        tone(131, end, { type: 'sawtooth', vol: 0.12 * v, to: 49, at });   // ドューン(重低音)
-        tone(65, end, { vol: 0.55 * (lv === 4 ? 1 : 0.8) * v, to: 33, at, vib: 5, vibDepth: 0.03 });
-        return;
-      }
-      // 緑・青・白:シャーン + チャラララン(三角の音で上がっていき、最後の音だけ長く残る)
+      const at = 0.14;
+      // 白・青・緑・オレンジ・赤:シャーン + チャラララン(三角の音で上がっていき、最後の音だけ長く残る)
+      // 上の色ほど、ドルルルが長く・ドンが強く・音の数が増えて高いところまで駆け上がる。赤だけ低いドゥーンも重ねる
       const o = [{ vol: 0.55, roll: 0, kick: 0, crash: 0.45, notes: [392, 523], step: 0.1, ring: 0.9 },
         { vol: 0.7, roll: 1, kick: 0, crash: 0.7, notes: [440, 554, 659], step: 0.08, ring: 1.0 },
-        { vol: 0.85, roll: 3, kick: 0.5, crash: 1.0, notes: [523, 659, 784, 1047], step: 0.07, ring: 1.1 }][lv], v = o.vol;
+        { vol: 0.85, roll: 3, kick: 0.5, crash: 1.0, notes: [523, 659, 784, 1047], step: 0.07, ring: 1.1 },
+        { vol: 0.92, roll: 4, kick: 0.7, crash: 1.2, notes: [523, 659, 784, 1047, 1319], step: 0.06, ring: 1.25 },
+        { vol: 1, roll: 6, kick: 1, crash: 1.4, crash2: 1.0, notes: [523, 659, 784, 1047, 1319, 1568, 2093], step: 0.05, ring: 1.45, sub: 1.2 }][lv], v = o.vol;
       for (let i = 0; i < o.roll; i++) { const q = o.roll > 1 ? i / (o.roll - 1) : 1, t0 = at * (1 - Math.pow(1 - q, 1.6)) * 0.92; noise(0.08, { type: 'bandpass', freq: 2600, vol: 0.22 * (0.6 + 0.4 * q) * v, at: t0 }); }
-      if (o.kick) tone(110, 0.25, { vol: 0.6 * o.kick * v, to: 45, at });
+      if (o.kick) tone(110, lv >= 3 ? 0.3 : 0.25, { vol: 0.6 * o.kick * v, to: 45, at });
       noise(o.crash, { type: 'highpass', freq: 6000, vol: 0.16 * v, at });
+      if (o.crash2) noise(o.crash2, { type: 'bandpass', freq: 9000, vol: 0.08 * v, at });
+      if (o.sub) tone(98, o.sub, { vol: 0.45 * v, to: 41, at });   // 赤だけ:低いドゥーン
       o.notes.forEach((f, i) => { const last = i === o.notes.length - 1, t0 = at + 0.02 + i * o.step;
         tone(f, last ? o.ring : 0.25, { type: 'triangle', vol: (last ? 0.16 : 0.12) * v, at: t0 }); tone(f * 2, last ? o.ring * 0.6 : 0.12, { vol: 0.03 * v, at: t0 }); });
     },

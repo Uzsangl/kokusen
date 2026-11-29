@@ -78,7 +78,7 @@ Codex や Claude Code などのAIエージェントが、このリポジトリ�
   - BREAK の告知:こちら虹・相手紫(キャラなし)。確定:金。
   - 既存の `cutin()`・`cutinHold()`(特性。タップで閉じる)も同じ形で出す。色の対応は `CUT_KIND`。
   - 字は Google Fonts の Dela Gothic One。文字ごとに読み込むので、出す文字を指定して `document.fonts.load` してから描く。
-- **効果音**:`Sound`(WebAudio で合成)。技のカットインは `Sound.wazaCut(lv)`。曲は `Bgm`。
+- **効果音**:`Sound`(WebAudio で合成)。技のカットインは `Sound.wazaCut(lv)`(白0〜赤4。どの色も「シャーン+チャラララン」で、上の色ほど音が増えて高くなる)。曲は `Bgm`。
 
 ## 6. 確かめ方
 - ローカルで開く:`python3 -m http.server 8123` → http://127.0.0.1:8123/index.html
