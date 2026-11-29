@@ -9347,7 +9347,6 @@ function init() {
   }, true);
   Bgm.prepare('title');     // その瞬間にすぐ鳴るよう、先に読み込んでおく
   // タップした場所からひびが走り、BREAKと同じようにガラスが砕けて、タイトル画面が現れる
-  GlassFall.load('img/nagi-face.webp');   // タイトルの破片に映るナギを先に読み込む
   const splashGo = async (e) => {
     const sp = $('splash');
     if (sp.classList.contains('broken')) return;
@@ -9359,7 +9358,6 @@ function init() {
     sp.classList.add('go');
     document.body.classList.add('title-burst');
     await glass;
-    await GlassFall.play(null, false, { nagi: true });   // 降ってくる破片にナギが映る
     Bgm.play('title');   // ガラスが砕け終わってから、タイトル曲を頭から流す
     setTimeout(() => { sp.remove(); document.body.classList.remove('title-burst'); }, 500);
     DAILY.splashed = true; setTimeout(dailyIntro, 600);   // 割れたあと、まずデイリー
