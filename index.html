@@ -4058,7 +4058,7 @@ function pop(side, text, cls, dy = 0) {
   setTimeout(() => d.remove(), 1750);
 }
 // カットインに映すキャラの絵:大きい絵(img/face/、512px)があればそれを、なければアイコン(192px)を使う
-const FACE_HI = new Set(['kaji', 'tomari', 'mio', 'moyai', 'shio', 'kasumi', 'moto', 'uro', 'hajime', 'rei_open', 'hane', 'yajiri', 'haya', 'tsuru', 'xeno_spirit', 'xeno_body', 'tokibami', 'xa_spirit', 'xa_body', 'kasane', 'emo', 'rizu', 'k_isami', 'k_setsuna', 'k_yuragi', 'awai', 'rei']);
+const FACE_HI = new Set(['kaji', 'tomari', 'mio', 'moyai', 'shio', 'kasumi', 'moto', 'uro', 'hajime', 'rei_open', 'hane', 'yajiri', 'haya', 'tsuru', 'xeno_spirit', 'xeno_body', 'tokibami', 'xa_spirit', 'xa_body', 'kasane', 'emo', 'rizu', 'k_isami', 'k_setsuna', 'k_yuragi', 'awai', 'rei', 'justice', 'tsuru2', 'g_z5', 'yugake', 'k_urei', 'k_hare', 'g_a1', 'g_z3a', 'g_y1', 'g_z3b', 'g_y2', 'g_a2', 'g_a3c', 'g_a4', 'g_z3c', 'g_y3a']);
 const faceSrc = (id) => (FACE_HI.has(id) ? `img/face/${id}.webp` : `icons/${id}.webp${ICON_REV[id] ? '?r=' + ICON_REV[id] : ''}`);
 // ===== 技名のカットイン(色で技の強さ:赤 極大 / オレンジ 特大 / 緑 大 / 青 通常 / 白 ダメージなし)=====
 const WazaCut = (() => {
@@ -4674,7 +4674,7 @@ const GlassFall = (() => {
     g.drawImage(im, crop[0], crop[1], crop[2], crop[3], 0, 0, 512, 512);
     if (key === 'tsuru_red') {   // ツル・天眼の目を赤く光らせる(アイコンの目の位置)
       g.globalCompositeOperation = 'lighter';
-      for (const [ex, ey] of [[88, 62], [115, 60]]) {
+      for (const [ex, ey] of (FACE_HI.has('tsuru2') ? [[89, 63], [120, 54]] : [[88, 62], [115, 60]])) {
         const kk = crop[2] / 132, x = (ex * kk - crop[0]) / crop[2] * 512, y = (ey * kk - crop[1]) / crop[3] * 512;
         for (const [r, col] of [[60, 'rgba(140,0,12,.9)'], [28, 'rgba(255,40,50,.95)'], [11, 'rgba(255,190,180,1)']]) {
           const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
@@ -4781,7 +4781,7 @@ const GlassFall = (() => {
     });
     cv.remove();
   }
-  return { play };
+  return { play, faceOf };
 })();
 
 async function shatter(violet, at, onBreak, instant) {
