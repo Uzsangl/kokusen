@@ -18,7 +18,7 @@ function mk(c, out) {
     const t = o.at || 0, buf = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; f.type = o.type || 'lowpass'; f.frequency.setValueAtTime(o.freq || 1200, t); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur);
-    g.gain.setValueAtTime(o.vol || 0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(g); g.connect(out); s.start(t);
+    if (o.rise) { g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.3, t + dur * 0.95); g.gain.linearRampToValueAtTime(0.0001, t + dur); } else { g.gain.setValueAtTime(o.vol || 0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); } s.connect(f); f.connect(g); g.connect(out); s.start(t);
   };
   return { tone, noise };
 }
@@ -300,6 +300,44 @@ function lowDoon(c, out, v = 1, at = 0.14, end = 1.25) {
   osc.connect(g); g.connect(out); osc.start(at); osc.stop(at + end + 0.4);
 }
 Object.assign(P, { g5_red(h, c, out) { gradeCut(h, c, out, RED); lowDoon(c, out); } });
+
+// ==== 金・虹・紫の叩き台(楽器を重ねる) ====
+// 金(登場など):シャキーン。刃をこする「シャッ」→ 金属の「キーン」(2本)+ 高いきらめき + 軽いドン + シャーン
+function goldCut(h, c, out) {
+  const { tone, noise } = h, at = 0.14;
+  noise(0.16, { type: 'bandpass', freq: 1800, to: 12000, vol: 0.35, at: 0 });   // シャッ(下から上へ走る)
+  tone(110, 0.22, { vol: 0.55, to: 50, at }); noise(0.02, { type: 'lowpass', freq: 3000, vol: 0.2, at });   // 軽いドン
+  fm(c, out, 2637, 1.3, { at, vol: 0.09, ratio: 1.41, index: 3.2 });   // キーン(金属)
+  fm(c, out, 3951, 1.0, { at: at + 0.02, vol: 0.05, ratio: 1.41, index: 2.5 });
+  [5274, 6272].forEach((f, i) => tone(f, 0.9 - i * 0.2, { type: 'sine', vol: 0.025, at: at + 0.03, vib: 22, vibDepth: 0.006, vibDelay: 0.02 }));   // きらめき
+  noise(1.1, { type: 'highpass', freq: 7000, vol: 0.12, at });   // シャーン
+  tone(1319, 1.2, { type: 'triangle', vol: 0.06, at });   // 下支えの明るい音(ミ)
+}
+// 虹(BREAK・勝利など):キョインキョインキョイン。高く跳ね上がる音を3回(だんだん高く)+ 鐘の和音 + 重いドン + シャーン + きらきら
+function rainbowCut(h, c, out) {
+  const { tone, noise } = h, at = 0.06;
+  [0, 0.16, 0.32].forEach((d, i) => {
+    const f = 700 * Math.pow(1.26, i), t = at + d;
+    tone(f, 0.15, { type: 'square', vol: 0.09, to: f * 3, at: t });   // キョイン(四角い音)
+    saw(c, out, f, 0.15, { at: t, vol: 0.05, to: f * 3, cut: 6000, cutTo: 9000 });   // のこぎりで太さ
+    tone(f * 2, 0.12, { type: 'sine', vol: 0.03, to: f * 6, at: t });
+  });
+  const hit = at + 0.48;
+  tone(120, 0.4, { vol: 0.9, to: 40, at: hit }); noise(0.03, { type: 'lowpass', freq: 3000, vol: 0.3, at: hit });   // ドン
+  noise(1.2, { type: 'highpass', freq: 5000, vol: 0.2, at: hit });   // シャーン
+  [1047, 1319, 1568, 2093].forEach((f, i) => fm(c, out, f, 1.0, { at: hit + i * 0.03, vol: 0.05, ratio: 2.76, index: 1.6 }));   // 鐘の和音(ドミソド)
+  [2637, 3136, 3951, 4699, 5274].forEach((f, i) => tone(f, 0.25, { vol: 0.03, at: hit + 0.05 + i * 0.05 }));   // きらきら(上がっていく)
+}
+// 紫(相手のBREAK・敗北など):不穏。低く濁った音がうなりながら沈む + 半音ずれた鐘 + 重いドン(2回、心臓みたいに)+ 逆回しっぽく膨らむノイズ
+function purpleCut(h, c, out) {
+  const { tone, noise } = h, at = 0.14;
+  noise(at, { type: 'lowpass', freq: 400, to: 3000, vol: 0.25, rise: true, at: 0 });   // 吸い込むように膨らむ
+  tone(80, 0.4, { vol: 0.9, to: 35, at }); tone(80, 0.35, { vol: 0.6, to: 35, at: at + 0.22 });   // ドクン、ドクン
+  saw(c, out, 147, 1.3, { at, vol: 0.07, to: 98, cut: 900, cutTo: 300 }); saw(c, out, 156, 1.3, { at, vol: 0.06, to: 104, cut: 900, cutTo: 300 });   // 半音ずれた低い2本がうなる
+  fm(c, out, 740, 1.2, { at: at + 0.02, vol: 0.06, ratio: 1.5, index: 2.5 }); fm(c, out, 1047, 1.1, { at: at + 0.02, vol: 0.05, ratio: 1.5, index: 2 });   // 濁った鐘(ファ#とド)
+  noise(1.0, { type: 'bandpass', freq: 600, vol: 0.12, at });
+}
+Object.assign(P, { x_gold(h, c, out) { goldCut(h, c, out); }, x_rainbow(h, c, out) { rainbowCut(h, c, out); }, x_purple(h, c, out) { purpleCut(h, c, out); } });
 async function render(k) {
   const c = new OfflineAudioContext(1, 44100 * 3.2, 44100), comp = c.createDynamicsCompressor(), m = c.createGain(); m.gain.value = 0.55; m.connect(comp); comp.connect(c.destination);
   P[k](mk(c, m), c, m);
