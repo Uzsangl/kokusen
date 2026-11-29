@@ -29,7 +29,7 @@ function makeCutin(kind, name, icon, side) {
   const streaks = Array.from({ length: 260 }, () => {
     const band = R();
     const y = band < 0.35 ? H * (0.74 + R() * 0.16) : band < 0.6 ? H * (0.06 + R() * 0.22) : R() * H;
-    return { y, x: R() * W * 1.6, len: 120 + R() * 520, th: 1.5 + R() * (band < 0.6 ? 16 : 7), sp: 900 + R() * 1900, a: 0.25 + R() * 0.75, h: R() * 360 };
+    return { y, x: R() * W * 1.6, len: 120 + R() * 520, th: 1.5 + R() * (band < 0.6 ? 16 : 7), sp: 900 + R() * 1900, a: 0.25 + R() * 0.75, h: R() * 360, bd: band < 0.6 };
   });
   const parts = Array.from({ length: 70 }, () => ({ x: R() * W, y: R() * H, r: 1 + R() * 4, sp: 40 + R() * 160, tw: R() * 6, bok: R() < 0.25, h: R() * 360 }));
   const colOf = (s, a, l) => (P.rainbow ? hue(s.h + (s.x / W) * 120, l || 60, a) : rgba(l ? P.light : P.main, a));
@@ -79,12 +79,19 @@ function makeCutin(kind, name, icon, side) {
     tx.drawImage(fc, 0, 0);
   }
 
-  function frame(t) {
-    ctx.globalCompositeOperation = 'source-over';
-    const bg = ctx.createRadialGradient(W * 0.5, H * 0.5, 50, W * 0.5, H * 0.5, W * 0.7);
-    bg.addColorStop(0, P.rainbow ? '#2a0a50' : rgba(P.main, 1)); bg.addColorStop(0.55, P.rainbow ? '#12042a' : rgba(P.deep, 1)); bg.addColorStop(1, P.base);
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    if (P.rainbow) { const rg = ctx.createLinearGradient(0, 0, W, 0); ['#0c4', '#0cf', '#33f', '#c0f', '#f04', '#f80'].forEach((c, i, a) => rg.addColorStop(i / (a.length - 1), c)); ctx.globalAlpha = 0.55; ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  function drawStreaks(t, front) {
+    ctx.save(); ctx.transform(1, -0.08, 0, 1, 0, 40);
+    for (const s of streaks) {
+      if (s.bd !== front) continue;
+      const x = ((s.x - t * s.sp) % (W * 1.6) + W * 1.6) % (W * 1.6) - W * 0.3;
+      const gr = ctx.createLinearGradient(x, 0, x + s.len, 0);
+      gr.addColorStop(0, colOf(s, 0)); gr.addColorStop(0.25, colOf(s, s.a)); gr.addColorStop(0.6, `rgba(255,255,255,${s.a * 0.9})`); gr.addColorStop(1, colOf(s, 0));
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(x + s.len / 2, s.y, s.len / 2, s.th, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  // 上下の白い帯(芯・帯の中の筋・稲妻)。キャラより手前
+  function drawBands(t) {
     ctx.globalCompositeOperation = 'lighter';
     // 帯の芯(上下の白い光)
     for (const [yc, hh, x0] of [[H * 0.82, 95, 0], [H * 0.82, 30, 0], [H * 0.14, 75, W * 0.3], [H * 0.14, 22, W * 0.3]]) {
@@ -92,15 +99,7 @@ function makeCutin(kind, name, icon, side) {
       gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(0.5, 'rgba(255,255,255,.7)'); gb.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.save(); ctx.translate(0, 0); ctx.transform(1, -0.08, 0, 1, 0, 0); ctx.fillStyle = gb; ctx.fillRect(x0, yc - hh, W - x0 + 200, hh * 2); ctx.restore();
     }
-    // 筋
-    ctx.save(); ctx.transform(1, -0.08, 0, 1, 0, 40);
-    for (const s of streaks) {
-      const x = ((s.x - t * s.sp) % (W * 1.6) + W * 1.6) % (W * 1.6) - W * 0.3;
-      const gr = ctx.createLinearGradient(x, 0, x + s.len, 0);
-      gr.addColorStop(0, colOf(s, 0)); gr.addColorStop(0.25, colOf(s, s.a)); gr.addColorStop(0.6, `rgba(255,255,255,${s.a * 0.9})`); gr.addColorStop(1, colOf(s, 0));
-      ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(x + s.len / 2, s.y, s.len / 2, s.th, 0, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.restore();
+    drawStreaks(t, true);
     // 稲妻(3コマごとに形を変える)
     const bt = Math.floor(t * 20);
     if (bt !== boltT) { boltT = bt; bolts = [mkBolt(H * 0.84, -20, W + 20, 60), mkBolt(H * 0.78, W * 0.1, W * 0.9, 40), mkBolt(H * 0.13, W * 0.4, W + 20, 40), mkBolt(H * 0.9, W * 0.2, W, 50)]; }
@@ -113,6 +112,18 @@ function makeCutin(kind, name, icon, side) {
       ctx.restore();
     });
     ctx.shadowBlur = 0;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function frame(t) {
+    ctx.globalCompositeOperation = 'source-over';
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.5, 50, W * 0.5, H * 0.5, W * 0.7);
+    bg.addColorStop(0, P.rainbow ? '#2a0a50' : rgba(P.main, 1)); bg.addColorStop(0.55, P.rainbow ? '#12042a' : rgba(P.deep, 1)); bg.addColorStop(1, P.base);
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    if (P.rainbow) { const rg = ctx.createLinearGradient(0, 0, W, 0); ['#0c4', '#0cf', '#33f', '#c0f', '#f04', '#f80'].forEach((c, i, a) => rg.addColorStop(i / (a.length - 1), c)); ctx.globalAlpha = 0.55; ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+    ctx.globalCompositeOperation = 'lighter';
+    // 筋(帯の外のものだけ。帯の中の筋はキャラの手前に描く)
+    drawStreaks(t, false);
     // 粒とぼけ玉
     for (const p of parts) {
       const x = ((p.x - t * p.sp) % W + W) % W, a = 0.5 + 0.5 * Math.sin(t * 6 + p.tw);
@@ -155,6 +166,7 @@ function makeCutin(kind, name, icon, side) {
       ctx.fillStyle = au; ctx.fillRect(cx + ox - sz, cy - sz, sz * 2, sz * 2); ctx.restore();
       ctx.drawImage(oc, cx + ox - sz / 2, cy - sz / 2);
     }
+    drawBands(t);
     // 文字(大きく叩きつけて、少しゆれる)
     const tt = Math.max(0, t - 0.18), k = Math.min(1, tt / 0.16);
     if (t >= 0.18) {
@@ -173,7 +185,7 @@ function makeCutin(kind, name, icon, side) {
 }
 
 const q = new URLSearchParams(location.search);
-const SET = [['blue', 'カジ', 'cutin/kaji.png', 'left'], ['green', 'ミオ', '../icons/mio.webp', 'right'], ['red', 'カサネ', '../icons/kasane.webp', 'left'], ['rainbow', 'ゼノ', '../icons/xa_body.webp', 'left']]
+const SET = [['blue', 'カジ', '../icons/kaji.webp', 'left'], ['green', 'ミオ', '../icons/mio.webp', 'right'], ['red', 'カサネ', '../icons/kasane.webp', 'left'], ['rainbow', 'ゼノ', '../icons/xa_body.webp', 'left']]
   .filter((s) => !q.get('c') || s[0] === q.get('c'));
 const items = SET.map((s) => { const c = makeCutin(...s); document.getElementById('w').appendChild(c.cv); return c; });
 window.drawAt = (t) => items.forEach((c) => c.frame(t));
