@@ -4088,7 +4088,7 @@ const WazaCut = (() => {
     const base = ch && (ICON_ALIAS[ch.id] || ch.id), img = ch && ICON_IDS.has(base) ? imgOf(`icons/${base}.webp${ICON_REV[base] ? '?r=' + ICON_REV[base] : ''}`) : null;
     let seed = 7; const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const streaks = Array.from({ length: 150 }, () => {
-      const band = R(), y = band < 0.35 ? H * (0.74 + R() * 0.16) : band < 0.6 ? H * (0.06 + R() * 0.22) : R() * H;
+      const band = R(), y = band < 0.35 ? H * (0.66 + R() * 0.14) : band < 0.6 ? H * (0.18 + R() * 0.16) : R() * H;   // 上下の帯は、ぼかした端より内側
       return { y, x: R() * W * 1.6, len: 90 + R() * 400, th: 1.2 + R() * (band < 0.6 ? 12 : 5), sp: 700 + R() * 1500, a: 0.25 + R() * 0.75, h: R() * 360 };
     });
     const parts = Array.from({ length: 40 }, () => ({ x: R() * W, y: R() * H, r: 1 + R() * 3, sp: 30 + R() * 120, tw: R() * 6 }));
@@ -4153,13 +4153,13 @@ const WazaCut = (() => {
       if (P.rainbow) { const rg = ctx.createLinearGradient(0, 0, W, 0); ['#0c4', '#0cf', '#33f', '#c0f', '#f04', '#f80'].forEach((c, i, a) => rg.addColorStop(i / (a.length - 1), c)); ctx.globalAlpha = 0.55 * (1 - out); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1 - out; }
       ctx.save(); if (flip) ctx.setTransform(-1, 0, 0, 1, W, 0);   // 背景だけ左右を裏返す(キャラと文字は裏返さない)
       ctx.globalCompositeOperation = 'lighter';
-      for (const [yc, hh, x0] of [[H * 0.82, 70, 0], [H * 0.82, 22, 0], [H * 0.14, 56, W * 0.3], [H * 0.14, 16, W * 0.3]]) {
+      for (const [yc, hh, x0] of [[H * 0.76, 60, -100], [H * 0.76, 18, -100], [H * 0.27, 50, -100], [H * 0.27, 14, -100]]) {
         const gb = ctx.createLinearGradient(0, yc - hh, 0, yc + hh);
         gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(0.5, 'rgba(255,255,255,.7)'); gb.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.save(); ctx.filter = 'blur(20px)'; ctx.transform(1, -0.08, 0, 1, 0, 0); ctx.fillStyle = gb; ctx.fillRect(x0, yc - hh, W - x0 + 150, hh * 2); ctx.restore();
       }
       streak(t);
-      for (const [y0, x0, x1, amp] of [[H * 0.84, -20, W + 20, 46], [H * 0.78, W * 0.1, W * 0.9, 30], [H * 0.13, W * 0.4, W + 20, 30]]) {
+      for (const [y0, x0, x1, amp] of [[H * 0.77, -20, W + 20, 40], [H * 0.71, W * 0.1, W * 0.9, 28], [H * 0.27, -20, W + 20, 28]]) {
         const pts = bolt(y0, x0, x1, amp);
         ctx.save(); ctx.transform(1, -0.08, 0, 1, 0, 30);
         for (const [lw, a, blur] of [[6, 0.25, 18], [1.8, 0.95, 6]]) {
