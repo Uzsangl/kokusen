@@ -7885,8 +7885,8 @@ function gachaShow(r, rates = GACHA_RATES) {
       pane.className = `gpane c${paneLv}`;
       const at = e && e.clientX ? { x: e.clientX, y: e.clientY } : null;
       await shatter(paneLv >= 4, at || center(pane), () => pane.classList.add('gone'), true);   // 3回目のタップと同時に割れる
-      // 降ってくるガラスの破片。ふだんは何も映らない。★5が出ているときだけナギが映る(★5濃厚)
-      if (!skipped) await GlassFall.play(null, false, { nagi: r.some((x) => x.c.rarity >= 5) });
+      // 降ってくるガラスの破片。ふだんは何も映らない。★5が出ているときの10%でナギが映る(★5確定)
+      if (!skipped) await GlassFall.play(null, false, { nagi: r.some((x) => x.c.rarity >= 5) && Math.random() < 0.1 });
       if (!skipped) reveal();
     };
     // 押した瞬間にプチュン:板を出さずに暗転 → そのままめくる画面へ
