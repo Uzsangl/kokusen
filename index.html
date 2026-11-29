@@ -7843,6 +7843,7 @@ const GACHA_SAKASA_RATE = 0.15;   // ★4以上のとき、そのカードの裏
 const GACHA_LATE_RATE = 0.2;      // めくるときのプチュンのうち、触っても反応せず1.5秒後にプチュンする(遅れ)割合
 const GACHA_MUTE_RATE = 0.25;     // ★4以上のとき、めくる画面になった瞬間にBGMが消える → ★4以上をめくるとプチュン確定(★4以上全体で25%)
 const GACHA_WHITE_POKYUN = 0.01;  // 白発展+ぽきゅん:★4以上の1%だけ。白のまま割れるのにぽきゅんが来たら★4以上確定(外れの白にはぽきゅんを出さない)
+const GACHA_NAGI_RATE = 0.33;     // ★5を引いたときに、割れたあとの破片にナギが映る割合(★5全体で。押した瞬間のプチュンでは板が出ないので、そのぶんを除いて引く)
 const GACHA_RAINBOW_RATE = 0.2;   // ★5を引いたときに、虹の先バレ(ぽぽぽぽぽきゅん)が出る割合
 const GACHA_POKYUN_HI = 0.6, GACHA_POKYUN_HIT = 0.4;   // HI:★4以上のときに出る割合(占有率) HIT:出たときに★4以上の割合
 // ガチャの先バレ期待度(設定):off なし / 40 出たら★4以上40% / 90 出たら★4以上90% / ex 90%+★5は必ず虹の先バレ。どれも★4以上での出る割合(占有率)は同じ
@@ -7986,8 +7987,8 @@ function gachaShow(r, rates = GACHA_RATES) {
       pane.className = `gpane c${paneLv}`;
       const at = e && e.clientX ? { x: e.clientX, y: e.clientY } : null;
       await shatter(paneLv >= 4, at || center(pane), () => pane.classList.add('gone'), true);   // 3回目のタップと同時に割れる
-      // 降ってくるガラスの破片。ふだんは何も映らない。★5が出ているときの10%でナギが映る(★5確定)
-      if (!skipped) await GlassFall.play(null, false, { nagi: r.some((x) => x.c.rarity >= 5) && Math.random() < 0.1 });
+      // 降ってくるガラスの破片。ふだんは何も映らない。★5のときに、ナギが映る(★5確定)
+      if (!skipped) await GlassFall.play(null, false, { nagi: r.some((x) => x.c.rarity >= 5) && Math.random() < GACHA_NAGI_RATE / (1 - GACHA_INSTANT_RATE) });
       if (!skipped) reveal();
     };
     // 押した瞬間にプチュン:板を出さずに暗転 → そのままめくる画面へ
