@@ -5222,8 +5222,9 @@ async function finale() {
     rating = PVP.foeAccP.then((v) => (v ? accRateFinish(score) : null));
   }
   if (S.spectate) {
-    Sound.fanfare(); Particles.shower(COLORS.rainbow, 120);
-    await cutin(S.winner === -1 ? '引き分け' : `${S.teams[S.winner].label}の勝利`, score, 'rainbow', 1600);
+    // 観戦:見ている側(左)の勝ちは虹、相手側の勝ちは紫、引き分けは白
+    if (S.winner === 0) { Sound.fanfare(); Particles.shower(COLORS.rainbow, 120); } else if (S.winner === 1) Particles.shower(COLORS.violet, 80);
+    await cutin(S.winner === -1 ? '引き分け' : `${S.teams[S.winner].label}の勝利`, score, S.winner === 0 ? 'rainbow' : S.winner === 1 ? 'violet' : 'plain', 1600);
     return;
   }
   if (S.winner === 0) {
