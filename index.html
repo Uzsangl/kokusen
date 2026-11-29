@@ -4135,15 +4135,13 @@ const WazaCut = (() => {
     // 文字は一度だけ作っておく
     const tc = document.createElement('canvas'); tc.width = W; tc.height = H; const tx = tc.getContext('2d');
     const fs = solo ? Math.min(sub ? 250 : 320, W * 0.88 / [...name].length) : Math.min(sub ? 170 : 230, W * 0.6 / [...name].length), kan = /[一-鿿]/.test(name) ? 0.6 : 1;
-    const FONT = `${fs}px "Dela Gothic One", "Hiragino Sans", sans-serif`, TX = solo ? W / 2 : W * (flip ? 0.44 : 0.56), TY = solo ? H * (sub ? 0.44 : 0.46) : Math.max(H * (sub ? 0.5 : 0.6), EYE_Y + fs * 0.55 + 16);   // キャラの目は文字で隠さない(文字は目より下)
-    const prep = (c) => { c.translate(TX, TY); c.transform(1, 0, -0.22, 1, 0, 0); c.font = FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; };
+    // 文字:前のカットインと同じ、端末の太い字(ヒラギノの極太など)。字間を少しあけ、斜めにはしない
+    const FONT = `900 ${fs}px "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif`, TX = solo ? W / 2 : W * (flip ? 0.44 : 0.56), TY = solo ? H * (sub ? 0.44 : 0.46) : Math.max(H * (sub ? 0.5 : 0.6), EYE_Y + fs * 0.55 + 16);   // キャラの目は文字で隠さない(文字は目より下)
+    const prep = (c) => { c.translate(TX, TY); c.font = FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; if ('letterSpacing' in c) c.letterSpacing = `${Math.round(fs * 0.12)}px`; };
     tx.save(); prep(tx);
     const top = -fs * 0.55, bot = fs * 0.55;
-    tx.shadowColor = P.rainbow ? 'rgba(255,255,255,.9)' : rgba(P.main, 1); tx.shadowBlur = 40; tx.lineWidth = fs * 0.2 * kan; tx.strokeStyle = '#04060c'; tx.strokeText(name, 0, 0); tx.shadowBlur = 0;
-    const g = tx.createLinearGradient(0, top, 0, bot);
-    [[0, '#fff7d0'], [0.3, '#e8b330'], [0.5, '#fff2b0'], [0.62, '#a8700a'], [1, '#ffe27a']].forEach(([k, c]) => g.addColorStop(k, c));
-    tx.lineWidth = fs * 0.13 * kan; tx.strokeStyle = g; tx.strokeText(name, 0, 0);
-    tx.lineWidth = fs * 0.06 * kan; tx.strokeStyle = '#0a0d18'; tx.strokeText(name, 0, 0);
+    // 前のカットインと同じく、ふちは付けずに、その色の光でまわりをぼかす(読みやすいよう、うすい影だけ)
+    tx.shadowColor = P.rainbow ? 'rgba(255,255,255,.9)' : rgba(P.main, 1); tx.shadowBlur = 36; tx.lineWidth = fs * 0.09; tx.strokeStyle = 'rgba(0,0,0,.55)'; tx.strokeText(name, 0, 0); tx.fillStyle = 'rgba(0,0,0,.35)'; tx.fillText(name, 0, 0); tx.shadowBlur = 0;   // 背景に溶けないよう、うすい暗いふち
     tx.restore();
     // 文字の中身:背景と同じ「光の筋」を文字の中に流し、明るくして浮き出させる(毎コマ描く)
     const mk = document.createElement('canvas'); mk.width = W; mk.height = H; const mg = mk.getContext('2d'); prep(mg);
