@@ -4228,7 +4228,13 @@ const WazaCut = (() => {
   // 技の強さ → 色と効果音の重さ
   const kindOf = (rate, dealt) => (!dealt ? 'white' : rate >= RATE.max ? 'red' : rate >= RATE.huge ? 'orange' : rate >= RATE.big ? 'green' : 'blue');
   const LV = { white: 0, blue: 1, green: 2, orange: 3, red: 4 };
-  return { play, kindOf, LV };
+  // 試合の前に、出てくるキャラの絵と、カットインの太い字を読み込んでおく
+  async function preload(srcs, text) {
+    const imgs = srcs.map((src) => imgOf(src)).map((im) => (im.complete && im.naturalWidth ? null : im.decode().catch(() => {}))).filter(Boolean);
+    const font = document.fonts ? document.fonts.load(FONT_Q, text).catch(() => {}) : null;
+    await Promise.all([...imgs, font]);
+  }
+  return { play, kindOf, LV, preload };
 })();
 async function wazaCut(card, name, rate, dealt, foe) {
   const kind = WazaCut.kindOf(rate, dealt);
@@ -4781,7 +4787,7 @@ const GlassFall = (() => {
     });
     cv.remove();
   }
-  return { play, faceOf };
+  return { play, faceOf, load };
 })();
 
 async function shatter(violet, at, onBreak, instant) {
@@ -9085,6 +9091,31 @@ function coopBar() {
 }
 
 let LAST_MATCH = null;   // 再挑戦用:直前に始めた対戦の中身
+// 試合の前の読み込み:両チームのキャラの大きい絵(カットイン・BREAKの映り込み)と、技名などの太い字。
+// 0.25秒で終わらなければ「読み込み中」を出す。長くても8秒で打ち切って始める
+async function preloadMatch(S) {
+  const srcs = new Set(), glass = new Set(), words = new Set([BREAK_NAME, '確定刻が重なる開戦観戦撃破一本取られた相打ち勝利敗北引き分け体目次のキャラ']);
+  for (const t of S.teams) for (const c of t.cards) {
+    const ch = c.ch, b = ICON_ALIAS[ch.id] || ch.id;
+    if (ICON_IDS.has(b)) srcs.add(faceSrc(b));
+    if (ICON_FORM[b] && ICON_IDS.has(ICON_FORM[b])) srcs.add(faceSrc(ICON_FORM[b]));
+    const gf = { kaji: 'img/nagi-face.webp', p_kaji_shi: 'img/nagi-face.webp', rei: faceSrc('awai'), tsuru: faceSrc('tsuru2'), p_tsuru_ten: faceSrc('tsuru2') }[ch.id];
+    glass.add(gf || (ICON_IDS.has(b) ? faceSrc(b) : null));
+    words.add(nameOf(c)); words.add(ch.name);
+    HAND_KEYS.forEach((h) => ch.actions[h] && words.add(ch.actions[h].name));
+    (ch.traits || []).forEach((tr) => tr.name && words.add(`「${tr.name}」${tr.desc || ''}`));
+  }
+  const job = Promise.all([WazaCut.preload([...srcs], [...words].join('')), ...[...glass].filter(Boolean).map((src) => GlassFall.load(src))]);
+  let box = null;
+  const tm = setTimeout(() => {
+    box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(5,7,14,.82);color:#cfd3ee;font-size:.95rem;letter-spacing:.1em;';
+    box.textContent = '読み込み中…';
+    document.body.appendChild(box);
+  }, 250);
+  await Promise.race([job, sleep(8000)]);
+  clearTimeout(tm); if (box) box.remove();
+}
 async function startMatch(mine, theirs, foeLabel, opt = {}) {
   Sound.preload();   // プチュンの音(音声ファイル)を先に読み込む
   // 刻練場:始める前にサーバーに挑戦の開始を知らせる。古い版で断られたら、遊ぶ前に更新を求める(遊んだあとに記録が残らない、を防ぐ)
@@ -9135,6 +9166,7 @@ async function startMatch(mine, theirs, foeLabel, opt = {}) {
   if (opt.stage && opt.stage.bgm2) Bgm.ready(opt.stage.bgm || 'main').then(() => Bgm.prepare(opt.stage.bgm2));   // 途中で切り替える曲(天眼の果ての第2形態)は、最初の曲が鳴ってから読み込んでおく(同時に読むと最初の曲が遅れる)
   if (opt.stage && opt.stage.aura) setTimeout(() => Aura.start(opt.stage.aura), 50);   // ★5ツル戦:初めから赤いオーラ
   if (opt.stage && opt.stage.bossBgm) Bgm.ready(opt.stage.bgm || 'main').then(() => Bgm.prepare(opt.stage.bossBgm));   // 降臨:2階のボスの曲を先に読み込む
+  await preloadMatch(S);   // 出てくるキャラの絵と太い字を先に読み込む(カットインで抜けないように)
   Sound.cue(2);
   const bossCh = (id) => (S.teams[1].cards.find((c) => c.ch.id === id) || active(S.teams[1])).ch;   // 登場のカットインに出すボス
   if (S.stage && S.stage.id === 'x5') {
