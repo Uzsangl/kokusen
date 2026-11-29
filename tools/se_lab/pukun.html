@@ -291,6 +291,15 @@ Object.assign(P, {
   g4_blue(h, c, out) { chara(h, c, out, { vol: 0.7, roll: 1, kick: 0, crash: 0.7, notes: [440, 554, 659], step: 0.08, ring: 1.0 }); },          // ラ・ド#・ミ
   g4_white(h, c, out) { chara(h, c, out, { vol: 0.55, roll: 0, kick: 0, crash: 0.45, notes: [392, 523], step: 0.1, ring: 0.9 }); },             // ソ・ド
 });
+
+// 赤+:赤に、案2の白の低い「ドゥーン」(523Hz → 262Hz、やわらかく消える)を一緒に走らせる
+function lowDoon(c, out, v = 1, at = 0.14, end = 1.25) {
+  const osc = c.createOscillator(), g = c.createGain(); osc.type = 'square';
+  osc.frequency.setValueAtTime(523, at); osc.frequency.exponentialRampToValueAtTime(262, at + end);
+  g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(0.09 * 0.55 * v, at + 0.004); g.gain.setTargetAtTime(0.0001, at + 0.05, end / 3.2);
+  osc.connect(g); g.connect(out); osc.start(at); osc.stop(at + end + 0.4);
+}
+Object.assign(P, { g5_red(h, c, out) { gradeCut(h, c, out, RED); lowDoon(c, out); } });
 async function render(k) {
   const c = new OfflineAudioContext(1, 44100 * 3.2, 44100), comp = c.createDynamicsCompressor(), m = c.createGain(); m.gain.value = 0.55; m.connect(comp); comp.connect(c.destination);
   P[k](mk(c, m), c, m);
