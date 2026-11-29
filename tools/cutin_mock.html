@@ -122,7 +122,25 @@ function makeCutin(kind, name, icon, side) {
     ctx.globalCompositeOperation = 'source-over';
     // キャラ(横からすべりこむ。色のオーラ)
     const ci = Math.min(1, t / 0.3), ease = 1 - Math.pow(1 - ci, 3);
-    if (img.complete && img.naturalWidth) {
+    if (img.complete && img.naturalWidth && /\.png$/.test(icon)) {
+      // 背景を抜いた立ち絵:下を帯にそろえて置き、輪郭を色で光らせる
+      const hh = H * 1.08, ww = hh * img.naturalWidth / img.naturalHeight;
+      const cx = side === 'left' ? W * 0.27 : W * 0.73, ox = (side === 'left' ? -1 : 1) * (1 - ease) * W * 0.5;
+      const x0 = cx + ox - ww / 2, y0 = H - hh + H * 0.06;
+      const oc = document.createElement('canvas'); oc.width = Math.ceil(ww); oc.height = Math.ceil(hh); const o = oc.getContext('2d');
+      o.drawImage(img, 0, 0, ww, hh);
+      o.globalCompositeOperation = 'source-atop';
+      const tint = o.createLinearGradient(0, hh * 0.45, 0, hh); tint.addColorStop(0, 'rgba(0,0,0,0)'); tint.addColorStop(1, P.rainbow ? 'rgba(200,80,255,.45)' : rgba(P.main, 0.45));
+      o.fillStyle = tint; o.fillRect(0, 0, ww, hh);
+      // 色の影(輪郭の光)
+      const sil = document.createElement('canvas'); sil.width = oc.width; sil.height = oc.height; const s2 = sil.getContext('2d');
+      s2.drawImage(img, 0, 0, ww, hh); s2.globalCompositeOperation = 'source-in'; s2.fillStyle = P.rainbow ? hue(t * 240, 65) : rgba(P.light, 1); s2.fillRect(0, 0, ww, hh);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.filter = 'blur(18px)'; ctx.globalAlpha = 0.9; ctx.drawImage(sil, x0, y0);
+      ctx.filter = 'blur(5px)'; ctx.globalAlpha = 0.8; ctx.drawImage(sil, x0, y0);
+      ctx.restore(); ctx.filter = 'none';
+      ctx.drawImage(oc, x0, y0);
+    } else if (img.complete && img.naturalWidth) {
       const sz = H * 0.95, cx = side === 'left' ? W * 0.3 : W * 0.7, cy = H * 0.44;
       const ox = (side === 'left' ? -1 : 1) * (1 - ease) * W * 0.5;
       const oc = document.createElement('canvas'); oc.width = oc.height = Math.ceil(sz); const o = oc.getContext('2d');
@@ -155,7 +173,7 @@ function makeCutin(kind, name, icon, side) {
 }
 
 const q = new URLSearchParams(location.search);
-const SET = [['blue', 'カジ', '../icons/kaji.webp', 'left'], ['green', 'ミオ', '../icons/mio.webp', 'right'], ['red', 'カサネ', '../icons/kasane.webp', 'left'], ['rainbow', 'ゼノ', '../icons/xa_body.webp', 'left']]
+const SET = [['blue', 'カジ', 'cutin/kaji.png', 'left'], ['green', 'ミオ', '../icons/mio.webp', 'right'], ['red', 'カサネ', '../icons/kasane.webp', 'left'], ['rainbow', 'ゼノ', '../icons/xa_body.webp', 'left']]
   .filter((s) => !q.get('c') || s[0] === q.get('c'));
 const items = SET.map((s) => { const c = makeCutin(...s); document.getElementById('w').appendChild(c.cv); return c; });
 window.drawAt = (t) => items.forEach((c) => c.frame(t));
