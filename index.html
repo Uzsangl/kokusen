@@ -4692,9 +4692,10 @@ const GlassFall = (() => {
   const glint = (n, pos) => { const view = norm([-pos[0], -pos[1], -(pos[2] + CAMZ)]), h = norm([LIGHT[0] + view[0], LIGHT[1] + view[1], LIGHT[2] + view[2]]); return Math.pow(Math.abs(dot(n, h)), 30); };
   const seg = (k, pts) => { for (let i = 0; i < pts.length - 1; i++) { const [k0, v0] = pts[i], [k1, v1] = pts[i + 1]; if (k <= k1) return v0 + (v1 - v0) * (k - k0) / (k1 - k0); } return pts[pts.length - 1][1]; };
 
-  async function play(ch, foe) {
+  // ch:映すキャラ(null なら誰も映さない)。opt.nagi:ナギを映す(ガチャの★5濃厚)
+  async function play(ch, foe, opt = {}) {
     if (REDUCE || FX.short) return;
-    const face = ch ? await faceOf(ch) : null;
+    const face = opt.nagi ? await faceOf({ id: 'kaji' }) : ch ? await faceOf(ch) : null;
     const cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
     cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;';
@@ -7884,6 +7885,8 @@ function gachaShow(r, rates = GACHA_RATES) {
       pane.className = `gpane c${paneLv}`;
       const at = e && e.clientX ? { x: e.clientX, y: e.clientY } : null;
       await shatter(paneLv >= 4, at || center(pane), () => pane.classList.add('gone'), true);   // 3回目のタップと同時に割れる
+      // 降ってくるガラスの破片。ふだんは何も映らない。★5が出ているときだけナギが映る(★5濃厚)
+      if (!skipped) await GlassFall.play(null, false, { nagi: r.some((x) => x.c.rarity >= 5) });
       if (!skipped) reveal();
     };
     // 押した瞬間にプチュン:板を出さずに暗転 → そのままめくる画面へ
