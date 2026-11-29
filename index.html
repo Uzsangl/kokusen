@@ -7896,7 +7896,8 @@ function gachaShow(r, rates = GACHA_RATES) {
     const flipPu = !!cold || (pk && top >= 4 && Math.random() < GACHA_POKYUN_FLIP);   // めくる瞬間にプチュン
     // ひびのプチュン:めくりプチュンにならなかった残りから出して、★4以上全体の占有率を GACHA_PUCHUN_RATE に保つ
     const crackRate = GACHA_PUCHUN_RATE / keep / (1 - pkRate * GACHA_POKYUN_FLIP);
-    const puchunAt = !instant && !cold && !flipPu && top >= 4 && Math.random() < crackRate ? 1 + Math.floor(Math.random() * 3) : 0;   // 何回目のタップでプチュンするか(0=なし)
+    // ★5が入っているときは、ひびのプチュンを出さない(板が割れて、破片にナギが映るチャンスを残す)
+    const puchunAt = !instant && !cold && !flipPu && top === 4 && Math.random() < crackRate ? 1 + Math.floor(Math.random() * 3) : 0;   // 何回目のタップでプチュンするか(0=なし)
     // BGM消え:ひびのプチュンが無かったときに出す(★4以上全体で GACHA_MUTE_RATE になるように)
     // 違和感どうしは重ならない:逆さまの「刻」が出ているときはBGM消えを出さない(そのぶん割合を上げて、★4以上全体で GACHA_MUTE_RATE に保つ)
     const mute = top >= 4 && !puchunAt && sakasa < 0 && Math.random() < GACHA_MUTE_RATE / (1 - GACHA_PUCHUN_RATE) / (1 - GACHA_SAKASA_RATE);
