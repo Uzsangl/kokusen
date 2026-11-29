@@ -5007,7 +5007,7 @@ async function aftermath(o) {
   if (w >= 0) Particles.crumble(panelOf(1 - w).getBoundingClientRect(), COLORS.sand);
   Sound.ko(o.boutWin === 0);
   const sub = w === 0 ? `${o.names[1]}を倒した` : w === 1 ? `${o.names[0]}が倒れた` : `${o.names[0]}と${o.names[1]}が同時に倒れた`;
-  await cutin(w === 0 ? '撃破!' : w === 1 ? '一本取られた' : '相打ち', sub, w === 0 ? 'rainbow' : w === 1 ? 'violet' : 'plain', w === 0 ? 1300 : 950);
+  await cutin(w === 0 ? '撃破!' : w === 1 ? '一本取られた' : '相打ち', sub, w === 0 ? 'rainbow' : w === 1 ? 'violet' : 'plain', 1300);
   render();   // ここで次のカードに切り替える
   // 倒されて入れ替わったら、出てきたキャラの名前をカットインで出す(刻練場の敵は「N体目」で出すので除く)
   if (S.over) return;
