@@ -4064,6 +4064,7 @@ const WazaCut = (() => {
     green:  { base: '#001405', main: [40, 220, 60], light: [200, 255, 120], deep: [0, 110, 20] },
     blue:   { base: '#000a1e', main: [30, 144, 255], light: [150, 230, 255], deep: [0, 50, 160] },
     white:  { base: '#0b0d12', main: [215, 225, 240], light: [255, 255, 255], deep: [95, 105, 125] },
+    gold:   { base: '#140c00', main: [255, 190, 40], light: [255, 242, 170], deep: [150, 90, 0] },   // 確定
     purple: { base: '#0c0014', main: [160, 60, 255], light: [225, 180, 255], deep: [70, 0, 130] },   // 相手のBREAKの告知
     rainbow: { base: '#05000f', main: [255, 255, 255], light: [255, 255, 255], deep: [120, 0, 200], rainbow: true },   // こちらのBREAKの告知
   };
@@ -4072,7 +4073,13 @@ const WazaCut = (() => {
   const imgs = {};
   const imgOf = (src) => imgs[src] || (imgs[src] = Object.assign(new Image(), { src }));
   // flip:相手の技。キャラは右、文字は左寄り、流れる向きも左右逆
-  function play(ch, name, kind, ms = 1500, flip = false) {
+  const FONT_Q = '100px "Dela Gothic One"';
+  if (document.fonts) document.fonts.load(FONT_Q).catch(() => {});   // 太い字を先に読んでおく
+  // sub:技名の下に出す小さな一言
+  async function play(ch, name, kind, ms = 1500, flip = false, sub = '') {
+    // 太い字がまだ読めていなければ、少しだけ待つ(細い字のまま出さない)
+    // (字の形は文字ごとに分けて配られるので、出す文字を指定して読む)
+    if (document.fonts && !document.fonts.check(FONT_Q, name)) await Promise.race([document.fonts.load(FONT_Q, name).catch(() => {}), sleep(800)]);
     const solo = !ch;   // キャラなし(BREAKの告知):文字を真ん中に大きく
     const cv = $('wazaCut'); if (!cv) return Promise.resolve();
     const ctx = cv.getContext('2d'), P = PAL[kind];
@@ -4085,8 +4092,8 @@ const WazaCut = (() => {
     const parts = Array.from({ length: 40 }, () => ({ x: R() * W, y: R() * H, r: 1 + R() * 3, sp: 30 + R() * 120, tw: R() * 6 }));
     // 文字は一度だけ作っておく
     const tc = document.createElement('canvas'); tc.width = W; tc.height = H; const tx = tc.getContext('2d');
-    const fs = solo ? Math.min(320, W * 0.88 / [...name].length) : Math.min(230, W * 0.6 / [...name].length), kan = /[一-鿿]/.test(name) ? 0.6 : 1;
-    const FONT = `${fs}px "Dela Gothic One", "Hiragino Sans", sans-serif`, TX = solo ? W / 2 : W * (flip ? 0.44 : 0.56), TY = solo ? H * 0.52 : H * 0.6;
+    const fs = solo ? Math.min(sub ? 250 : 320, W * 0.88 / [...name].length) : Math.min(230, W * 0.6 / [...name].length), kan = /[一-鿿]/.test(name) ? 0.6 : 1;
+    const FONT = `${fs}px "Dela Gothic One", "Hiragino Sans", sans-serif`, TX = solo ? W / 2 : W * (flip ? 0.44 : 0.56), TY = solo ? H * (sub ? 0.44 : 0.52) : H * 0.6;
     const prep = (c) => { c.translate(TX, TY); c.transform(1, 0, -0.22, 1, 0, 0); c.font = FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; };
     tx.save(); prep(tx);
     const top = -fs * 0.55, bot = fs * 0.55;
@@ -4107,6 +4114,10 @@ const WazaCut = (() => {
     [[0, 'rgba(255,255,255,.55)'], [0.45, 'rgba(255,255,255,0)'], [0.52, 'rgba(0,0,0,.35)'], [1, 'rgba(255,255,255,.15)']].forEach(([k, c]) => sh.addColorStop(k, c));
     f.fillStyle = sh; f.fillRect(-tw, top, tw * 2, bot - top);
     tx.drawImage(fc, 0, 0);
+    if (sub) {
+      tx.save(); tx.font = `900 ${Math.round(H * 0.075)}px "Hiragino Sans", "Noto Sans JP", sans-serif`; tx.textAlign = 'center'; tx.textBaseline = 'middle';
+      tx.lineWidth = 8; tx.lineJoin = 'round'; tx.strokeStyle = 'rgba(0,0,0,.85)'; tx.strokeText(sub, TX, TY + fs * 0.62); tx.fillStyle = '#fff'; tx.fillText(sub, TX, TY + fs * 0.62); tx.restore();
+    }
     // キャラ(ふちをぼかした丸抜き)も一度だけ
     const sz = H * 0.95, oc = document.createElement('canvas'); oc.width = oc.height = Math.ceil(sz);
     if (img && img.complete && img.naturalWidth) {
@@ -4703,7 +4714,7 @@ async function spin(hand, cpuHand, heat, reach) {
   await sleep(300 + heat * 220 + (reach >= 0 ? 250 : 0));
   if (heat === 4) {
     Particles.shower(COLORS.rainbow, 60);
-    await cutin('確定', '刻が、重なる', 'rainbow', 750);
+    await WazaCut.play(null, '確定', 'gold', 1300, false, '刻が、重なる');
   }
   clearInterval(iv);
   $('slotCpu').textContent = HANDS[cpuHand].icon;
