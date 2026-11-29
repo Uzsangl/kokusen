@@ -4058,7 +4058,7 @@ function pop(side, text, cls, dy = 0) {
   setTimeout(() => d.remove(), 1750);
 }
 // カットインに映すキャラの絵:大きい絵(img/face/、512px)があればそれを、なければアイコン(192px)を使う
-const FACE_HI = new Set(['kaji', 'tomari', 'mio', 'moyai', 'shio', 'kasumi', 'moto', 'uro', 'hajime', 'rei_open', 'hane', 'yajiri', 'haya', 'tsuru', 'xeno_spirit', 'xeno_body', 'tokibami']);
+const FACE_HI = new Set(['kaji', 'tomari', 'mio', 'moyai', 'shio', 'kasumi', 'moto', 'uro', 'hajime', 'rei_open', 'hane', 'yajiri', 'haya', 'tsuru', 'xeno_spirit', 'xeno_body', 'tokibami', 'xa_spirit', 'xa_body', 'kasane', 'emo', 'rizu', 'k_isami', 'k_setsuna', 'k_yuragi', 'awai', 'rei']);
 const faceSrc = (id) => (FACE_HI.has(id) ? `img/face/${id}.webp` : `icons/${id}.webp${ICON_REV[id] ? '?r=' + ICON_REV[id] : ''}`);
 // ===== 技名のカットイン(色で技の強さ:赤 極大 / オレンジ 特大 / 緑 大 / 青 通常 / 白 ダメージなし)=====
 const WazaCut = (() => {
