@@ -4222,9 +4222,8 @@ const WazaCut = (() => {
         ctx.drawImage(tc, 0, 0); ctx.restore();
       }
       if (t > 0.24 && t < 0.44) { ctx.fillStyle = `rgba(255,255,255,${(0.44 - t) / 0.2 * 0.6 * (1 - out)})`; ctx.fillRect(0, 0, W, H); }
-      // 文字が沈みきって弾む瞬間に、画面全体(後ろのゲーム画面も)を一瞬だけ色反転(ネガポジ)してチカッと光らせる
-      const nega = !solo && t >= 0.24 && t < 0.315;
-      if (nega !== negaOn) { negaOn = nega; document.documentElement.style.filter = nega ? 'invert(1)' : ''; }
+      // 文字が沈みきって弾む瞬間に、カットインだけ一瞬色を反転(ネガポジ)してチカッと光らせる
+      if (!solo && t >= 0.24 && t < 0.315) { ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
       if (t < 0.08) { ctx.fillStyle = `rgba(255,255,255,${(0.08 - t) / 0.08})`; ctx.fillRect(0, 0, W, H); }
       ctx.globalAlpha = 1;
     }
@@ -4232,14 +4231,13 @@ const WazaCut = (() => {
     const sl = $('slotCpu') && $('slotCpu').getBoundingClientRect();
     cv.style.top = sl && sl.bottom > 0 ? `${Math.round(sl.bottom - 14)}px` : '30%';   // 上の端は透明なので、手の下に少し重ねる
     let endAt = hold ? Infinity : ms / 1000;
-    let negaOn = false;
     cv.classList.add('show');
     return new Promise((done) => {
       const t0 = performance.now();
       if (hold) hold.then(() => { endAt = Math.max(0.4, (performance.now() - t0) / 1000) + 0.15; });
       const step = (now) => {
         const t = (now - t0) / 1000;
-        if (t >= endAt) { if (negaOn) { negaOn = false; document.documentElement.style.filter = ''; } cv.classList.remove('show'); ctx.clearRect(0, 0, W, H); done(); return; }
+        if (t >= endAt) { cv.classList.remove('show'); ctx.clearRect(0, 0, W, H); done(); return; }
         frame(t); requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
