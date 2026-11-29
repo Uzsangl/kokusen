@@ -236,13 +236,13 @@ function gradeCut(h, c, out, o) {
   for (let i = 0; i < o.roll; i++) { const q = o.roll > 1 ? i / (o.roll - 1) : 1, t0 = at * (1 - Math.pow(1 - q, 1.6)) * 0.92 + (o.roll === 1 ? at * 0.6 : 0); noise(0.09, { type: 'bandpass', freq: 2600, vol: 0.32 * (0.6 + 0.4 * q) * v, at: t0 }); tone(210, 0.07, { type: 'triangle', vol: 0.22 * (0.6 + 0.4 * q) * v, to: 160, at: t0 }); }
   if (o.kick) { tone(120, 0.32, { vol: 0.9 * o.kick * v, to: 42, at }); noise(0.02, { type: 'lowpass', freq: 3000, vol: 0.3 * o.kick * v, at }); }
   if (o.crash) { noise(o.crash, { type: 'highpass', freq: 5200, vol: 0.2 * v, at }); noise(Math.min(0.9, o.crash), { type: 'bandpass', freq: 9000, vol: 0.12 * v, at }); }
-  if (o.hat) noise(0.12, { type: 'highpass', freq: 8000, vol: 0.15 * v, at });
+  if (o.hat) noise(0.12, { type: 'highpass', freq: 8000, vol: 0.15 * v * o.hat, at });
   if (o.bell) fm(c, out, 2093 * m, 1.36, { at, vol: 0.08 * o.bell * v, ratio: 2.76, index: 2.2 });
   { const t = at, up = 0.3, end = o.tail, f0 = 1047 * m, f2 = f0 * o.drop, osc = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain();
-    osc.type = 'square'; osc.frequency.setValueAtTime(f0, t); osc.frequency.exponentialRampToValueAtTime(f2, t + end);
+    osc.type = o.wave || 'square'; osc.frequency.setValueAtTime(f0, t); osc.frequency.exponentialRampToValueAtTime(f2, t + end);
     l.frequency.value = 25; lg.gain.setValueAtTime(0, t); if (o.vib && end > up) { lg.gain.setValueAtTime(0, t + up); lg.gain.linearRampToValueAtTime(f0 * 0.03, t + up + 0.05); }
     l.connect(lg); lg.connect(osc.frequency);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09 * v, t + 0.004); g.gain.setTargetAtTime(0.0001, t + 0.05, end / 3.2);   // ゆっくり消える
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09 * v * (o.wave && o.wave !== 'square' ? 1.8 : 1), t + 0.004); g.gain.setTargetAtTime(0.0001, t + 0.05, end / 3.2);   // ゆっくり消える(やわらかい波形は小さく聞こえるので少し上げる)
     osc.connect(g); g.connect(out); osc.start(t); l.start(t); osc.stop(t + end + 0.05); l.stop(t + end + 0.05); }
   if (o.saw) tone(131 * m, o.tail, { type: 'sawtooth', vol: 0.12 * v, to: 49 * m, at });
   if (o.sub) tone(65 * m, o.tail, { vol: 0.55 * o.sub * v, to: 33 * m, at, vib: 5, vibDepth: 0.03 });
@@ -263,6 +263,16 @@ const GRADE = {
   '2_white': { ...RED, semi: 12, vol: 0.55, tail: 1.25, crash: 0, kick: 0, sub: 0, saw: 0, vib: 0, roll: 2 },
 };
 Object.keys(GRADE).forEach((k) => { P['g' + k] = (h, c, out) => gradeCut(h, c, out, GRADE[k]); });
+
+// 案1C:案1Bの緑から下を地味に。色が下がるほど、音を低く・やわらかく(四角い音 → 三角 → 丸い音)、鐘を弱く
+Object.assign(GRADE, {
+  '3_red': RED,
+  '3_orange': GRADE['1_orange'],
+  '3_green': { ...GRADE['1_green'], semi: 3, wave: 'triangle', bell: 0.45, hat: 0.5, drop: 0.55 },
+  '3_blue': { ...GRADE['1_blue'], semi: 5, wave: 'triangle', bell: 0.3, drop: 0.6 },
+  '3_white': { ...GRADE['1_white'], semi: 7, wave: 'sine', bell: 0.25, drop: 0.7 },
+});
+['3_red', '3_orange', '3_green', '3_blue', '3_white'].forEach((k) => { P['g' + k] = (h, c, out) => gradeCut(h, c, out, GRADE[k]); });
 async function render(k) {
   const c = new OfflineAudioContext(1, 44100 * 3.2, 44100), comp = c.createDynamicsCompressor(), m = c.createGain(); m.gain.value = 0.55; m.connect(comp); comp.connect(c.destination);
   P[k](mk(c, m), c, m);
