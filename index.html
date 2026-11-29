@@ -4057,6 +4057,9 @@ function pop(side, text, cls, dy = 0) {
   $('fx').appendChild(d);
   setTimeout(() => d.remove(), 1750);
 }
+// カットインに映すキャラの絵:大きい絵(img/face/、512px)があればそれを、なければアイコン(192px)を使う
+const FACE_HI = new Set(['kaji', 'tomari', 'mio', 'moyai', 'shio']);
+const faceSrc = (id) => (FACE_HI.has(id) ? `img/face/${id}.webp` : `icons/${id}.webp${ICON_REV[id] ? '?r=' + ICON_REV[id] : ''}`);
 // ===== 技名のカットイン(色で技の強さ:赤 極大 / オレンジ 特大 / 緑 大 / 青 通常 / 白 ダメージなし)=====
 const WazaCut = (() => {
   const W = 960, H = 540;
@@ -4089,7 +4092,7 @@ const WazaCut = (() => {
     const solo = !ch;   // キャラなし(BREAKの告知):文字を真ん中に大きく
     const cv = $('wazaCut'); if (!cv) return Promise.resolve();
     const ctx = cv.getContext('2d'), P = PAL[kind];
-    const base = ch && (ICON_ALIAS[ch.id] || ch.id), img = ch && ICON_IDS.has(base) ? imgOf(`icons/${base}.webp${ICON_REV[base] ? '?r=' + ICON_REV[base] : ''}`) : null;
+    const base = ch && (ICON_ALIAS[ch.id] || ch.id), img = ch && ICON_IDS.has(base) ? imgOf(faceSrc(base)) : null;
     let seed = 7; const R = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const streaks = Array.from({ length: 150 }, () => {
       const band = R(), y = band < 0.35 ? H * (0.66 + R() * 0.14) : band < 0.6 ? H * (0.18 + R() * 0.16) : R() * H;   // 上下の帯は、ぼかした端より内側
@@ -4664,7 +4667,7 @@ const GlassFall = (() => {
     else {
       const id = key === 'tsuru_red' ? 'tsuru2' : key;
       if (!ICON_IDS.has(id)) return null;
-      im = await load(`icons/${id}.webp${ICON_REV[id] ? '?r=' + ICON_REV[id] : ''}`); crop = [30, 14, 132, 132];   // 顔のあたりを大きく
+      im = await load(faceSrc(id)); const k = FACE_HI.has(id) ? 512 / 192 : 1; crop = [30 * k, 14 * k, 132 * k, 132 * k];   // 顔のあたりを大きく
     }
     if (!im) return null;
     const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
@@ -4672,7 +4675,7 @@ const GlassFall = (() => {
     if (key === 'tsuru_red') {   // ツル・天眼の目を赤く光らせる(アイコンの目の位置)
       g.globalCompositeOperation = 'lighter';
       for (const [ex, ey] of [[88, 62], [115, 60]]) {
-        const x = (ex - crop[0]) / crop[2] * 512, y = (ey - crop[1]) / crop[3] * 512;
+        const kk = crop[2] / 132, x = (ex * kk - crop[0]) / crop[2] * 512, y = (ey * kk - crop[1]) / crop[3] * 512;
         for (const [r, col] of [[60, 'rgba(140,0,12,.9)'], [28, 'rgba(255,40,50,.95)'], [11, 'rgba(255,190,180,1)']]) {
           const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
         }
