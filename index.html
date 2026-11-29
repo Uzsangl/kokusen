@@ -4222,6 +4222,8 @@ const WazaCut = (() => {
         ctx.drawImage(tc, 0, 0); ctx.restore();
       }
       if (t > 0.24 && t < 0.44) { ctx.fillStyle = `rgba(255,255,255,${(0.44 - t) / 0.2 * 0.6 * (1 - out)})`; ctx.fillRect(0, 0, W, H); }
+      // 文字が沈みきって弾む瞬間に、一瞬だけ色を反転(ネガポジ)してチカッと光らせる
+      if (!solo && t >= 0.24 && t < 0.29) { ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
       if (t < 0.08) { ctx.fillStyle = `rgba(255,255,255,${(0.08 - t) / 0.08})`; ctx.fillRect(0, 0, W, H); }
       ctx.globalAlpha = 1;
     }
