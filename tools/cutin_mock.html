@@ -42,7 +42,7 @@ function makeCutin(kind, name, icon, side) {
 
   function textLayer(scale) {
     tx.clearRect(0, 0, W, H);
-    const fs = Math.min(300, 1100 / name.length);
+    const fs = Math.min(300, W * 0.6 / name.length), kan = /[\u4e00-\u9fff]/.test(name) ? 0.6 : 1;   // 漢字はふちを細く(つぶれないように)
     const FONT = `${fs}px "Dela Gothic One", sans-serif`;
     tx.save();
     tx.translate(W * (side === 'left' ? 0.56 : 0.44), H * 0.6);
@@ -53,14 +53,14 @@ function makeCutin(kind, name, icon, side) {
     const top = -fs * 0.55, bot = fs * 0.55;
     // 1) 外側の黒ふち+色の光
     tx.shadowColor = P.rainbow ? 'rgba(255,255,255,.9)' : rgba(P.main, 1); tx.shadowBlur = 50;
-    tx.lineWidth = fs * 0.2; tx.strokeStyle = '#04060c'; tx.strokeText(name, 0, 0);
+    tx.lineWidth = fs * 0.2 * kan; tx.strokeStyle = '#04060c'; tx.strokeText(name, 0, 0);
     tx.shadowBlur = 0;
     // 2) 金のふち
     const g = tx.createLinearGradient(0, top, 0, bot);
     g.addColorStop(0, '#fff7d0'); g.addColorStop(0.3, '#e8b330'); g.addColorStop(0.5, '#fff2b0'); g.addColorStop(0.62, '#a8700a'); g.addColorStop(1, '#ffe27a');
-    tx.lineWidth = fs * 0.13; tx.strokeStyle = g; tx.strokeText(name, 0, 0);
+    tx.lineWidth = fs * 0.13 * kan; tx.strokeStyle = g; tx.strokeText(name, 0, 0);
     // 3) 内側の細い黒ふち
-    tx.lineWidth = fs * 0.06; tx.strokeStyle = '#0a0d18'; tx.strokeText(name, 0, 0);
+    tx.lineWidth = fs * 0.06 * kan; tx.strokeStyle = '#0a0d18'; tx.strokeText(name, 0, 0);
     tx.restore();
     // 4) 文字の中身(メタリック)を別に作って重ねる
     const fc = document.createElement('canvas'); fc.width = W; fc.height = H; const f = fc.getContext('2d');
@@ -92,7 +92,7 @@ function makeCutin(kind, name, icon, side) {
     }
     ctx.restore();
   }
-  // 上下の白い帯(芯・帯の中の筋・稲妻)。キャラより手前
+  // 上下の白い帯(芯・帯の中の筋・稲妻)
   function drawBands(t) {
     ctx.globalCompositeOperation = 'lighter';
     // 帯の芯(上下の白い光)
@@ -120,7 +120,7 @@ function makeCutin(kind, name, icon, side) {
   function frame(t) {
     ctx.globalCompositeOperation = 'source-over';
     const bg = ctx.createRadialGradient(W * 0.5, H * 0.5, 50, W * 0.5, H * 0.5, W * 0.7);
-    bg.addColorStop(0, P.rainbow ? '#2a0a50' : rgba(P.main, 1)); bg.addColorStop(0.55, P.rainbow ? '#12042a' : rgba(P.deep, 1)); bg.addColorStop(1, P.base);
+    bg.addColorStop(0, P.rainbow ? '#2a0a50' : rgba(kind === 'white' ? P.deep : P.main, 1)); bg.addColorStop(0.55, P.rainbow ? '#12042a' : rgba(P.deep, 1)); bg.addColorStop(1, P.base);
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     if (P.rainbow) { const rg = ctx.createLinearGradient(0, 0, W, 0); ['#0c4', '#0cf', '#33f', '#c0f', '#f04', '#f80'].forEach((c, i, a) => rg.addColorStop(i / (a.length - 1), c)); ctx.globalAlpha = 0.55; ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
     ctx.globalCompositeOperation = 'lighter';
@@ -133,6 +133,7 @@ function makeCutin(kind, name, icon, side) {
       else { ctx.fillStyle = `rgba(255,255,255,${a})`; const r = p.r * 2.2; ctx.beginPath(); ctx.moveTo(x, p.y - r); ctx.lineTo(x + r * 0.25, p.y); ctx.lineTo(x, p.y + r); ctx.lineTo(x - r * 0.25, p.y); ctx.closePath(); ctx.moveTo(x - r, p.y); ctx.lineTo(x, p.y + r * 0.25); ctx.lineTo(x + r, p.y); ctx.lineTo(x, p.y - r * 0.25); ctx.fill(); }
     }
     ctx.globalCompositeOperation = 'source-over';
+    drawBands(t);   // 上下の白い帯はキャラの後ろ
     // キャラ(横からすべりこむ。色のオーラ)
     const ci = Math.min(1, t / 0.3), ease = 1 - Math.pow(1 - ci, 3);
     if (img.complete && img.naturalWidth && /\.png$/.test(icon)) {
@@ -168,7 +169,6 @@ function makeCutin(kind, name, icon, side) {
       ctx.fillStyle = au; ctx.fillRect(cx + ox - sz, cy - sz, sz * 2, sz * 2); ctx.restore();
       ctx.drawImage(oc, cx + ox - sz / 2, cy - sz / 2);
     }
-    drawBands(t);
     // 文字(大きく叩きつけて、少しゆれる)
     const tt = Math.max(0, t - 0.18), k = Math.min(1, tt / 0.16);
     if (t >= 0.18) {
@@ -190,7 +190,9 @@ const q = new URLSearchParams(location.search);
 // 技の強さで色を分ける:赤 極大 / オレンジ 特大 / 緑 大 / 青 通常 / 白 ダメージなし
 const ALL = ['red', 'orange', 'green', 'blue', 'white'];
 const NAME = q.get('n') || 'カジ', ICON = q.get('i') || '../icons/kaji.webp';
-const SET = (q.get('c') ? q.get('c').split(',') : ALL).map((c) => [c, NAME, ICON, 'left']);
+// 例:技の名前で出す(色~技名~アイコン)
+const DEMO = { red: ['竦み', 'k_osore'], orange: ['堰切り', 'kaji'], green: ['留め置き', 'mio'], blue: ['踏み越し', 'kaji'], white: ['秒針・先送り', 'kasane'] };
+const SET = (q.get('c') ? q.get('c').split(',') : ALL).map((c) => (q.get('n') ? [c, NAME, ICON, 'left'] : [c, DEMO[c][0], `../icons/${DEMO[c][1]}.webp`, 'left']));
 const items = SET.map((s) => { const c = makeCutin(...s); document.getElementById('w').appendChild(c.cv); return c; });
 window.drawAt = (t) => items.forEach((c) => c.frame(t));
 document.fonts.load('100px "Dela Gothic One"').then(() => {
