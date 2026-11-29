@@ -273,6 +273,24 @@ Object.assign(GRADE, {
   '3_white': { ...GRADE['1_white'], semi: 7, wave: 'sine', bell: 0.25, drop: 0.7 },
 });
 ['3_red', '3_orange', '3_green', '3_blue', '3_white'].forEach((k) => { P['g' + k] = (h, c, out) => gradeCut(h, c, out, GRADE[k]); });
+
+// 案1D:緑から下は「シャーン」+「チャラララン」(上がっていく分散和音)。地味めに、やわらかい音で
+function chara(h, c, out, o) {
+  const { tone, noise } = h, at = 0.14, v = o.vol;
+  if (o.roll) for (let i = 0; i < o.roll; i++) { const q = o.roll > 1 ? i / (o.roll - 1) : 1, t0 = at * (1 - Math.pow(1 - q, 1.6)) * 0.92; noise(0.08, { type: 'bandpass', freq: 2600, vol: 0.22 * (0.6 + 0.4 * q) * v, at: t0 }); }
+  if (o.kick) tone(110, 0.25, { vol: 0.6 * o.kick * v, to: 45, at });
+  noise(o.crash, { type: 'highpass', freq: 6000, vol: 0.16 * v, at });   // シャーン(やわらかめ)
+  o.notes.forEach((f, i) => {   // チャラララン:三角の音で上がっていき、最後の音だけ長く残る
+    const last = i === o.notes.length - 1, t0 = at + 0.02 + i * o.step;
+    tone(f, last ? o.ring : 0.25, { type: 'triangle', vol: (last ? 0.16 : 0.12) * v, at: t0 });
+    tone(f * 2, last ? o.ring * 0.6 : 0.12, { type: 'sine', vol: 0.03 * v, at: t0 });
+  });
+}
+Object.assign(P, {
+  g4_green(h, c, out) { chara(h, c, out, { vol: 0.85, roll: 3, kick: 0.5, crash: 1.0, notes: [523, 659, 784, 1047], step: 0.07, ring: 1.1 }); },   // ド・ミ・ソ・ド
+  g4_blue(h, c, out) { chara(h, c, out, { vol: 0.7, roll: 1, kick: 0, crash: 0.7, notes: [440, 554, 659], step: 0.08, ring: 1.0 }); },          // ラ・ド#・ミ
+  g4_white(h, c, out) { chara(h, c, out, { vol: 0.55, roll: 0, kick: 0, crash: 0.45, notes: [392, 523], step: 0.1, ring: 0.9 }); },             // ソ・ド
+});
 async function render(k) {
   const c = new OfflineAudioContext(1, 44100 * 3.2, 44100), comp = c.createDynamicsCompressor(), m = c.createGain(); m.gain.value = 0.55; m.connect(comp); comp.connect(c.destination);
   P[k](mk(c, m), c, m);
