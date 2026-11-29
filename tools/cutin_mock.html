@@ -15,6 +15,8 @@ const PAL = {
   blue:  { base: '#000a1e', main: [30, 144, 255], light: [150, 230, 255], deep: [0, 50, 160] },
   green: { base: '#001405', main: [40, 220, 60], light: [200, 255, 120], deep: [0, 110, 20] },
   red:   { base: '#1a0000', main: [255, 40, 40], light: [255, 190, 170], deep: [150, 0, 0] },
+  orange: { base: '#1a0800', main: [255, 140, 0], light: [255, 225, 150], deep: [170, 60, 0] },
+  white: { base: '#0b0d12', main: [215, 225, 240], light: [255, 255, 255], deep: [95, 105, 125] },
   rainbow: { base: '#05000f', main: [255, 255, 255], light: [255, 255, 255], deep: [120, 0, 200], rainbow: true },
 };
 const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
@@ -97,7 +99,7 @@ function makeCutin(kind, name, icon, side) {
     for (const [yc, hh, x0] of [[H * 0.82, 95, 0], [H * 0.82, 30, 0], [H * 0.14, 75, W * 0.3], [H * 0.14, 22, W * 0.3]]) {
       const gb = ctx.createLinearGradient(0, yc - hh, 0, yc + hh);
       gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(0.5, 'rgba(255,255,255,.7)'); gb.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.save(); ctx.translate(0, 0); ctx.transform(1, -0.08, 0, 1, 0, 0); ctx.fillStyle = gb; ctx.fillRect(x0, yc - hh, W - x0 + 200, hh * 2); ctx.restore();
+      ctx.save(); ctx.filter = 'blur(28px)'; ctx.transform(1, -0.08, 0, 1, 0, 0); ctx.fillStyle = gb; ctx.fillRect(x0, yc - hh, W - x0 + 200, hh * 2); ctx.restore();
     }
     drawStreaks(t, true);
     // 稲妻(3コマごとに形を変える)
@@ -185,8 +187,10 @@ function makeCutin(kind, name, icon, side) {
 }
 
 const q = new URLSearchParams(location.search);
-const SET = [['blue', 'カジ', '../icons/kaji.webp', 'left'], ['green', 'ミオ', '../icons/mio.webp', 'right'], ['red', 'カサネ', '../icons/kasane.webp', 'left'], ['rainbow', 'ゼノ', '../icons/xa_body.webp', 'left']]
-  .filter((s) => !q.get('c') || s[0] === q.get('c'));
+// 技の強さで色を分ける:赤 極大 / オレンジ 特大 / 緑 大 / 青 通常 / 白 ダメージなし
+const ALL = ['red', 'orange', 'green', 'blue', 'white'];
+const NAME = q.get('n') || 'カジ', ICON = q.get('i') || '../icons/kaji.webp';
+const SET = (q.get('c') ? q.get('c').split(',') : ALL).map((c) => [c, NAME, ICON, 'left']);
 const items = SET.map((s) => { const c = makeCutin(...s); document.getElementById('w').appendChild(c.cv); return c; });
 window.drawAt = (t) => items.forEach((c) => c.frame(t));
 document.fonts.load('100px "Dela Gothic One"').then(() => {
