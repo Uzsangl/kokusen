@@ -123,7 +123,7 @@ ${body}
 function howto(d) {
   const tabs = Object.keys(d.rulebook);
   const body = `<h1>刻戦の遊び方</h1>
-<p class="lead">一手を読み合え。刻戦(コクセン)は、じゃんけんで読み合う本格心理戦です。ブラウザで無料、登録なしですぐ遊べます。</p>
+<p class="lead">一手を読み合え。刻戦(コクセン)は、じゃんけんで読み合う本格心理戦ゲームです。ブラウザで無料、登録なしですぐ遊べます。</p>
 <h2>刻戦はどんなゲーム?</h2>
 <p>キャラクターを${d.team}体選んでチームを組み、相手のチームと勝ち抜き戦を行います。操作はじゃんけんだけ。グー・チョキ・パーのどれかを出して、<b>じゃんけんに勝った側だけが、出した手に割り当てられた技を使えます。</b></p>
 <p>技はキャラクターごと、手ごとに違います。大きなダメージを与える手、回復する手、味方を強くする手。相手が今いちばん出したい手はどれかを読み、その裏をかく。ただのじゃんけんが、ここで心理戦に変わります。</p>
@@ -137,7 +137,7 @@ function howto(d) {
 <p class="lead">ここから下は、ゲームの中の「ルールブック」と同じ内容です(ver ${esc(d.ver)} 時点)。</p>
 <ul class="toc">${tabs.map((t, i) => `<li><a href="#rule${i}">${esc(t)}</a></li>`).join('')}</ul>
 ${tabs.map((t, i) => `<section id="rule${i}"><h2>${esc(t)}</h2>\n${d.rulebook[t]}\n</section>`).join('\n')}`;
-  return pageHtml({ file: 'howto.html', title: '遊び方・ルール', desc: `刻戦(コクセン)の遊び方とルール。${d.team}体のチームで戦う、じゃんけんで読み合う本格心理戦。勝った手で出る技が変わる心理戦、${d.streak}連勝で発動する${d.breakName}などを解説します。`, body, extraCss: d.rbCss.replace(/var\(--sub\)/g, '#9aa0c3') + '\n section h3 { color: #ffe08a; }' });
+  return pageHtml({ file: 'howto.html', title: '遊び方・ルール', desc: `刻戦(コクセン)の遊び方とルール。${d.team}体のチームで戦う、じゃんけんで読み合う本格心理戦ゲーム。勝った手で出る技が変わる心理戦、${d.streak}連勝で発動する${d.breakName}などを解説します。`, body, extraCss: d.rbCss.replace(/var\(--sub\)/g, '#9aa0c3') + '\n section h3 { color: #ffe08a; }' });
 }
 
 const GROUPS = [
