@@ -121,6 +121,7 @@
   #specBadge { flex: none; align-self: center; font-size: .72rem; color: var(--sub); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
   .roomrow input { flex: 1; min-width: 0; font: inherit; color: var(--text); background: #0b0d1c; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
   #netStatus { color: var(--gold); }
+  #levels button, #bossKinds button { min-width: 0; padding-left: 2px; padding-right: 2px; font-size: 14px; }   /* 4つ並べても はみ出さない */
   .levels button.picked { border-color: var(--accent); border-width: 2px; box-shadow: 0 0 12px #f5c45144; font-weight: 700; }
   .chars { display: grid; gap: 8px; }
   /* キャラ選択は2段階:相手を決める(menu)→ キャラを選ぶ(pick) */
@@ -1223,8 +1224,13 @@
     <p class="sub" id="formatNote"></p>
     <div id="cpuOpts">
       <h2>CPUの強さ</h2>
-      <div class="levels" id="levels"></div>
+      <div class="levels" id="levels" style="grid-template-columns:repeat(4,1fr)"></div>
       <p class="sub" id="levelNote"></p>
+      <div id="bossKindBox" class="hidden">
+        <h2>ボスの性格(3つ選ぶ)</h2>
+        <div class="levels" id="bossKinds" style="grid-template-columns:repeat(4,1fr)"></div>
+        <p class="sub" id="bossKindNote"></p>
+      </div>
       <h2>CPUのキャラ</h2>
       <div class="levels" id="cpuPicks" style="grid-template-columns:1fr 1fr"><button data-c="random">おまかせ</button><button data-c="choose">自分で選ぶ</button></div>
     </div>
@@ -2903,7 +2909,7 @@ const AI_LEVELS = {
   1: { name: 'やさしい',   depth: '自分の技の得だけを見る' },
   2: { name: 'ふつう',     depth: '相手の出方を予測して、それに勝つ手を選ぶ' },
   3: { name: 'むずかしい', depth: '読まれることまで考えて、読み合いの均衡と相手の癖を両方使う' },
-  4: { name: 'ボス', depth: '相手が実際に出した手の癖を強く読み、癖がなければ均衡の割合で打つ' },   // ソロの★★★専用
+  4: { name: 'ボス', depth: 'あなたのクセを読み、選んだ3つの性格を切り替えて戦う(★5のボスと同じ流れ)' },   // ソロのボスと、CPU戦の「ボス」
 };
 const beaterOf = (h) => HAND_KEYS.find((k) => HANDS[k].beats === h);   // h に勝つ手
 
@@ -3027,6 +3033,27 @@ const lowHp = (c) => c.hp <= c.max / 2;
 // init:①初期性格で45%出す手
 // 性格が続くラリー数:捕食・天眼・狩りは短く鋭く、巻戻・偏り読み・激昂は少し腰を据え、撒き餌は偏りを育てるので長く
 const PERSONA_LEN = { prey: 2, sight: 2, hunt: 2, rewind: 3, bias: 3, rage: 3, bait: 4 };
+// CPU戦の「ボス」:プレイヤーが選んだ3つの性格で、★5のボスと同じ流れを使う。
+// 法則ごとに、選んだ3つのうち一番合う性格を結びつける(左ほど合う)。①初期性格の手は試合ごとにくじ
+const BOSS_LAW_PREF = {
+  chain: ['prey', 'sight', 'bias', 'rage', 'bait', 'rewind', 'hunt'], winStay: ['prey', 'rewind', 'sight', 'bias', 'rage', 'hunt', 'bait'],
+  skew: ['bias', 'bait', 'rage', 'sight', 'prey', 'rewind', 'hunt'], pinch: ['hunt', 'rewind', 'bias', 'rage', 'sight', 'prey', 'bait'],
+  lure: ['bait', 'sight', 'rage', 'bias', 'prey', 'rewind', 'hunt'],
+};
+const BOSS_KINDS = ['prey', 'sight', 'hunt', 'rewind', 'bias', 'rage', 'bait'];
+function cpuBossTable(kinds) {
+  const map = {};
+  Object.keys(BOSS_LAW_PREF).forEach((l) => { map[l] = BOSS_LAW_PREF[l].find((k) => kinds.includes(k)); });
+  // どの法則にも結びつかなかった性格は、法則を2つ以上持つ性格から、一番合う法則をゆずってもらう
+  kinds.forEach((k) => {
+    if (Object.values(map).includes(k)) return;
+    const own = (x) => Object.values(map).filter((v) => v === x).length;
+    const l = Object.keys(map).filter((l) => own(map[l]) >= 2).sort((a, b) => BOSS_LAW_PREF[a].indexOf(k) - BOSS_LAW_PREF[b].indexOf(k))[0];
+    if (l) map[l] = k;
+  });
+  return { init: HAND_KEYS[Math.floor(Math.random() * 3)], kinds: kinds.slice(), map };
+}
+const adaptTable = (S, me) => S.cpuBoss || ADAPT[me.ch.id];
 const ADAPT = {
   qb_emo:       { init: 'rock', kinds: ['prey', 'bias', 'bait'],   map: { chain: 'prey', winStay: 'prey', skew: 'bias', pinch: 'bias', lure: 'bait' } },
   qb_rizu:      { init: 'scissors', kinds: ['sight', 'rewind', 'bias'], map: { chain: 'sight', winStay: 'rewind', skew: 'bias', pinch: 'rewind', lure: 'sight' } },
@@ -3088,8 +3115,8 @@ function personaTarget(S, side, kind, me) {
 }
 // 毎手の前に呼ぶ:負けを数え、くじで決めた回数に届いたら性格を選び直す
 function adaptKind(S, side, me) {
-  const tbl = ADAPT[me.ch.id];
-  if (!tbl || !S.stage || (S.stage.stars !== 5 && !S.stage.coop)) return null;   // ★5と共闘降臨(★4)
+  const tbl = adaptTable(S, me);
+  if (!tbl || (!S.cpuBoss && (!S.stage || (S.stage.stars !== 5 && !S.stage.coop)))) return null;   // ★5と共闘降臨(★4)、CPU戦のボス
   const r3 = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   // st:init ①初期性格 / persona ②③④ / ura 裏読み / tilt ティルト
   const A = S.adapt || (S.adapt = { seen: 0, st: 'init', left: 3, gap: 0, win: 0, nl: 0, uraL: 0, streak: 0, tiltAt: r3(3, 5), kind: null, picks: [], low: [], tgt: [] });
@@ -3241,9 +3268,9 @@ function aiHand(S, side, level) {
   // ★5のボス:性格ごとの決め打ち。狙いの手があれば、決めた割合でそれを出す(外れたら上で決めた手のまま)
   if (kind === 'tilt' || me.ch.id === 'qz_justice') { hand = randomHand(); mood = 'calm'; }   // ティルト:3つの手を33%ずつ。ジャスティスはずっとティルト
   else if (ak === 'init') {   // ①初期性格:ボスごとに決めた手を45%、残りを27.5%ずつ
-    const h0 = ADAPT[me.ch.id].init, r = Math.random();
+    const h0 = adaptTable(S, me).init, r = Math.random();
     hand = r < 0.45 ? h0 : r < 0.725 ? HANDS[h0].beats : beaterOf(h0); mood = 'calm';
-  } else if (side === 1 && ADAPT[me.ch.id] && S.stage && (S.stage.stars === 5 || S.stage.coop)) {
+  } else if (side === 1 && (S.cpuBoss || (ADAPT[me.ch.id] && S.stage && (S.stage.stars === 5 || S.stage.coop)))) {
     const A = S.adapt;
     if (kind === 'ura') {   // 裏読み:本来の狙いに勝つ手(=相手の対策)に、さらに勝つ手
       const t0 = personaTarget(S, side, A.kind, me);
@@ -7375,6 +7402,21 @@ function renderStages() {
 function renderLevels() {
   [...$('levels').children].forEach((b, i) => b.classList.toggle('picked', i + 1 === FX.level));
   $('levelNote').textContent = `${AI_LEVELS[FX.level].name}:${AI_LEVELS[FX.level].depth}。CPUのセリフは、対戦中のログで毎回見られます。`;
+  // ボス:7つの性格から3つ選ぶ。4つ目を押したら、一番前に選んだものを外す
+  $('bossKindBox').classList.toggle('hidden', FX.level !== 4);
+  const box = $('bossKinds');
+  if (!box.children.length) BOSS_KINDS.forEach((k) => {
+    const b = document.createElement('button'); b.textContent = PERSONA_INFO[k][0]; b.dataset.k = k;
+    b.onclick = () => {
+      if (FX.bossKinds.includes(k)) return;   // いつも3つ。入れ替えたいときは、ほかの性格を押す
+      const a = FX.bossKinds.concat(k); if (a.length > 3) a.shift();
+      FX.bossKinds = a; try { localStorage.setItem('kokusen.bossKinds', a.join(',')); } catch (e) { /* 保存できなくても動く */ }
+      Sound.click(); renderLevels();
+    };
+    box.appendChild(b);
+  });
+  [...box.children].forEach((b) => b.classList.toggle('picked', FX.bossKinds.includes(b.dataset.k)));
+  $('bossKindNote').innerHTML = FX.bossKinds.map((k) => `${PERSONA_INFO[k][0]}:${PERSONA_INFO[k][1]}`).join('<br>') + '<br>試合の最初は様子見。クセを見て3つを切り替え、勝たれすぎると裏読み、負けこむとティルト。';
 }
 
 // ----- キャラ選択 -----
@@ -7421,7 +7463,7 @@ const FORMATS = { basic: 'ベーシック', advance: 'アドバンス' };
 let FORMAT = 'basic';
 try { const f = localStorage.getItem('kokusen.format'); if (FORMATS[f]) FORMAT = f; } catch (e) { /* 読めなければベーシック */ }
 const soloCorr = () => { const st = STAGES.find((x) => x.id === SOLO.stage); return !!(st && st.corridor); };
-const fmtNow = () => (MODE === 'solo' ? (questSel() ? STAGES.find((x) => x.id === SOLO.stage).qfmt : soloCorr() || krSel() ? 'advance' : 'basic') : FORMAT);   // 刻練場はアドバンスで組む
+const fmtNow = () => (MODE === 'solo' ? (questSel() ? STAGES.find((x) => x.id === SOLO.stage).qfmt : soloCorr() || krSel() ? 'advance' : 'basic') : MODE === 'cpu' ? 'advance' : FORMAT);   // CPU戦はアドバンスだけ   // 刻練場はアドバンスで組む
 const inFormat = (ch, fmt = fmtNow()) => fmt === 'advance' || (!ch.gacha && !ch.adv);
 // そのパーティがルールに合っているか(区分け・★5は1枚まで・同じ人物は1枚)。合っていなければ理由
 function teamNg(ids, fmt = fmtNow()) {
@@ -8731,7 +8773,7 @@ function renderFormats() {
   $('formats').style.gridTemplateColumns = solo ? '1fr 1fr 1fr 1fr' : '1fr 1fr';
   [...$('formats').children].forEach((b) => {
     b.classList.toggle('hidden', (b.dataset.f === 'kr' || b.dataset.f === 'quest') && !solo);
-    $('formats').classList.toggle('hidden', solo);   // ソロはソロの入り口で選ぶ
+    $('formats').classList.toggle('hidden', solo || MODE === 'cpu');   // ソロはソロの入り口で選ぶ。CPU戦はアドバンスだけ
     $('formatNote').classList.toggle('hidden', solo);
     b.classList.toggle('picked', solo && krSel() ? b.dataset.f === 'kr' : solo && questSel() ? b.dataset.f === 'quest' : b.dataset.f === fmtNow());
     b.disabled = PVP.on && PVP.phase !== 'idle';
@@ -9202,6 +9244,7 @@ async function startMatch(mine, theirs, foeLabel, opt = {}) {
   S.cpuLevel = opt.level || FX.level;
   S.bossRead = opt.read || 0;
   S.stage = opt.stage || null;
+  S.cpuBoss = MODE === 'cpu' && !opt.stage && !opt.coop && !opt.spectate && S.cpuLevel === 4 ? cpuBossTable(FX.bossKinds) : null;   // CPU戦のボス:選んだ3つの性格
   S.soloRun = soloRun;
   S.noDecay = !!opt.noDecay;
   S.coop = opt.coop || null;   // 共闘降臨:{ owners:各カードの持ち主, room, adapt:持ち主ごとの読み, histOwner:各ラリーの手を出した人 }
@@ -9473,7 +9516,8 @@ function init() {
   ['pointerdown', 'touchend', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, firstTouch, { once: true }));
   $('optSound').onclick = () => { FX.sound = !FX.sound; saveOpt('kokusen.sound', FX.sound); applyOpts(); if (FX.sound) Sound.wake(); };
   try { FX.level = Number(localStorage.getItem('kokusen.level')) || 2; } catch (e) { FX.level = 2; }
-  Object.keys(AI_LEVELS).filter((k) => k <= 3).forEach((k) => {
+  try { const bk = (localStorage.getItem('kokusen.bossKinds') || '').split(',').filter((k) => BOSS_KINDS.includes(k)); FX.bossKinds = [...new Set(bk)].length === 3 ? [...new Set(bk)] : ['prey', 'sight', 'bias']; } catch (e) { FX.bossKinds = ['prey', 'sight', 'bias']; }
+  Object.keys(AI_LEVELS).forEach((k) => {
     const b = document.createElement('button');
     b.textContent = AI_LEVELS[k].name;
     b.onclick = () => { FX.level = Number(k); try { localStorage.setItem('kokusen.level', k); } catch (e) { /* 保存できなくても動く */ } renderLevels(); };
