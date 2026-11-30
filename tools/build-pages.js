@@ -34,7 +34,7 @@ async function extract() {
         traits: traitsOf(c).map((t) => ({ name: t.name, desc: t.desc })),
         actions: HAND_KEYS.map((h) => ({ icon: HANDS[h].icon, hand: HANDS[h].label, power: HANDS[h].power, name: c.actions[h].name, desc: describe(c.actions[h]) })),
       }));
-      const css = [...document.styleSheets].flatMap((s) => [...s.cssRules]).filter((r) => r.selectorText && /^\.(rb|rbflow|rbnote|rbt|rainbow)\b/.test(r.selectorText)).map((r) => r.cssText).join('\n');
+      const css = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules]; } catch (e) { return []; } })   /* 外の字体のシートは読めないので飛ばす */.filter((r) => r.selectorText && /^\.(rb|rbflow|rbnote|rbt|rainbow)\b/.test(r.selectorText)).map((r) => r.cssText).join('\n');
       return { chars, rulebook: RULEBOOK, rbCss: css, ver: APP_VER, team: TEAM_SIZE, streak: BREAK_STREAK, breakName: BREAK_NAME };
     });
   } finally { await browser.close(); server.close(); }

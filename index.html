@@ -7104,7 +7104,7 @@ const RULEBOOK = {
       <li>ログの一言で、いまの性格がわかる(ときどきウソ)</li>
       <li>ステージの <b>i</b> で、ボスの<b>性格</b>のヒントが読める</li>
     </ul>
-    <table class="rbt">${['prey', 'rewind', 'sight', 'rage', 'bias', 'hunt', 'bait', 'tilt', 'ura'].map((k) => `<tr><td>${PERSONA_INFO[k][0]}</td><td>${PERSONA_INFO[k][1]}</td></tr>`).join('')}</table>
+    <table class="rbt">${['prey', 'rewind', 'sight', 'rage', 'bias', 'hunt', 'bait'].map((k) => `<tr><td>${PERSONA_INFO[k][0]}</td><td>${PERSONA_INFO[k][1]}</td></tr>`).join('')}</table>
     <p class="rbnote">ソロではHPが減っていくことも、100ラリー判定もない</p>`,
   '対人': `<table class="rbt">
       <tr><td>フリー</td><td>自動で相手を探す</td></tr>
@@ -7416,7 +7416,7 @@ function renderLevels() {
     box.appendChild(b);
   });
   [...box.children].forEach((b) => b.classList.toggle('picked', FX.bossKinds.includes(b.dataset.k)));
-  $('bossKindNote').innerHTML = FX.bossKinds.map((k) => `${PERSONA_INFO[k][0]}:${PERSONA_INFO[k][1]}`).join('<br>') + '<br>試合の最初は様子見。クセを見て3つを切り替え、勝たれすぎると裏読み、負けこむとティルト。';
+  $('bossKindNote').innerHTML = FX.bossKinds.map((k) => `${PERSONA_INFO[k][0]}:${PERSONA_INFO[k][1]}`).join('<br>');   // 様子見・裏読み・ティルトは、プレイヤーには見せない
 }
 
 // ----- キャラ選択 -----
