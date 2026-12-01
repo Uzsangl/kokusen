@@ -1996,6 +1996,8 @@ const STAGES = [
   // 共闘降臨(3人マルチ専用):1人1体ずつ出し合う。開催は降臨と同じ時間。ソロの一覧には出さない
   { id: 'mk5', quest: 'kasane', coop: true, qfmt: 'advance', faction: '隔絶', stars: 4, name: 'カサネ降臨', foes: ['qb_kasane'], level: 4, read: 1, hp: 1, atk: 1, over: { qb_kasane: { hp: 270000, atk: 12000, dfs: 500 } }, bgm: 'cirque', bossBgm: 'cirque', bossAura: 'red', reward: [1000, 30], drop: 0.25 },
   { id: 'mx5', quest: 'kasane', coop: true, qfmt: 'advance', faction: '始', stars: 5, name: 'ゼノ【適応】', foes: ['xa_body', 'xa_spirit'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', bossBgm: 'majo', bossAura: 'red', reward: [1000, 30] },
+  // 刻の回廊★5「巻き戻らぬ刻」に勝つと、50%(サーバーでくじ)で続けて挑める。ソロのゼノ【適応】(数値は共闘と同じ)。一覧には出さない
+  { id: 'xs5', chainFrom: 'r1_5', chainOnly: true, chainLabel: '続けてゼノ【適応】に挑む', faction: '始', stars: 5, name: 'ゼノ【適応】', foes: ['xa_body', 'xa_spirit'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', bossAura: 'red' },
 ];
 // ステージの敵を、倍率を掛けた能力値で作る(元のデータは書き換えない)
 // ----- 刻練場(百刻スコアアタック) -----
@@ -4679,7 +4681,9 @@ function render(view) {
   $('hands').classList.toggle('breaking', you.breakReady && !busy);
   coopBar();
   $('retry').classList.toggle('hidden', !S.over);
-  $('chain').classList.toggle('hidden', !(S.over && S.winner === 0 && S.stage && STAGES.some((x) => x.chainFrom === S.stage.id) && !S.resign));
+  const chainNext = S.over && S.winner === 0 && S.stage && !S.resign ? chainOf(S) : null;
+  $('chain').classList.toggle('hidden', !chainNext);
+  if (chainNext) $('chain').textContent = chainNext.chainLabel || '続けて【始】に挑む';
   $('resign').classList.toggle('hidden', S.over && !S.spectate);
   $('resign').textContent = S.spectate ? '観戦をやめる' : 'リタイア';
   $('retry').classList.toggle('hidden', !S.over || !!S.spectate);
@@ -5382,6 +5386,8 @@ async function finale() {
         renderTitleAcc(); renderAcct();
       }
     }
+    await chainRoll();   // 刻の回廊★5「巻き戻らぬ刻」:50%で、続けてゼノ【適応】に挑める
+    if (S.stage && S.stage.chainOnly && S.chainGot && S.chainGot.length) await questUnlockFx(S.chainGot);   // ソロのゼノ【適応】:50%で仲間になる
   } else if (S.winner === 1) {
     Sound.defeat(); Particles.shower(COLORS.violet, 80);
     await cutin('敗北', `刻は、相手の側に確定した ${score}`, 'violet', 1600);
@@ -6649,7 +6655,7 @@ async function accSignOut() {
 // 称号の一覧(50個)を決めるまでは、画面に出さず、解放もしない
 const TITLES_ON = true;
 const TITLE_TIERS = { 1: '#38bdf8', 2: '#4ade80', 3: '#f5c451', 4: '#b57bff', 5: '#ff2a3d' };
-const SOLO_STAGES = () => STAGES.filter((x) => !x.rush && !x.kr && !x.corridor && !x.quest && !['k4', 'k5'].includes(x.id)).map((x) => x.id);   // 「刻の覇者」は最初の11ステージ
+const SOLO_STAGES = () => STAGES.filter((x) => !x.rush && !x.kr && !x.corridor && !x.quest && !x.chainOnly && !['k4', 'k5'].includes(x.id)).map((x) => x.id);   // 「刻の覇者」は最初の11ステージ
 const hasClear = (c, ...ids) => ids.every((id) => c.cleared.includes(id));
 // c:{ cleared, wins, rating, stats }。stats は progress 表に保存している数え上げ
 const st = (c, k) => c.stats[k] || 0;
@@ -6941,7 +6947,7 @@ function openSolo(f, group) {
   SOLO.group = group == null ? null : group;
   if (group != null) {   // その陣営・回廊・降臨の最初のステージを選んでおく
     const cur = STAGES.find((x) => x.id === SOLO.stage);
-    const fit = (x) => !x.kr && (f === 'quest' ? !!x.quest : !x.quest && !!x.corridor === (f === 'advance')) && stageGroup(x) === group;
+    const fit = (x) => !x.kr && !x.chainOnly && (f === 'quest' ? !!x.quest : !x.quest && !!x.corridor === (f === 'advance')) && stageGroup(x) === group;
     if (!cur || !fit(cur)) SOLO.stage = STAGES.find(fit).id;
   }
   if (f === 'kr') SOLO.stage = 'kr';
@@ -6992,7 +6998,7 @@ function renderTitleAcc() {
     return;
   }
   const fav = favChar(p);
-  const stages = STAGES.filter((x) => !x.rush && !x.kr);
+  const stages = STAGES.filter((x) => !x.rush && !x.kr && !x.chainOnly);
   el.innerHTML = `${fav ? iconHtml(fav, 'lg') : '<span style="font-size:28px">👤</span>'}<div><div class="nm-top">${lvTag(p.exp)}${titleTag(p.title)}</div><div class="nm">${escHtml(p.name)}</div>
     <div><span class="rate">レート${p.rating}</span> <span style="font-size:.8rem;color:var(--sub)">(${p.wins}勝${p.losses}敗)</span></div>
     <div class="meta">クリア ${stages.filter((x) => SOLO.cleared.includes(x.id)).length} / ${stages.length}ステージ${titleReady() ? ` ・ 称号 ${myTitles().length} / ${TITLES.length}` : ''} ・ ${SHARD_IC}${SHARD_NAME} ${shardCount()}</div>${stamChip()}</div>
@@ -7523,7 +7529,7 @@ function soloUnlocked(r) { if (r && Array.isArray(r.unlocked) && r.unlocked.leng
 const unlockHas = (id) => (UNL.ready ? UNL.ids.includes(id) : myTitles().includes(id));
 const charUnlocked = (ch) => IS_MASTER || (ch.gacha ? gachaOwned(ch.id) > 0 : !ch.unlock || unlockHas(ch.unlock));
 // 解放キャラの条件の書き方(隠し称号は、解放するまで名前を伏せる)
-const unlockText = (ch) => { if (ch.gacha) return 'ガチャで手に入れると使える(ログインが必要)'; if (ch.unlock === 'kasane') return '共闘降臨★4で勝つと25%で仲間になる(ログインが必要)'; if (ch.unlock === 'xeno_adapt') return '共闘降臨★5で勝つと確定で仲間になる(ログインが必要)'; const t = titleOf(ch.unlock); if (!t) return '降臨で仲間にすると使える(ログインが必要)'; return `称号「${t.hidden ? '？？？' : t.name}」${t.hidden ? '(隠し称号)' : ''}を解放すると使える(ログインが必要)`; };
+const unlockText = (ch) => { if (ch.gacha) return 'ガチャで手に入れると使える(ログインが必要)'; if (ch.unlock === 'kasane') return '共闘降臨★4で勝つと25%で仲間になる(ログインが必要)'; if (ch.unlock === 'xeno_adapt') return '共闘降臨★5で勝つと確定で仲間になる。刻の回廊★5「巻き戻らぬ刻」のあと、まれに続けてソロで挑めて、勝つと50%で仲間になる(ログインが必要)'; const t = titleOf(ch.unlock); if (!t) return '降臨で仲間にすると使える(ログインが必要)'; return `称号「${t.hidden ? '？？？' : t.name}」${t.hidden ? '(隠し称号)' : ''}を解放すると使える(ログインが必要)`; };
 // 押す・長押しを分ける(長押し、またはパソコンの右クリックで詳細を出す)
 function bindPress(el, onTap, onLong) {
   let timer = null, long = false, sx = 0, sy = 0;
@@ -7585,9 +7591,27 @@ function acctBoard(p) {
   </div>`;
 }
 // ステージの消費スタミナと経験値(スコアアタックはなし)。サーバーの stage_stamina と同じ
+// 勝ったあとに続けて挑めるステージ。chainOnly のものは、くじ(S.chainOk)に当たったときだけ
+function chainOf(S) { return STAGES.find((x) => x.chainFrom === S.stage.id && (!x.chainOnly || S.chainOk)) || null; }
+// 刻の回廊★5「巻き戻らぬ刻」の勝ち:50%で、続けてゼノ【適応】に挑める。ログイン中はサーバーがくじを引く(ゲストは端末で引く。報酬はない)
+async function chainRoll() {
+  if (!S || !S.stage || S.chainRolled || !STAGES.some((x) => x.chainOnly && x.chainFrom === S.stage.id)) return;
+  S.chainRolled = true;
+  let hit = false;
+  if (S.soloRun) {
+    const run = await S.soloRun; await soloRewardOnce();   // 勝ちの記録が済んでから
+    try { const r = run && await verRpc('solo_chain', { p_run: run }); hit = !!(r && r.hit); } catch (e) { hit = false; }
+  } else hit = Math.random() < 0.5;
+  if (!hit || !S || S.winner !== 0) return;
+  S.chainOk = true;
+  Sound.breakIn(); await cutin('ゼノ【適応】', '……まだ、終わっていない', 'evil', 1800, { ...ENEMIES.xa_body, id: 'xa_body' }, true);
+  log('⚠ ゼノ【適応】の気配。「続けてゼノ【適応】に挑む」で、そのまま挑める(この機会は今だけ)');
+  render();
+}
 function stageStamina(st) {
   if (!st || st.kr) return null;
   if (st.rush) return { cost: 25, exp: 2000 };
+  if (st.chainOnly) return { cost: 0, exp: 2000 };   // 続けて挑むゼノ【適応】:スタミナは使わない
   if (st.id === 'x5') return { cost: 25, exp: 1000 };    // ベーシックのゼノ「始まりの前」
   if (st.id === 'r4_5') return { cost: 25, exp: 3000 };  // 刻の回廊「天眼の果て」
   if (st.coop) return { cost: 25, exp: 2000 };   // 共闘降臨(表記は★4。消費と経験値は★5と同じ)
@@ -8929,6 +8953,7 @@ function soloRewardOnce() {
     let r;
     try { r = await verRpc('solo_reward', { p_run: run }); } catch (e) { if (e.code === 'KV001') verOld(); return null; }
     // 共闘降臨:キャラの抽選は部屋ごとに1回(当たれば3人とも)。勝った記録を見せて受け取る
+    if (r && S.stage && S.stage.chainOnly) { try { const c = await verRpc('solo_chain_claim', { p_run: run }); if (c && Array.isArray(c.unlocked)) { r.unlocked = [...(r.unlocked || []), ...c.unlocked]; S.chainGot = c.unlocked; } } catch (e) { /* 受け取れなくても経験値はそのまま */ } }
     if (r && coopRoom) { try { const c = await verRpc('coop_claim', { p_room: coopRoom, p_run: run }); if (c && Array.isArray(c.unlocked)) r.unlocked = [...(r.unlocked || []), ...c.unlocked]; } catch (e) { /* 受け取れなくても報酬はそのまま */ } }
     return r;
   })());
@@ -9314,7 +9339,7 @@ function init() {
   $('start').onclick = start;
   // ★★★★をクリアした直後だけ:同じパーティ・同じ並び順で、全回復して★★★★★へ
   $('chain').onclick = () => {
-    const next = S && S.stage && STAGES.find((x) => x.chainFrom === S.stage.id);
+    const next = S && S.stage && chainOf(S);
     if (!next || !S.over || S.winner !== 0) return;
     clearTimeout(tickTimer);
     startSolo(S.teams[0].cards.map((c) => c.ch), next);
@@ -9341,7 +9366,7 @@ function init() {
   try { SOLO.stage = localStorage.getItem('kokusen.stage') || 'a1'; SOLO.cleared = readCleared(GUEST_KEY); SOLO.rush = Number(localStorage.getItem('kokusen.rush')) || 0; } catch (e) { /* 保存できなくても動く */ }
   if (!STAGES.some((x) => x.id === SOLO.stage)) SOLO.stage = 'a1';
   STAGES.forEach((st) => {
-    if (st.coop) return;   // 共闘降臨は、降臨の入り口から部屋に入って遊ぶ
+    if (st.coop || st.chainOnly) return;   // 共闘降臨は、降臨の入り口から部屋に入って遊ぶ。続けて挑むだけのステージは並べない
     if (st.kr) {   // 刻練場は「スコアアタック」を選んだときの一覧に、1つだけ
       const b = document.createElement('button'); b.dataset.id = st.id; b.classList.add('s0');
       b.onclick = () => { SOLO.stage = st.id; renderStages(); goPickNow(); };
