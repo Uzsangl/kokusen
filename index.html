@@ -1958,7 +1958,7 @@ const STAGES = [
   { id: 'y1', faction: '矢', stars: 1, name: '伝令の道',     foes: ['y_runner', 'y_seer', 'y_archer'], level: 1, hp: 0.36, atk: 0.85 },
   { id: 'y2', faction: '矢', stars: 2, name: '射手の丘',     foes: ['y_archer', 'y_runner', 'y_seer'], level: 1, hp: 0.954, atk: 1.0 },
   { id: 'y3', faction: '矢', stars: 3, name: '天眼の弦',     foes: ['b_tsuru'], level: 4, read: 0.35, hp: 2.6, atk: 1.0 },
-  { id: 't4', faction: '刻喰', stars: 4, name: '刻喰らいの淵', foes: ['tokibami'], level: 4, read: 0.35, hp: 1.8, atk: 1.0, bgm: 'toki' },
+  { id: 't4', faction: '刻喰', stars: 4, name: '刻喰らいの淵', foes: ['tokibami'], level: 4, read: 0.35, hp: 1.8, atk: 1.0, bossHp: 50000, rushBase: 81000, bgm: 'toki' },   // トキバミはHP50000。ボスラッシュは前のHP(81000)を元にしたまま
   { id: 'k4', faction: '錨', stars: 4, name: '激戦の余波', foes: ['b_kaji'], level: 4, read: 0.35, hp: 1.0, atk: 1.0, bgm: 'toki' },
   { id: 'x5', faction: '始', stars: 5, name: '始まりの前', foes: ['xeno_body', 'xeno_spirit'], level: 4, read: 1.0, hp: 1.0, atk: 1.0, bgm: 'xeno' },
   // ★★★★★「始まり」:★★★★「激戦の余波」をクリアした直後だけ挑める(chainFrom)
@@ -2054,7 +2054,7 @@ const krWavesCleared = (S) => { const t = S.teams[1], dead = t.cards.filter((c) 
 function stageFoes(stage) {
   if (stage.kr) return krFoes(1, 4);   // 画面の説明用(実際の試合は startSolo で抽選する)
   // ボスラッシュ:元のステージの強さのまま並べる。read は、そのボスが読みに頼る割合
-  if (stage.rush) return stage.rush.flatMap((sid) => { const sub = STAGES.find((x) => x.id === sid); return stageFoes(sub).map((f) => ({ ...f, rush: true, read: sub.read, hp: sid === 'x5' ? f.hp : Math.max(1, Math.round(f.hp * stage.rushHp / 10) * 10) })); });   // ゼノだけは通常の強さのまま
+  if (stage.rush) return stage.rush.flatMap((sid) => { const sub = STAGES.find((x) => x.id === sid); return stageFoes(sub).map((f) => ({ ...f, rush: true, read: sub.read, hp: sid === 'x5' ? f.hp : Math.max(1, Math.round((sub.rushBase || f.hp) * stage.rushHp / 10) * 10) })); });   // ゼノだけは通常の強さのまま
   // 降臨:1階の並びは毎回の抽選。J=ジャスティス、z=門下生(55% J・z・z / 45% J・z・J)
   let ids = stage.foes;
   if (stage.justice) {
