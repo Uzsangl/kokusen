@@ -103,7 +103,7 @@ Codex や Claude Code などのAIエージェントが、このリポジトリ�
 - 動画に効果音を入れるときは、`AudioNode.prototype.connect` を差し替えて出力を `MediaStreamDestination` に分け、`MediaRecorder` で録って、画面の動画と ffmpeg で合わせる。
 
 ## 7. いまの状態(2026年11月29日)
-- 本番は **ver2.11**。`claude/kokusen-next` は本番と同じ。
+- 本番は **ver2.12**。`claude/kokusen-next` は本番と同じ。
 - GitHub のリポジトリは `Uzsangl/kokusen` に移った(古い名前でも送れる)。
 - 最近の変更:
   - ver1.98:★5ボスの性格の流れを作り直し(上の「CPU」)。
