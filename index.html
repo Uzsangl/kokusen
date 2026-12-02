@@ -7163,16 +7163,17 @@ async function openKrRanking() {
   }).join('')}</ol>` : '<p class="sub">まだ記録がありません。</p>'));
   bindRankTabs();
 }
+const RATE_RANK_MAX = 3;   // レートのランキングで見せる人数
 async function openRanking() {
   $('accModal').classList.add('hidden');
   openSheet('🏆 ランキング', rankTabs('rate') + '<p class="sub">読み込んでいます…</p>'); bindRankTabs();
   let rows = null;
   for (const cols of ['id,name,title,fav,rating,wins,losses,exp', 'id,name,title,fav,rating,wins,losses', 'id,name,rating,wins,losses']) {   // 古いDBでも読めるように、列を減らしながら試す
-    try { rows = await sbFetch(`/rest/v1/profiles?select=${cols}&order=rating.desc&limit=50`); break; } catch (e) { rows = null; }
+    try { rows = await sbFetch(`/rest/v1/profiles?select=${cols}&order=rating.desc&limit=${RATE_RANK_MAX}`); break; } catch (e) { rows = null; }
   }
   if (!rows) { openSheet('🏆 ランキング', rankTabs('rate') + '<p class="sub">読み込めませんでした。通信状態を確かめてください。</p>'); bindRankTabs(); return; }
   const uid = accUid();
-  openSheet('🏆 ランキング', rankTabs('rate') + `<p class="sub">オンライン対人のレーティング上位50人</p><ol class="rank">${rows.map((r) => {
+  openSheet('🏆 ランキング', rankTabs('rate') + `<p class="sub">オンライン対人のレーティング上位${RATE_RANK_MAX}人</p><ol class="rank">${rows.map((r) => {
     const fav = favChar(r);
     return `<li class="${r.id === uid ? 'me' : ''}">${fav ? iconHtml(fav, 'sm') : ''}${typeof r.exp === 'number' ? lvTag(r.exp) : ''}${titleTag(r.title)}<span class="nm">${escHtml(r.name)}</span><span class="r">${r.rating}</span></li>`;
   }).join('')}</ol>`);
