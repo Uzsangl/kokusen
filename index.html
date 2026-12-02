@@ -1190,7 +1190,7 @@
   <section id="hub" class="panel hidden">
     <div class="hubbig">
       <button id="hubSolo">ソロ<small>ステージ・刻の回廊・スコアアタック・降臨</small></button>
-      <button id="hubPvp">対人<small>ランク・フリー・プラベ</small></button>
+      <button id="hubPvp">対人<small>オンライン対戦・プラベ</small></button>
       <button id="hubGacha">ガチャ<small>新しいキャラを手に入れる</small></button>
     </div>
     <div class="hubsmall">
@@ -1243,14 +1243,15 @@
       <p class="sub" id="stageNote"></p>
     </div>
     <div id="netOpts" class="hidden">
-      <div class="levels" id="pvpKinds" style="grid-template-columns:1fr 1fr 1fr"><button data-k="rated">ランク</button><button data-k="random">フリー</button><button data-k="free">プラベ</button></div>
+      <div class="levels" id="pvpTop" style="grid-template-columns:1fr 1fr"><button data-t="online">オンライン対戦</button><button data-t="private">プラベ</button></div>
+      <div class="levels hidden" id="pvpKinds" style="grid-template-columns:1fr 1fr"><button data-k="rated">レート戦</button><button data-k="random">フリー戦</button></div>
       <p class="sub" id="pvpKindNote"></p>
       <div class="roomrow">
         <input id="roomCode" inputmode="numeric" maxlength="12" placeholder="合言葉(例:1234)" autocomplete="off">
         <button id="joinRoom">部屋に入る</button>
         <button id="specRoom">観戦する</button>
         <button id="leaveRoom" class="hidden">出る</button>
-        <button id="rankFind" class="hidden" style="grid-column:1/-1">相手を探す</button>
+        <button id="rankFind" class="hidden" style="grid-column:1/-1;flex:1 1 100%;width:100%;font-weight:700">対戦相手を探す</button>
       </div>
       <p class="sub" id="netStatus"></p>
       <p class="sub" id="netDebug"></p>
@@ -4526,7 +4527,7 @@ function teamHead(el, t) {
   const streak = t.breakReady
     ? `<span class="break">${BREAK_NAME}!</span>`
     : '●'.repeat(t.streak) + '○'.repeat(Math.max(0, BREAK_STREAK - t.streak)) + (reach ? ' リーチ!' : '');
-  el.innerHTML = `<div class="head"><span><span class="hn">${escHtml(t.label)}${t === S.teams[1] && !PVP.on ? `(${S.stage ? (S.stage.rush ? '連戦' : S.stage.kr ? '刻練場' : '★'.repeat(S.stage.stars)) : AI_LEVELS[S.cpuLevel].name})` : ''}</span> <span class="score">撃破${t.wins}</span></span>
+  el.innerHTML = `<div class="head"><span><span class="hn">${escHtml(t.label)}${t === S.teams[1] && !PVP.on && !S.botFree ? `(${S.stage ? (S.stage.rush ? '連戦' : S.stage.kr ? '刻練場' : '★'.repeat(S.stage.stars)) : AI_LEVELS[S.cpuLevel].name})` : ''}</span> <span class="score">撃破${t.wins}</span></span>
     <span class="streak${reach ? ' reach' : ''}">${streak}</span></div>
     <div class="chips">${chips}</div>`;
 }
@@ -5395,9 +5396,9 @@ async function finale() {
     await cutin('引き分け', score, 'plain', 1200);
   }
   // 空間のカケラ(オンライン対人だけ。観戦では増えない)
-  if (MODE === 'pvp' && !S.spectate && !S.shardDone) {
+  if ((MODE === 'pvp' || S.botFree) && !S.spectate && !S.shardDone) {
     S.shardDone = true;
-    const base = shardReward(S), free = !PVP.rated;
+    const base = shardReward(S), free = !PVP.rated || S.botFree;
     let n, total, capped;
     if (walletOn()) {   // 報酬はサーバーが決めて財布に入れる(フリー戦の上限もサーバーが数える。ランク戦はレートの記録がある対戦だけ)
       let r = null;
@@ -5539,8 +5540,11 @@ async function play(hand) {
     if (S.teams[0].breakReady) await playerBreak(hand);
     else {
       const ai = aiHand(S, 1, S.cpuLevel);   // CPUは、あなたの今回の手を見ずに決める
-      bossHint(S);   // ★5のボス:いまの性格をにおわせる一言をログに
-      await normalRally(hand, ai.hand, ai.why);
+      if (S.botFree) { setResult('相手が手を選んでいます…'); await new Promise((r) => setTimeout(r, pickOne(BOT_WAIT))); await normalRally(hand, ai.hand, null); }   // ボット:考える時間(すぐ・2秒・10秒を1:10:1)。セリフは出さない
+      else {
+        bossHint(S);   // ★5のボス:いまの性格をにおわせる一言をログに
+        await normalRally(hand, ai.hand, ai.why);
+      }
     }
   } finally {
     busy = false;
@@ -5590,7 +5594,7 @@ function seal(text) {
 }
 const RULES_VER = seal(RULES_SRC);
 // 画面に出す版。更新するたびに 0.01 ずつ上げる(0.10 から)
-const APP_VER = '2.13';
+const APP_VER = '2.14';
 // ----- 古い版で遊び続けさせない -----
 // 公開中の版は version.json に書く(APP_VER を上げるときに一緒に上げる)。起動時・画面に戻ったとき・5分おきに確かめ、
 // 新しい版があれば、対戦中なら決着を待ってから、閉じられない「更新してください」の画面を出す
@@ -5792,7 +5796,38 @@ function pvpLeave() {
 // ----- フリー戦(ランダムマッチ):サーバーを使わず、待ち合わせ用のIDを取り合って2人を組む(ゲストも入れる・アドバンスのみ) -----
 // 先に探し始めた人が待ち合わせのIDを持って待ち、あとから来た人がそこへつなぐ。組めたら、待っていた人が合言葉を決めて渡し、
 // 二人でその合言葉の部屋に入る。待ち合わせのIDにはゲームの版を入れるので、同じ版の人どうしだけが当たる
-const RND = { searching: false, peer: null, t0: 0, timer: 0, tick: 0 };
+const RND = { searching: false, peer: null, t0: 0, timer: 0, tick: 0, botT: 0 };
+// フリー戦で30秒たっても相手が見つからないとき:人のように見せたボット(CPUの「ボス」、性格は毎回くじで3つ)と当たる
+const BOT = { on: false, name: '', kinds: [], team: [] };
+// ボットのデッキ:環境デッキ(大会シミュレーションで使った12種)だけ。並びは1番手→3番手
+const META_DECKS = [
+  ['零単レイ', ['q_rizu', 'p_awai', 'rei']], ['恐れヘイト', ['moyai', 'g_a3a', 'k_osore']], ['アグロフルパワー', ['k_hare', 'g_y4', 'yajiri']],
+  ['鏡カウンター', ['moyai', 'g_a3a', 'g_z4']], ['セツナバンプ', ['k_setsuna', 'q_emo', 'q_rizu']], ['錨単カジ', ['moyai', 'g_a3a', 'p_kaji_shi']],
+  ['ゼノ二段構え', ['q_emo', 'g_a3a', 'p_xeno']], ['連勝イサミ', ['hane', 'k_isami', 'g_y3b']], ['ウツロあいこ', ['k_utsuro', 'q_emo', 'k_yuragi']],
+  ['トモシコントロール', ['mio', 'g_a3a', 'g_a4']], ['仮面ワンショット', ['g_z5', 'k_hare', 'haya']], ['天眼ブレイカー', ['p_tsuru_ten', 'k_hare', 'q_emo']],
+];
+// ボットが手を出すまでの間:すぐ・2秒・10秒を 1:10:1
+const BOT_WAIT = [0, ...Array(10).fill(2000), 10000];
+// ボットの名前:ひらがなの組を50%、ほかの4組(カタカナ・漢字・英字・数字入り)を12.5%ずつ。組の中は等しくくじ
+const BOT_NAMES = {
+  hira: ['はるか', 'そらまめ', 'ゆずぽん', 'みずき', 'こたつ', 'もちもち', 'ひなた', 'あおば', 'ねむねむ', 'つむぎ', 'りんご飴', 'ふわり', 'しろくま', 'のどか', 'さくら餅', 'かえで', 'ぽてと', 'ゆきんこ', 'まひる', 'こはく'],
+  kata: ['ハル', 'ミナト', 'レン', 'カイト', 'ユウキ', 'ソウマ', 'リク', 'ナギサ', 'トワ', 'シオン', 'アキラ', 'ルイ', 'ヒカル', 'ツバサ', 'ジン', 'コウ', 'ミツキ', 'セナ', 'タクミ', 'ユズ'],
+  kanji: ['蒼', '朔', '凪人', '颯', '律', '紬', '陽向', '葵', '悠真', '澪', '湊', '楓', '晴', '翔', '結衣', '灯', '柊', '雫', '刹那の人', '夜更かし'],
+  roma: ['sora', 'kaito', 'yuu', 'nagi', 'haru_7', 'Ren', 'minato', 'akira', 'Tsubasa', 'rinrin', 'kuro', 'shiro', 'mochi', 'yuzu', 'natsu', 'Rio', 'hikari', 'tomo', 'Sena', 'leo'],
+  mix: ['はる123', 'ソラ_07', 'yuki2525', 'レン★', 'みなと0312', 'kaito88', 'ねこ太郎', 'たこやき3', 'リク@休憩中', '蒼_0', 'ゆう♪', 'mochi_01', 'ハヤテ2', 'kuro9', 'ナギ_', 'ひなた〜', 'sora_x', '晴れ男', 'ポチ', '名無しさん'],
+};
+const botName = () => pickOne(BOT_NAMES[Math.random() < 0.5 ? 'hira' : pickOne(['kata', 'kanji', 'roma', 'mix'])]);
+function rndBot() {
+  if (!RND.searching) return;
+  RND.searching = false; clearTimeout(RND.timer); clearInterval(RND.tick); clearTimeout(RND.botT); rndDrop();
+  const decks = META_DECKS.filter(([, ids]) => ids.every((id) => charById(id)) && !teamNg(ids, 'advance'));
+  const team = pickOne(decks)[1].map(charById);
+  Object.assign(BOT, { on: true, name: botName(), kinds: shuffled(BOSS_KINDS).slice(0, 3), team });
+  MODE = 'cpu'; PVP.on = false;
+  Sound.click(); renderMode(); setStep('pick');
+  $('pickNet').textContent = `相手が見つかりました:${BOT.name}。キャラを選んでください。`;
+}
+function botOff() { if (!BOT.on) return; BOT.on = false; MODE = 'pvp'; PVP.on = true; renderMode(); }
 const RND_FMT = 'advance';
 const rndLobbyId = () => 'kokusen-q-' + String(RULES_VER).toLowerCase().replace(/[^0-9a-z]/g, '').slice(0, 16);
 const rndCode = () => Array.from({ length: 10 }, () => '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 34)]).join('');
@@ -5801,13 +5836,14 @@ function rndFind() {
   if (RND.searching || PVP.phase !== 'idle' || !PVP.room || !PVP.room.direct || !window.Peer) return;
   RND.searching = true; RND.t0 = Date.now();
   clearInterval(RND.tick); RND.tick = setInterval(rndStatus, 1000);
+  clearTimeout(RND.botT); RND.botT = setTimeout(rndBot, 30000);
   renderMode(); rndStatus();
   rndTry();
 }
 function rndDrop() { const p = RND.peer; RND.peer = null; try { if (p) p.destroy(); } catch (e) { /* すでに閉じている */ } }
 function rndCancel(msg) {
   if (!RND.searching) return;
-  RND.searching = false; clearTimeout(RND.timer); clearInterval(RND.tick); rndDrop();
+  RND.searching = false; clearTimeout(RND.timer); clearInterval(RND.tick); clearTimeout(RND.botT); rndDrop();
   renderMode();
   pvpStatus(msg || '相手を探すのをやめました。');
 }
@@ -5852,7 +5888,7 @@ function rndTry() {
 }
 function rndMatched(code) {
   if (!RND.searching) return;
-  RND.searching = false; clearTimeout(RND.timer); clearInterval(RND.tick);
+  RND.searching = false; clearTimeout(RND.timer); clearInterval(RND.tick); clearTimeout(RND.botT);
   PVP.kind = 'random';
   if (FORMAT !== RND_FMT) { PVP.rndFmt0 = FORMAT; FORMAT = RND_FMT; }   // フリー戦はアドバンスだけ
   Sound.click();
@@ -5860,8 +5896,8 @@ function rndMatched(code) {
   renderMode();
 }
 
-// ----- ランク戦:自動で相手を探す → 毎試合BAN1体ずつ・交互にピック → 3本勝負(ベーシック→アドバンス→ベーシック) -----
-const RANK_FMTS = ['basic', 'advance', 'basic'];
+// ----- ランク戦:自動で相手を探す → 毎試合BAN1体ずつ・交互にピック → 3本勝負(すべてアドバンス) -----
+const RANK_FMTS = ['advance', 'advance', 'advance'];   // 対人はすべてアドバンス
 const RANK_SEQ = 'FOOFFO';   // ピックの順番(F=先に取る側・O=後の側)。先に取る側は試合ごとに入れ替わる
 const RANK = { searching: false, timer: 0, t0: 0 };
 function rankDraftReset() { PVP.draft = { ban: null, banSalt: rnd(), foeBanSeal: null, bans: null, picks: [], foePicks: [], first: null, orderInit: false, err: '' }; }
@@ -6059,7 +6095,7 @@ async function pvpStep() {
     const t = fp.t;
     if (!t || !Array.isArray(t.ids)) { pvpStatus('相手の準備を待っています…'); return; }
     const chars = t.ids.map((id) => charById(id));
-    if (seal(t.s + '|' + t.ids.join(',')) !== PVP.foeTeamSeal || chars.length !== TEAM_SIZE || chars.some((c) => !c) || new Set(t.ids).size !== TEAM_SIZE || teamNg(t.ids, FORMAT) || (PVP.rank && t.ids.slice().sort().join() !== PVP.draft.foePicks.slice().sort().join())) {
+    if (seal(t.s + '|' + t.ids.join(',')) !== PVP.foeTeamSeal || chars.length !== TEAM_SIZE || chars.some((c) => !c) || new Set(t.ids).size !== TEAM_SIZE || teamNg(t.ids, 'advance') || (PVP.rank && t.ids.slice().sort().join() !== PVP.draft.foePicks.slice().sort().join())) {
       pvpStatus('相手のキャラ情報が正しくありません。部屋を出て、入り直してください。'); return;
     }
     PVP.phase = 'play'; PVP.n = 0; PVP.hand = null; PVP.foeSeal = {};
@@ -6336,26 +6372,31 @@ function renderMode() {
   $('soloOpts').classList.toggle('hidden', MODE !== 'solo');
   $('netOpts').classList.toggle('hidden', MODE !== 'pvp');
   if (PVP.on && !PVP.room) pvpStatus('この画面では、オンライン対人は使えません。公開サイト版(https://kokusen.org/)を、二人とも開いてください。');
-  else if (PVP.on && PVP.phase === 'idle' && PVP.kind === 'rated' && ACC.profile) { if (!RANK.searching) pvpStatus('「相手を探す」を押すと、レートの近い相手を自動で探します。'); }
-  else if (PVP.on && PVP.phase === 'idle' && PVP.kind === 'random') { if (!RND.searching) pvpStatus(PVP.room && !PVP.room.direct ? 'この画面では、フリー戦(ランダムマッチ)は使えません。プラベをお使いください。' : '「相手を探す」を押すと、ランダムな相手を自動で探します。'); }
-  else if (PVP.on && PVP.phase === 'idle') pvpStatus('相手と決めた合言葉を入れて、「部屋に入る」を押してください。対戦を見るだけなら「観戦する」。');
+  else if (PVP.on && PVP.phase === 'idle' && PVP.kind === 'rated' && ACC.profile) { if (!RANK.searching) pvpStatus(PVP.topPicked ? '「対戦相手を探す」を押すと、レートの近い相手を探します。' : ''); }
+  else if (PVP.on && PVP.phase === 'idle' && PVP.kind === 'random') { if (!RND.searching) pvpStatus(PVP.room && !PVP.room.direct ? 'この画面では、フリー戦(ランダムマッチ)は使えません。プラベをお使いください。' : PVP.topPicked ? '「対戦相手を探す」を押すと、ランダムな相手を自動で探します。' : ''); }
+  else if (PVP.on && PVP.phase === 'idle') pvpStatus(PVP.topPicked ? '相手と決めた合言葉を入れて、「部屋に入る」を押してください。対戦を見るだけなら「観戦する」。' : '');
   $('roomCode').disabled = $('joinRoom').disabled = !PVP.room || PVP.phase !== 'idle';
   $('specRoom').disabled = !PVP.room || PVP.phase !== 'idle';
   // レート戦はログインが必要。部屋に入ったあとは変えられない
   const kindNow = PVP.kind === 'rated' && !ACC.profile && PVP.phase === 'idle' ? 'random' : PVP.kind;   // ログインしていなければフリー戦
+  // 1段目:オンライン対戦/プラベ。オンライン対戦を選ぶと、2段目にレート戦/フリー戦
+  const top = kindNow === 'free' ? 'private' : 'online';
+  [...$('pvpTop').children].forEach((b) => { b.classList.toggle('picked', PVP.topPicked && b.dataset.t === top); b.disabled = PVP.phase !== 'idle'; });
+  $('pvpKinds').classList.toggle('hidden', !(PVP.topPicked && top === 'online'));
   [...$('pvpKinds').children].forEach((b) => {
     b.classList.toggle('picked', b.dataset.k === kindNow);
     b.disabled = PVP.phase !== 'idle' || (b.dataset.k === 'rated' && !ACC.profile);
   });
   // ランク戦は合言葉ではなく、自動で相手を探す
   const ranked = kindNow === 'rated', auto = ranked || kindNow === 'random';   // ランク・フリーは合言葉ではなく、自動で相手を探す
-  ['roomCode', 'joinRoom'].forEach((id) => $(id).classList.toggle('hidden', auto));
-  $('rankFind').classList.toggle('hidden', !auto || PVP.phase !== 'idle');
+  ['roomCode', 'joinRoom'].forEach((id) => $(id).classList.toggle('hidden', auto || !PVP.topPicked));
+  $('rankFind').classList.toggle('hidden', !auto || PVP.phase !== 'idle' || !PVP.topPicked);
   $('rankFind').disabled = !PVP.room || (kindNow === 'random' && !PVP.room.direct);
-  $('rankFind').textContent = (ranked ? RANK.searching : RND.searching) ? '探すのをやめる' : '相手を探す';
-  $('pvpKindNote').textContent = kindNow === 'rated' ? `ランク戦:レートの近い相手と自動で当たる3本勝負(ベーシック→アドバンス→ベーシック)。毎試合、お互いにBANを1体ずつ出してから、交互にキャラを取り合う(持っているキャラだけ・★4以上は1体まで)。くわしくはルールブックの「ランク戦」。3本勝負の勝ち負けでレートが1回動く(勝つと+1のボーナス)。${SHARD_NAME}は1試合ごとに勝ち30・負け0。`
-    : `${kindNow === 'random' ? 'フリー戦:ランダムな相手と自動で当たる1本勝負(アドバンス)。' : 'プラベ:相手と決めた合言葉で部屋に入る1本勝負。'}レートは動きません。ログインなしでも遊べます。${SHARD_NAME}は勝ち20・負け5(リタイアの負けは0)。フリーとプラベ合わせて1日${FREE_SHARD_CAP}個まで(今日 ${freeShardGot()}/${FREE_SHARD_CAP})。${ACC.profile ? '' : '(ランク戦はログインすると選べます)'}`;
-  $('specRoom').classList.toggle('hidden', auto || (!!PVP.room && !PVP.room.spectate));   // 観戦は、端末どうしを直接つなぐ方式のときだけ
+  $('rankFind').textContent = (ranked ? RANK.searching : RND.searching) ? '探すのをやめる' : '対戦相手を探す';
+  $('pvpKindNote').textContent = kindNow === 'rated' ? `ランク戦:レートの近い相手と自動で当たる3本勝負(すべてアドバンス)。毎試合、お互いにBANを1体ずつ出してから、交互にキャラを取り合う(持っているキャラだけ・★4以上は1体まで)。くわしくはルールブックの「ランク戦」。3本勝負の勝ち負けでレートが1回動く(勝つと+1のボーナス)。${SHARD_NAME}は1試合ごとに勝ち30・負け0。`
+    : `${kindNow === 'random' ? 'フリー戦:ランダムな相手と自動で当たる1本勝負(アドバンス)。' : 'プラベ:相手と決めた合言葉で部屋に入る1本勝負。'}レートは動きません。ログインなしでも遊べます。${SHARD_NAME}は勝ち20・負け5(リタイアの負けは0)。フリーとプラベ合わせて1日${FREE_SHARD_CAP}個まで(今日 ${freeShardGot()}/${FREE_SHARD_CAP})。${ACC.profile ? '' : '(レート戦はログインすると選べます)'}`;
+  $('specRoom').classList.toggle('hidden', auto || !PVP.topPicked || (!!PVP.room && !PVP.room.spectate));
+  $('pvpKindNote').classList.toggle('hidden', !PVP.topPicked);   // 観戦は、端末どうしを直接つなぐ方式のときだけ
   $('leaveRoom').classList.toggle('hidden', PVP.phase === 'idle');
   renderSelect();
 }
@@ -6858,7 +6899,7 @@ function pageTitle(panel) {
   if (panel.id === 'soloHub') return 'ソロ';
   const FMT = { basic: 'ベーシック', advance: 'アドバンス', quest: '降臨' };
   if (panel.id === 'groupHub') return ['ソロ', FMT[groupFmt] || 'ソロ'];
-  if (MODE === 'pvp') return '対人';
+  if (MODE === 'pvp' || BOT.on) return '対人';
   if (MODE === 'cpu') return 'CPU戦';
   if (krSel()) return ['ソロ', 'スコアアタック'];
   const g = SOLO.group;
@@ -6962,6 +7003,8 @@ function openMode(m) {
   if (PVP.spec) specStop(); else if (PVP.on && m !== 'pvp' && PVP.phase !== 'idle') pvpLeave();
   if (m !== 'pvp') { rankCancel(); rndCancel(); }
   MODE = m; PVP.on = m === 'pvp';
+  if (m === 'pvp' && PVP.phase === 'idle' && !RND.searching && !RANK.searching) PVP.topPicked = false;   // 対人:まず「オンライン対戦/プラベ」から選ぶ
+  BOT.on = false;
   $('hub').classList.add('hidden'); $('select').classList.remove('hidden');
   window.scrollTo(0, 0);
   mountTop($('select'));
@@ -7132,7 +7175,7 @@ const RULEBOOK = {
   'ランク戦': `<ul class="rb">
       <li><b>3本勝負</b>。先に2勝で勝ち</li>
     </ul>
-    <div class="rbflow"><span>ベーシック</span><i>›</i><span>アドバンス</span><i>›</i><span>ベーシック</span></div>
+    <div class="rbflow"><span>アドバンス</span><i>›</i><span>アドバンス</span><i>›</i><span>アドバンス</span></div>
     <h3>毎試合の流れ</h3>
     <div class="rbflow"><span>BAN<small>1体ずつ</small></span><i>›</i><span>取り合い<small>交互に3体</small></span><i>›</i><span>並べる</span></div>
     <ul class="rb sm">
@@ -7163,16 +7206,17 @@ async function openKrRanking() {
   }).join('')}</ol>` : '<p class="sub">まだ記録がありません。</p>'));
   bindRankTabs();
 }
+const RATE_RANK_MAX = 3;   // レートのランキングで見せる人数
 async function openRanking() {
   $('accModal').classList.add('hidden');
   openSheet('🏆 ランキング', rankTabs('rate') + '<p class="sub">読み込んでいます…</p>'); bindRankTabs();
   let rows = null;
   for (const cols of ['id,name,title,fav,rating,wins,losses,exp', 'id,name,title,fav,rating,wins,losses', 'id,name,rating,wins,losses']) {   // 古いDBでも読めるように、列を減らしながら試す
-    try { rows = await sbFetch(`/rest/v1/profiles?select=${cols}&order=rating.desc&limit=50`); break; } catch (e) { rows = null; }
+    try { rows = await sbFetch(`/rest/v1/profiles?select=${cols}&order=rating.desc&limit=${RATE_RANK_MAX}`); break; } catch (e) { rows = null; }
   }
   if (!rows) { openSheet('🏆 ランキング', rankTabs('rate') + '<p class="sub">読み込めませんでした。通信状態を確かめてください。</p>'); bindRankTabs(); return; }
   const uid = accUid();
-  openSheet('🏆 ランキング', rankTabs('rate') + `<p class="sub">オンライン対人のレーティング上位50人</p><ol class="rank">${rows.map((r) => {
+  openSheet('🏆 ランキング', rankTabs('rate') + `<p class="sub">オンライン対人のレーティング上位${RATE_RANK_MAX}人</p><ol class="rank">${rows.map((r) => {
     const fav = favChar(r);
     return `<li class="${r.id === uid ? 'me' : ''}">${fav ? iconHtml(fav, 'sm') : ''}${typeof r.exp === 'number' ? lvTag(r.exp) : ''}${titleTag(r.title)}<span class="nm">${escHtml(r.name)}</span><span class="r">${r.rating}</span></li>`;
   }).join('')}</ol>`);
@@ -7469,7 +7513,7 @@ const FORMATS = { basic: 'ベーシック', advance: 'アドバンス' };
 let FORMAT = 'basic';
 try { const f = localStorage.getItem('kokusen.format'); if (FORMATS[f]) FORMAT = f; } catch (e) { /* 読めなければベーシック */ }
 const soloCorr = () => { const st = STAGES.find((x) => x.id === SOLO.stage); return !!(st && st.corridor); };
-const fmtNow = () => (MODE === 'solo' ? (questSel() ? STAGES.find((x) => x.id === SOLO.stage).qfmt : soloCorr() || krSel() ? 'advance' : 'basic') : MODE === 'cpu' ? 'advance' : FORMAT);   // CPU戦はアドバンスだけ   // 刻練場はアドバンスで組む
+const fmtNow = () => (MODE === 'solo' ? (questSel() ? STAGES.find((x) => x.id === SOLO.stage).qfmt : soloCorr() || krSel() ? 'advance' : 'basic') : MODE === 'cpu' || MODE === 'pvp' ? 'advance' : FORMAT);   // CPU戦・対人はアドバンスだけ   // 刻練場はアドバンスで組む
 const inFormat = (ch, fmt = fmtNow()) => fmt === 'advance' || (!ch.gacha && !ch.adv);
 // そのパーティがルールに合っているか(区分け・★5は1枚まで・同じ人物は1枚)。合っていなければ理由
 function teamNg(ids, fmt = fmtNow()) {
@@ -7485,7 +7529,7 @@ let CPU_PICK = 'random';
 try { const c = localStorage.getItem('kokusen.cpuPick'); if (c === 'random' || c === 'choose') CPU_PICK = c; } catch (e) { /* 読めなければおまかせ */ }
 const teamPicks = { me: [], foe: [] };
 let pickSide = 'me';
-const choosingFoe = () => MODE === 'cpu' && CPU_PICK === 'choose';
+const choosingFoe = () => MODE === 'cpu' && CPU_PICK === 'choose' && !BOT.on;
 function setPickSide(side) {
   teamPicks[pickSide] = picked;
   pickSide = side;
@@ -8772,6 +8816,7 @@ function placeBanner() {
 }
 // 選んだ相手の説明(キャラ選択の上に出す)
 function pickInfoText() {
+  if (BOT.on) return `フリー戦・相手:${BOT.name}`;
   if (MODE === 'solo') { const st = STAGES.find((x) => x.id === SOLO.stage); return st ? `ソロ:${st.rush ? st.name : `${st.faction}${'★'.repeat(st.stars)}「${st.name}」`}` : 'ソロ'; }
   if (MODE === 'pvp') { const f = pvpFoe(); const nm = f && f.presence && typeof f.presence.nm === 'string' ? f.presence.nm.slice(0, 12) : ''; const kd = PVP.rank ? `ランク戦 第${PVP.rank.g + 1}戦・${FORMATS[FORMAT]}` : `${PVP.kind === 'rated' ? 'ランク戦' : PVP.kind === 'random' ? 'フリー戦' : 'プラベ'}・${FORMATS[FORMAT]}`; return f ? `${kd}:${nm || '相手(ゲスト)'}` : PVP.kind === 'random' ? `${kd}:相手を待っています` : `${kd}:合言葉「${PVP.code}」`; }
   return `CPU(${AI_LEVELS[FX.level].name})・${FORMATS[fmtNow()]}${choosingFoe() ? '・相手も選ぶ' : ''}`;
@@ -8797,7 +8842,7 @@ function renderFormats() {
   $('formats').style.gridTemplateColumns = solo ? '1fr 1fr 1fr 1fr' : '1fr 1fr';
   [...$('formats').children].forEach((b) => {
     b.classList.toggle('hidden', (b.dataset.f === 'kr' || b.dataset.f === 'quest') && !solo);
-    $('formats').classList.toggle('hidden', solo || MODE === 'cpu');   // ソロはソロの入り口で選ぶ。CPU戦はアドバンスだけ
+    $('formats').classList.toggle('hidden', solo || MODE === 'cpu' || MODE === 'pvp');   // ソロはソロの入り口で選ぶ。CPU戦はアドバンスだけ
     $('formatNote').classList.toggle('hidden', solo);
     b.classList.toggle('picked', solo && krSel() ? b.dataset.f === 'kr' : solo && questSel() ? b.dataset.f === 'quest' : b.dataset.f === fmtNow());
     b.disabled = PVP.on && PVP.phase !== 'idle';
@@ -8811,7 +8856,7 @@ function renderSelHead() {
   $('toMenu').textContent = MODE === 'pvp' ? '◀ 部屋を出る' : '◀ 戻る';
   $('toPick').disabled = !canPick();
   $('toPick').classList.toggle('hidden', MODE === 'solo' && canPick());   // ソロはステージを押せばキャラ選択へ進むので、挑めないときの理由だけ出す
-  $('toPick').textContent = MODE === 'pvp' && !canPick() ? (PVP.phase === 'idle' ? (PVP.kind === 'rated' && ACC.profile ? '「相手を探す」で相手を見つけてください' : '合言葉で部屋に入ってください') : '相手を待っています…') : MODE === 'solo' && !canPick() ? (questSel() && !questOpen() ? `時間外(${questWhen()})` : corrOpen(STAGES.find((x) => x.id === SOLO.stage)) ? 'このステージは直接挑めません' : 'ひとつ前の段をクリアすると挑めます') : 'キャラを選ぶ ▶';
+  $('toPick').textContent = MODE === 'pvp' && !canPick() ? (PVP.phase === 'idle' ? (!PVP.topPicked ? '「オンライン対戦」か「プラベ」を選んでください' : PVP.kind === 'random' ? (RND.searching ? '相手が見つかるまでお待ちください' : '「対戦相手を探す」を押してください') : PVP.kind === 'rated' && ACC.profile ? (RANK.searching ? '相手が見つかるまでお待ちください' : '「対戦相手を探す」を押してください') : '合言葉で部屋に入ってください') : '相手を待っています…') : MODE === 'solo' && !canPick() ? (questSel() && !questOpen() ? `時間外(${questWhen()})` : corrOpen(STAGES.find((x) => x.id === SOLO.stage)) ? 'このステージは直接挑めません' : 'ひとつ前の段をクリアすると挑めます') : 'キャラを選ぶ ▶';
 }
 function renderSelect() {
   if (!$('select').dataset.step) $('select').dataset.step = selStep;
@@ -8931,6 +8976,7 @@ function start() {
     if (st.chainFrom || !corrOpen(st)) return;   // 直後にしか挑めないステージ・前の段が未クリアの回廊は、ここからは始めない
     return startSolo(mine, st);
   }
+  if (BOT.on) return startMatch(mine, BOT.team, BOT.name, { level: 4, bot: BOT });
   // CPUのパーティ:自分で選んだならそれ、おまかせなら区分けに合うキャラからランダム(ガチャキャラはアドバンスのときだけ)
   const pool = CHARACTERS.concat(fmtNow() === 'advance' ? ALL_CHARS.filter((c) => c.gacha) : []);
   const foes = choosingFoe() && teamPicks.foe.length === TEAM_SIZE ? teamPicks.foe.map(charById) : (() => { for (;;) { const t = shuffled(pool).slice(0, TEAM_SIZE); if (!teamNg(t.map((c) => c.id))) return t; } })();
@@ -9269,7 +9315,8 @@ async function startMatch(mine, theirs, foeLabel, opt = {}) {
   S.cpuLevel = opt.level || FX.level;
   S.bossRead = opt.read || 0;
   S.stage = opt.stage || null;
-  S.cpuBoss = MODE === 'cpu' && !opt.stage && !opt.coop && !opt.spectate && S.cpuLevel === 4 ? cpuBossTable(FX.bossKinds) : null;   // CPU戦のボス:選んだ3つの性格
+  S.cpuBoss = MODE === 'cpu' && !opt.stage && !opt.coop && !opt.spectate && S.cpuLevel === 4 ? cpuBossTable(opt.bot ? opt.bot.kinds : FX.bossKinds) : null;
+  S.botFree = !!opt.bot;   // フリー戦のボット(対人のふり)   // CPU戦のボス:選んだ3つの性格
   S.soloRun = soloRun;
   S.noDecay = !!opt.noDecay;
   S.coop = opt.coop || null;   // 共闘降臨:{ owners:各カードの持ち主, room, adapt:持ち主ごとの読み, histOwner:各ラリーの手を出した人 }
@@ -9319,6 +9366,7 @@ async function startMatch(mine, theirs, foeLabel, opt = {}) {
     await cutin('トキバミ', '止めておいてくれて、ありがとう', 'violet', 1500, bossCh('tokibami'), true);
   } else {
     if (S.spectate) await cutin('観戦', `${S.teams[0].label} vs ${S.teams[1].label}`, 'gold', 1200);
+    else if (S.botFree) await cutin(`VS ${S.teams[1].label}`, `フリー戦　${active(S.teams[0]).ch.name} vs ${active(S.teams[1]).ch.name}`, 'gold', 1200);
     else if (PVP.on) await cutin(`VS ${PVP.foeName || '相手(ゲスト)'}`, `${PVP.rank ? `ランク戦 第${PVP.rank.g + 1}戦` : PVP.rated ? 'ランク戦' : PVP.kind === 'random' ? 'フリー戦' : 'プラベ'}　${active(S.teams[0]).ch.name} vs ${active(S.teams[1]).ch.name}`, PVP.rated ? 'evil' : 'gold', 1400);
     else await cutin('開戦', `${active(S.teams[0]).ch.name} vs ${active(S.teams[1]).ch.name}`, 'gold', 900);
   }
@@ -9348,6 +9396,7 @@ function init() {
     clearTimeout(tickTimer);
     if (S && S.coop) { coopBackToLobby(); return; }   // 共闘降臨:部屋に戻る
     Bgm.play('menu');
+    if (S && S.botFree) { $('battle').classList.add('hidden'); $('select').classList.remove('hidden'); document.body.classList.remove('in-battle'); botOff(); setStep('menu'); showNewTitles(); return; }   // フリー戦(ボット):対人の画面へ
     $('battle').classList.add('hidden');
     $('select').classList.remove('hidden');
     document.body.classList.remove('in-battle');
@@ -9508,10 +9557,14 @@ function init() {
   $('leaveRoom').onclick = () => { if (PVP.spec) specStop(); else pvpLeave(); renderMode(); };
   $('specRoom').onclick = () => specStart();
   $('rankFind').onclick = () => { Sound.click(); if (PVP.kind === 'random') { if (RND.searching) rndCancel(); else rndFind(); } else if (RANK.searching) rankCancel(); else rankFind(); };
+  [...$('pvpTop').children].forEach((b) => { b.onclick = () => { if (b.disabled) return;
+    PVP.topPicked = true; rankCancel(); rndCancel();
+    if (b.dataset.t === 'private') PVP.kind = 'free'; else if (PVP.kind === 'free') PVP.kind = ACC.profile ? 'rated' : 'random';
+    Sound.click(); renderMode(); }; });
   [...$('pvpKinds').children].forEach((b) => { b.onclick = () => { if (b.disabled) return; if (b.dataset.k !== 'rated') rankCancel(); if (b.dataset.k !== 'random') rndCancel(); PVP.kind = b.dataset.k; try { localStorage.setItem('kokusen.pvpKind', PVP.kind); } catch (e) { /* 保存できなくても動く */ } Sound.click(); renderMode(); }; });
   try { const k = localStorage.getItem('kokusen.pvpKind'); if (k === 'rated' || k === 'free' || k === 'random') PVP.kind = k; } catch (e) { /* 読めなければフリー戦 */ }
   $('toPick').onclick = () => { if (canPick()) { Sound.click(); setStep('pick'); } };
-  $('toMenu').onclick = () => { if (MODE === 'pvp' && PVP.phase !== 'idle') { pvpLeave(); renderMode(); } Sound.click(); setStep('menu'); };
+  $('toMenu').onclick = () => { botOff(); if (MODE === 'pvp' && PVP.phase !== 'idle') { pvpLeave(); renderMode(); } Sound.click(); setStep('menu'); };
   $('mysetBtn').onclick = () => openMyset();
   $('starterBtn').onclick = () => openStarter();
   [...$('formats').children].forEach((b) => { b.onclick = () => { if (b.disabled) return;
