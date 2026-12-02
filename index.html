@@ -5540,7 +5540,7 @@ async function play(hand) {
     if (S.teams[0].breakReady) await playerBreak(hand);
     else {
       const ai = aiHand(S, 1, S.cpuLevel);   // CPUは、あなたの今回の手を見ずに決める
-      if (S.botFree) { await sleep(500 + Math.random() * 1700); await normalRally(hand, ai.hand, null); }   // ボット:人のように少し待ち、セリフは出さない
+      if (S.botFree) { setResult('相手が手を選んでいます…'); await new Promise((r) => setTimeout(r, pickOne(BOT_WAIT))); await normalRally(hand, ai.hand, null); }   // ボット:考える時間(すぐ・2秒・10秒を1:1:5)。セリフは出さない
       else {
         bossHint(S);   // ★5のボス:いまの性格をにおわせる一言をログに
         await normalRally(hand, ai.hand, ai.why);
@@ -5799,12 +5799,21 @@ function pvpLeave() {
 const RND = { searching: false, peer: null, t0: 0, timer: 0, tick: 0, botT: 0 };
 // フリー戦で30秒たっても相手が見つからないとき:人のように見せたボット(CPUの「ボス」、性格は毎回くじで3つ)と当たる
 const BOT = { on: false, name: '', kinds: [], team: [] };
+// ボットのデッキ:環境デッキ(大会シミュレーションで使った12種)だけ。並びは1番手→3番手
+const META_DECKS = [
+  ['零単レイ', ['q_rizu', 'p_awai', 'rei']], ['恐れヘイト', ['moyai', 'g_a3a', 'k_osore']], ['アグロフルパワー', ['k_hare', 'g_y4', 'yajiri']],
+  ['鏡カウンター', ['moyai', 'g_a3a', 'g_z4']], ['セツナバンプ', ['k_setsuna', 'q_emo', 'q_rizu']], ['錨単カジ', ['moyai', 'g_a3a', 'p_kaji_shi']],
+  ['ゼノ二段構え', ['q_emo', 'g_a3a', 'p_xeno']], ['連勝イサミ', ['hane', 'k_isami', 'g_y3b']], ['ウツロあいこ', ['k_utsuro', 'q_emo', 'k_yuragi']],
+  ['トモシコントロール', ['mio', 'g_a3a', 'g_a4']], ['仮面ワンショット', ['g_z5', 'k_hare', 'haya']], ['天眼ブレイカー', ['p_tsuru_ten', 'k_hare', 'q_emo']],
+];
+// ボットが手を出すまでの間:すぐ・2秒・10秒を 1:1:5
+const BOT_WAIT = [0, 2000, 10000, 10000, 10000, 10000, 10000];
 const BOT_NAMES = ['ハル', 'そら', 'ミナト', 'くろねこ', 'ゆう', 'りく', 'あおい', 'ナツメ', 'しずく', 'カイト', 'もち', 'レン', 'ひなた', 'タクミ', 'こはる', 'ユズ', 'sora', 'kaito', 'ミツキ', 'はやて'];
 function rndBot() {
   if (!RND.searching) return;
   RND.searching = false; clearTimeout(RND.timer); clearInterval(RND.tick); clearTimeout(RND.botT); rndDrop();
-  const pool = CHARACTERS.concat(ALL_CHARS.filter((c) => c.gacha));
-  let team; for (;;) { team = shuffled(pool).slice(0, TEAM_SIZE); if (!teamNg(team.map((c) => c.id), 'advance')) break; }
+  const decks = META_DECKS.filter(([, ids]) => ids.every((id) => charById(id)) && !teamNg(ids, 'advance'));
+  const team = pickOne(decks)[1].map(charById);
   Object.assign(BOT, { on: true, name: pickOne(BOT_NAMES), kinds: shuffled(BOSS_KINDS).slice(0, 3), team });
   MODE = 'cpu'; PVP.on = false;
   Sound.click(); renderMode(); setStep('pick');
