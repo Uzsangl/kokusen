@@ -5808,13 +5808,21 @@ const META_DECKS = [
 ];
 // ボットが手を出すまでの間:すぐ・2秒・10秒を 1:10:1
 const BOT_WAIT = [0, ...Array(10).fill(2000), 10000];
-const BOT_NAMES = ['ハル', 'そら', 'ミナト', 'くろねこ', 'ゆう', 'りく', 'あおい', 'ナツメ', 'しずく', 'カイト', 'もち', 'レン', 'ひなた', 'タクミ', 'こはる', 'ユズ', 'sora', 'kaito', 'ミツキ', 'はやて'];
+// ボットの名前:ひらがなの組を50%、ほかの4組(カタカナ・漢字・英字・数字入り)を12.5%ずつ。組の中は等しくくじ
+const BOT_NAMES = {
+  hira: ['はるか', 'そらまめ', 'ゆずぽん', 'みずき', 'こたつ', 'もちもち', 'ひなた', 'あおば', 'ねむねむ', 'つむぎ', 'りんご飴', 'ふわり', 'しろくま', 'のどか', 'さくら餅', 'かえで', 'ぽてと', 'ゆきんこ', 'まひる', 'こはく'],
+  kata: ['ハル', 'ミナト', 'レン', 'カイト', 'ユウキ', 'ソウマ', 'リク', 'ナギサ', 'トワ', 'シオン', 'アキラ', 'ルイ', 'ヒカル', 'ツバサ', 'ジン', 'コウ', 'ミツキ', 'セナ', 'タクミ', 'ユズ'],
+  kanji: ['蒼', '朔', '凪人', '颯', '律', '紬', '陽向', '葵', '悠真', '澪', '湊', '楓', '晴', '翔', '結衣', '灯', '柊', '雫', '刹那の人', '夜更かし'],
+  roma: ['sora', 'kaito', 'yuu', 'nagi', 'haru_7', 'Ren', 'minato', 'akira', 'Tsubasa', 'rinrin', 'kuro', 'shiro', 'mochi', 'yuzu', 'natsu', 'Rio', 'hikari', 'tomo', 'Sena', 'leo'],
+  mix: ['はる123', 'ソラ_07', 'yuki2525', 'レン★', 'みなと0312', 'kaito88', 'ねこ太郎', 'たこやき3', 'リク@休憩中', '蒼_0', 'ゆう♪', 'mochi_01', 'ハヤテ2', 'kuro9', 'ナギ_', 'ひなた〜', 'sora_x', '晴れ男', 'ポチ', '名無しさん'],
+};
+const botName = () => pickOne(BOT_NAMES[Math.random() < 0.5 ? 'hira' : pickOne(['kata', 'kanji', 'roma', 'mix'])]);
 function rndBot() {
   if (!RND.searching) return;
   RND.searching = false; clearTimeout(RND.timer); clearInterval(RND.tick); clearTimeout(RND.botT); rndDrop();
   const decks = META_DECKS.filter(([, ids]) => ids.every((id) => charById(id)) && !teamNg(ids, 'advance'));
   const team = pickOne(decks)[1].map(charById);
-  Object.assign(BOT, { on: true, name: pickOne(BOT_NAMES), kinds: shuffled(BOSS_KINDS).slice(0, 3), team });
+  Object.assign(BOT, { on: true, name: botName(), kinds: shuffled(BOSS_KINDS).slice(0, 3), team });
   MODE = 'cpu'; PVP.on = false;
   Sound.click(); renderMode(); setStep('pick');
   $('pickNet').textContent = `相手が見つかりました:${BOT.name}。キャラを選んでください。`;
