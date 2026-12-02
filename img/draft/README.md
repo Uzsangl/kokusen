@@ -5,6 +5,7 @@
 | `kaji_purple.webp` | カジ【迎】(と読める。紫の髪・剣の鎖に蒼紫の紐) |
 | `kaji_gold.webp` | カジ【今】(と読める。金の髪・琥珀の光と止まった水滴) |
 | `kaji_white.webp` | カジ【刻破】(と読める。白い髪・三色の帯) |
+| `rei_sugao.webp` | レイ・素顔(と読める。仮面なし・目元に蒼紫のひび・裾が裂けた黒の長衣) |
 | `zeno_musubime.webp` | ゼノ【結目】(モヤイ) |
 | `zeno_sakashio.webp` | ゼノ【逆潮】(シオ) |
 | `zeno_kakezuki.webp` | ゼノ【欠月】(カスミ) |
