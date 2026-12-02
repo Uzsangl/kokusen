@@ -235,6 +235,25 @@
   .boutinfo.hint { font-weight: 900; letter-spacing: .05em; background: linear-gradient(90deg, #ff4d5e, #f5c451, #4ade80, #38bdf8, #8b6cff); -webkit-background-clip: text; background-clip: text; color: transparent; animation: hintPulse 1.6s ease-in-out infinite; }
   #battle .boutinfo.hint { font-size: .85rem; }
   @keyframes hintPulse { 50% { opacity: .55; } }
+  /* 初心者の道しるべ:はじめての人に「まずはここ」と吹き出しで知らせる */
+  #selGuide { position: relative; }
+  .gtip { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-style: normal; font-size: 12px; font-weight: 800; line-height: 1.35;
+    color: #241a0c; background: #f5c451; border-radius: 10px; padding: 6px 10px; box-shadow: 0 4px 14px rgba(0,0,0,.5), 0 0 12px #f5c45188; z-index: 5; pointer-events: none; animation: gtipBob 1.2s ease-in-out infinite; }
+  .gtip::before { content: ''; position: absolute; top: -7px; left: 50%; transform: translateX(-50%); border: 7px solid transparent; border-top: 0; border-bottom-color: #f5c451; }
+  @keyframes gtipBob { 50% { transform: translate(-50%, 5px); } }
+  .gd-now { border: 2px solid var(--accent); border-radius: 14px; padding: 12px; background: linear-gradient(135deg, #3a2a10, #1d1608); box-shadow: 0 0 14px #f5c45144; margin-bottom: 12px; }
+  .gd-now .t { font-size: 12px; color: #f3d27a; font-weight: 800; margin-bottom: 6px; }
+  .gd-now .row { display: flex; gap: 10px; align-items: center; }
+  .gd-now .nm { font-size: 17px; font-weight: 800; }
+  .gd-now .ds { font-size: 12.5px; line-height: 1.5; margin-top: 2px; }
+  .gd-now .party { display: flex; gap: 4px; align-items: center; font-size: 11px; color: var(--sub); margin-top: 8px; }
+  .gd-now button { width: 100%; margin-top: 10px; font-weight: 800; }
+  .gd-list .st { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 10px; margin-bottom: 6px; background: #151a33; border: 1px solid #2c3260; }
+  .gd-list .n { font-size: 13px; font-weight: 800; } .gd-list .d { font-size: 11px; color: var(--sub); line-height: 1.4; }
+  .gd-list .r { margin-left: auto; font-size: 12px; font-weight: 800; white-space: nowrap; padding-left: 6px; }
+  .gd-list .done { opacity: .55; } .gd-list .done .r { color: #7fd68f; }
+  .gd-list .now { border: 2px solid var(--accent); background: #2b220c; } .gd-list .now .r { color: #f3d27a; }
+  .gd-list .lock .r { color: #6a6f9a; }
   @media (prefers-reduced-motion: reduce) { .boutinfo.hint { animation: none; } }
   /* あとひと刻:ガラスの破片が下から上へ立ちのぼるオーラ(画面の左右の端) */
   #aura { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity .6s; }
@@ -1216,7 +1235,7 @@
 
   <section id="select" class="panel hidden">
     <div class="selL">
-    <div class="seltop"><button id="toTitle" class="back">◀ もどる</button><span></span><button class="ib" id="selFriend" aria-label="フレンド">👥</button><button class="ib" id="selRank" aria-label="ランキング">🏆</button><button class="ib" id="selTitles" aria-label="称号一覧">🎖</button></div>
+    <div class="seltop"><button id="toTitle" class="back">◀ もどる</button><span></span><button class="ib" id="selGuide" aria-label="道しるべ">🔰<i class="gtip hidden" id="guideTip">まずはここを<br>見てみよう!</i></button><button class="ib" id="selFriend" aria-label="フレンド">👥</button><button class="ib" id="selRank" aria-label="ランキング">🏆</button><button class="ib" id="selTitles" aria-label="称号一覧">🎖</button></div>
     <div class="acct" id="acct"></div>
     <h2 class="hidden">対戦相手</h2>
     <div class="levels hidden" id="modes"></div>   <!-- ソロ・対人・CPU戦はハブで選ぶ -->
@@ -7051,6 +7070,44 @@ function renderTitleAcc() {
 // 汎用のシート
 // SHEET.back:閉じたときに戻る画面(キャラ一覧 → キャラの詳細 → 閉じると一覧へ)。SHEET.t:開いた時刻(長押しで開いた直後に、指を離したタップで閉じないように)
 const SHEET = { back: null, t: 0 };
+// ===== 初心者の道しるべ:このステージをクリアして、キャラを仲間にしよう =====
+// 順番はオーナーが決めた道筋。ids のキャラが全員使えるようになったら、その段は済み
+const GUIDE = [
+  { ids: ['p_tokibami'], name: 'トキバミ', st: 't4', how: 'カジ・レイ・ツルの3枚で、隔絶★★★★「刻喰らいの淵」に勝つ', party: ['kaji', 'rei', 'tsuru'] },
+  { ids: ['p_xeno'], name: 'ゼノ', st: 'x5', how: 'カジを入れて、隔絶★★★★★「始まりの前」に勝つ', party: ['kaji', 'p_tokibami', 'rei'] },
+  { ids: ['k_setsuna'], name: 'セツナ', st: 'kr', how: 'スコアアタック「刻練場」で、9層を突破する' },
+  { ids: ['p_kaji_shi'], name: 'カジ【始】', st: 'k4', how: 'トキバミを入れて、錨★★★★「激戦の余波」に勝ち、続けて★★★★★「始まり」に勝つ', party: ['k_setsuna', 'p_tokibami', 'p_xeno'] },
+  { ids: ['p_awai'], name: 'アワイ', st: 'rush', how: 'ボスラッシュを突破する' },
+  { ids: ['k_hare', 'k_urei', 'k_yuragi', 'k_osore', 'k_isami', 'k_utsuro'], name: '刻練場の仲間たち', st: 'kr', how: '刻練場で、倒した数(300〜2000体)と突破した層(8層・10層)を重ねる' },
+  { ids: ['p_tsuru_ten'], name: 'ツル・天眼', st: 'r4_5', how: '刻の回廊「灯と天眼の回廊」★★★★★「天眼の果て」に勝つ' },
+  { ids: ['q_emo', 'q_rizu', 'q_kasane', 'p_xeno_adapt'], name: '降臨の仲間たち', st: 'quest', how: '降臨で、エモ・リズ・カサネ・ゼノ【適応】を仲間にする' },
+];
+const guideDone = (g) => g.ids.every((id) => { const c = charById(id); return !c || charUnlocked(c); });
+const guideNow = () => GUIDE.findIndex((g) => !guideDone(g));
+const guideName = (g) => { const c = charById(g.ids[0]); return c && secretOn(c) ? '？？？' : g.name; };   // 正体を伏せているキャラ(ゼノ・ツル・天眼)は、明かすまで伏せる
+function openGuide() {
+  try { localStorage.setItem('kokusen.guideSeen', '1'); } catch (e) { /* 保存できなくても動く */ }
+  $('guideTip').classList.add('hidden');
+  const n = guideNow(), ic = (id, sz) => { const c = charById(id); return c ? iconHtml(c, sz) : ''; };
+  const g = GUIDE[n];
+  const now = g ? `<div class="gd-now"><div class="t">🔰 次の目標 ${n + 1}/${GUIDE.length}</div>
+    <div class="row">${ic(g.ids[0], 'lg')}<div><div class="nm">${guideName(g)}を仲間にしよう</div><div class="ds">${g.how}</div></div></div>
+    ${g.party ? `<div class="party">おすすめ:${g.party.map((id) => ic(id, 'sm')).join('')}</div>` : ''}
+    <button id="guideGo">このステージへ ▶</button></div>`
+    : '<div class="gd-now"><div class="t">🔰 道しるべ</div><div class="nm">すべて達成!</div><div class="ds">あとは対人で、自分だけのデッキを磨こう。</div></div>';
+  const list = GUIDE.map((x, i) => `<div class="st ${guideDone(x) ? 'done' : i === n ? 'now' : 'lock'}">${ic(x.ids[0], 'md')}<div><div class="n">${guideName(x)}</div><div class="d">${x.how}</div></div><div class="r">${guideDone(x) ? '✓ 済み' : i === n ? 'いまここ' : 'まだ'}</div></div>`).join('');
+  openSheet('🔰 道しるべ', `<p class="sub">このステージをクリアして、キャラを仲間にしよう。上から順に進むのがおすすめ。${ACC.profile ? '' : '<br>(キャラが仲間になるのは、ログインしているときだけです)'}</p>${now}<div class="gd-list">${list}</div>`);
+  if (g && $('guideGo')) $('guideGo').onclick = () => { $('sheet').classList.add('hidden'); guideGo(g.st); };
+}
+// 道しるべの「このステージへ」:そのステージを選んで、キャラ選択まで進む
+function guideGo(st) {
+  if (st === 'quest') { showGroupHub('quest'); return; }
+  if (st === 'kr') { openSolo('kr'); goPickNow(); return; }
+  const x = STAGES.find((y) => y.id === st); if (!x) return;
+  openSolo(x.corridor ? 'advance' : 'basic', stageGroup(x));
+  SOLO.stage = st; try { localStorage.setItem('kokusen.stage', st); } catch (e) { /* 保存できなくても動く */ }
+  renderStages(); goPickNow();
+}
 function openSheet(title, html) {
   SHEET.back = null; SHEET.t = Date.now();
   $('sheetTitle').textContent = title;
@@ -9479,6 +9536,8 @@ function init() {
   $('tMail').onclick = () => { Sound.click(); openMail(); };
   $('tFriend').onclick = () => { Sound.click(); openFriends(); };
   $('selFriend').onclick = () => { Sound.click(); openFriends(); };
+  $('selGuide').onclick = () => { Sound.click(); openGuide(); };
+  try { if (!localStorage.getItem('kokusen.guideSeen')) $('guideTip').classList.remove('hidden'); } catch (e) { /* 読めなければ出さない */ }
   $('tTitles').onclick = openTitles;
   $('tDaily').onclick = () => openDaily();
   $('tGacha').onclick = () => openGacha();

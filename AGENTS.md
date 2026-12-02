@@ -76,6 +76,7 @@ Codex や Claude Code などのAIエージェントが、このリポジトリ�
 - **CPU戦**:アドバンスだけ(`fmtNow()` が `'advance'`)。強さは やさしい1・ふつう2・むずかしい3・ボス4。ボスは `FX.bossKinds`(7つから3つ、`kokusen.bossKinds` に保存)で `S.cpuBoss = cpuBossTable(...)` を作り、★5と同じ `adaptKind()` の流れで打つ。法則→性格の結びつきは `BOSS_LAW_PREF`、①の手は試合ごとにくじ。このときキャラ固有の性格(`PERSONA_OF`)は使わない(データは残してある)。
 - **続けて挑むゼノ【適応】**:刻の回廊★5「巻き戻らぬ刻」(r1_5)に勝つと、サーバーのくじ(`solo_chain`、50%)に当たったときだけ「続けてゼノ【適応】に挑む」が出る(ステージ `xs5`、`chainOnly`、一覧には出さない)。勝つと `solo_chain_claim` で50%仲間になる。SQLは `supabase/part24_solo_chain.sql`。
 - **対人**:1段目「オンライン対戦/プラベ」(`#pvpTop`、`PVP.topPicked`)、オンライン対戦で2段目「レート戦/フリー戦」(`#pvpKinds`、選んだあと「対戦相手を探す」(`#rankFind`)で `rankFind`/`rndFind`)。対人はすべてアドバンス(`RANK_FMTS` も全部アドバンス)。フリー戦で30秒見つからないと `rndBot()`:人の名前(`BOT_NAMES`・`botName()`:ひらがな50%、カタカナ・漢字・英字・数字入りを12.5%ずつ)のCPU(ボス・性格は `BOSS_KINDS` から毎回3つ、デッキは環境デッキ `META_DECKS` の12種から)と当たる。手を出すまでの間は `BOT_WAIT`(すぐ・2秒・10秒を1:10:1)。中身は `MODE='cpu'`+`BOT.on`、試合は `S.botFree`(セリフなし・少し待つ・カケラはフリー戦と同じ `pvp_reward`)。オーナーの決定で、ボットだとは画面に出さない。
+- **道しるべ(初心者向け)**:上の段のフレンドの左「🔰」(`#selGuide`)→ `openGuide()`。段は `GUIDE`(キャラが全員使えるようになったら済み)、「このステージへ」は `guideGo()`。はじめて開くまで吹き出し `#guideTip`(`kokusen.guideSeen`)。正体を伏せているキャラは `guideName()` で「？？？」。報酬はまだない。
 - **共闘降臨**:PeerJS(`kokusen-coop-<部屋コード>`)、ホストが中継。乱数は `coopRng`。読みの状態はプレイヤーごと(`S.coop.adapt[owner]`)。
 - **カットイン**:`WazaCut.play(ch, 文字, 色, ms, 左右逆, 下の一言, hold)`(キャンバス `#wazaCut`)。
   - 技:赤 極大 / オレンジ 特大 / 緑 大 / 青 通常 / 白 ダメージなし。相手の技はキャラが右・向きが左右逆。
