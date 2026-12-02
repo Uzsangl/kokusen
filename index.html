@@ -7084,11 +7084,11 @@ const GUIDE = [
 ];
 const guideDone = (g) => g.ids.every((id) => { const c = charById(id); return !c || charUnlocked(c); });
 const guideNow = () => GUIDE.findIndex((g) => !guideDone(g));
-const guideName = (g) => { const c = charById(g.ids[0]); return c && secretOn(c) ? '？？？' : g.name; };   // 正体を伏せているキャラ(ゼノ・ツル・天眼)は、明かすまで伏せる
+const guideName = (g) => g.name;   // 道しるべでは、ゼノ・ツル・天眼も名前を伏せない(オーナー決定)
 function openGuide() {
   try { localStorage.setItem('kokusen.guideSeen', '1'); } catch (e) { /* 保存できなくても動く */ }
   $('guideTip').classList.add('hidden');
-  const n = guideNow(), ic = (id, sz) => { const c = charById(id); return c ? iconHtml(c, sz) : ''; };
+  const n = guideNow(), ic = (id, sz) => { const c = charById(id); return c ? iconHtml({ ...c, secret: null }, sz) : ''; };   // アイコンも伏せない
   const g = GUIDE[n];
   const now = g ? `<div class="gd-now"><div class="t">🔰 次の目標 ${n + 1}/${GUIDE.length}</div>
     <div class="row">${ic(g.ids[0], 'lg')}<div><div class="nm">${guideName(g)}を仲間にしよう</div><div class="ds">${g.how}</div></div></div>
