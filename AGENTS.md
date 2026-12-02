@@ -74,6 +74,7 @@ Codex や Claude Code などのAIエージェントが、このリポジトリ�
   - 狙いの手は決めた割合(多くは70%)で出し、外れたら残りの2手を半々で出す。
 - **プレイヤーに見せない言葉**:「様子見(①初期性格)」「裏読み」「ティルト」は画面・ルールブックに出さない(中の動きはそのまま)。
 - **CPU戦**:アドバンスだけ(`fmtNow()` が `'advance'`)。強さは やさしい1・ふつう2・むずかしい3・ボス4。ボスは `FX.bossKinds`(7つから3つ、`kokusen.bossKinds` に保存)で `S.cpuBoss = cpuBossTable(...)` を作り、★5と同じ `adaptKind()` の流れで打つ。法則→性格の結びつきは `BOSS_LAW_PREF`、①の手は試合ごとにくじ。このときキャラ固有の性格(`PERSONA_OF`)は使わない(データは残してある)。
+- **続けて挑むゼノ【適応】**:刻の回廊★5「巻き戻らぬ刻」(r1_5)に勝つと、サーバーのくじ(`solo_chain`、50%)に当たったときだけ「続けてゼノ【適応】に挑む」が出る(ステージ `xs5`、`chainOnly`、一覧には出さない)。勝つと `solo_chain_claim` で50%仲間になる。SQLは `supabase/part24_solo_chain.sql`。
 - **共闘降臨**:PeerJS(`kokusen-coop-<部屋コード>`)、ホストが中継。乱数は `coopRng`。読みの状態はプレイヤーごと(`S.coop.adapt[owner]`)。
 - **カットイン**:`WazaCut.play(ch, 文字, 色, ms, 左右逆, 下の一言, hold)`(キャンバス `#wazaCut`)。
   - 技:赤 極大 / オレンジ 特大 / 緑 大 / 青 通常 / 白 ダメージなし。相手の技はキャラが右・向きが左右逆。
@@ -103,7 +104,7 @@ Codex や Claude Code などのAIエージェントが、このリポジトリ�
 - 動画に効果音を入れるときは、`AudioNode.prototype.connect` を差し替えて出力を `MediaStreamDestination` に分け、`MediaRecorder` で録って、画面の動画と ffmpeg で合わせる。
 
 ## 7. いまの状態(2026年11月29日)
-- 本番は **ver2.12**。`claude/kokusen-next` は本番と同じ。
+- 本番は **ver2.13**。`claude/kokusen-next` は本番と同じ。
 - GitHub のリポジトリは `Uzsangl/kokusen` に移った(古い名前でも送れる)。
 - 最近の変更:
   - ver1.98:★5ボスの性格の流れを作り直し(上の「CPU」)。
