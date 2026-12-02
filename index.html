@@ -7213,15 +7213,18 @@ const RULEBOOK = {
     <table class="rbt">${['prey', 'rewind', 'sight', 'rage', 'bias', 'hunt', 'bait'].map((k) => `<tr><td>${PERSONA_INFO[k][0]}</td><td>${PERSONA_INFO[k][1]}</td></tr>`).join('')}</table>
     <p class="rbnote">ソロではHPが減っていくことも、100ラリー判定もない</p>`,
   '対人': `<table class="rbt">
-      <tr><td>フリー</td><td>自動で相手を探す</td></tr>
+      <tr><td>フリー戦</td><td>「対戦相手を探す」で自動で相手を探す</td></tr>
+      <tr><td>レート戦</td><td>ログインして、レートが動く</td></tr>
       <tr><td>プラベ</td><td>合言葉で友だちと</td></tr>
-      <tr><td>ランク</td><td>ログインして、レートが動く</td></tr>
     </table>
+    <ul class="rb sm">
+      <li>フリー戦で相手が見つからないときは、<b>CPUが相手をすることがあります</b></li>
+    </ul>
     <h3>パーティ</h3>
     <ul class="rb sm">
+      <li>すべて<b>アドバンス</b>(どのキャラも使える)</li>
       <li>★4以上は<b>1体まで</b></li>
       <li>同じ人物は<b>1体まで</b></li>
-      <li>ベーシックは<b>アドバンス専用キャラなし</b>(ガチャ・降臨のキャラ)</li>
     </ul>
     <h3>放置・切断</h3>
     <ul class="rb sm">
