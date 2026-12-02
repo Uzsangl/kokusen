@@ -5540,7 +5540,7 @@ async function play(hand) {
     if (S.teams[0].breakReady) await playerBreak(hand);
     else {
       const ai = aiHand(S, 1, S.cpuLevel);   // CPUは、あなたの今回の手を見ずに決める
-      if (S.botFree) { setResult('相手が手を選んでいます…'); await new Promise((r) => setTimeout(r, pickOne(BOT_WAIT))); await normalRally(hand, ai.hand, null); }   // ボット:考える時間(すぐ・2秒・10秒を1:1:5)。セリフは出さない
+      if (S.botFree) { setResult('相手が手を選んでいます…'); await new Promise((r) => setTimeout(r, pickOne(BOT_WAIT))); await normalRally(hand, ai.hand, null); }   // ボット:考える時間(すぐ・2秒・10秒を1:10:1)。セリフは出さない
       else {
         bossHint(S);   // ★5のボス:いまの性格をにおわせる一言をログに
         await normalRally(hand, ai.hand, ai.why);
@@ -5806,8 +5806,8 @@ const META_DECKS = [
   ['ゼノ二段構え', ['q_emo', 'g_a3a', 'p_xeno']], ['連勝イサミ', ['hane', 'k_isami', 'g_y3b']], ['ウツロあいこ', ['k_utsuro', 'q_emo', 'k_yuragi']],
   ['トモシコントロール', ['mio', 'g_a3a', 'g_a4']], ['仮面ワンショット', ['g_z5', 'k_hare', 'haya']], ['天眼ブレイカー', ['p_tsuru_ten', 'k_hare', 'q_emo']],
 ];
-// ボットが手を出すまでの間:すぐ・2秒・10秒を 1:1:5
-const BOT_WAIT = [0, 2000, 10000, 10000, 10000, 10000, 10000];
+// ボットが手を出すまでの間:すぐ・2秒・10秒を 1:10:1
+const BOT_WAIT = [0, ...Array(10).fill(2000), 10000];
 const BOT_NAMES = ['ハル', 'そら', 'ミナト', 'くろねこ', 'ゆう', 'りく', 'あおい', 'ナツメ', 'しずく', 'カイト', 'もち', 'レン', 'ひなた', 'タクミ', 'こはる', 'ユズ', 'sora', 'kaito', 'ミツキ', 'はやて'];
 function rndBot() {
   if (!RND.searching) return;
