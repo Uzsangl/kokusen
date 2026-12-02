@@ -1251,7 +1251,7 @@
         <button id="joinRoom">部屋に入る</button>
         <button id="specRoom">観戦する</button>
         <button id="leaveRoom" class="hidden">出る</button>
-        <button id="rankFind" class="hidden" style="grid-column:1/-1">相手を探す</button>
+        <button id="rankFind" class="hidden" style="grid-column:1/-1;flex:1 1 100%;width:100%;font-weight:700">対戦相手を探す</button>
       </div>
       <p class="sub" id="netStatus"></p>
       <p class="sub" id="netDebug"></p>
@@ -6372,8 +6372,8 @@ function renderMode() {
   $('soloOpts').classList.toggle('hidden', MODE !== 'solo');
   $('netOpts').classList.toggle('hidden', MODE !== 'pvp');
   if (PVP.on && !PVP.room) pvpStatus('この画面では、オンライン対人は使えません。公開サイト版(https://kokusen.org/)を、二人とも開いてください。');
-  else if (PVP.on && PVP.phase === 'idle' && PVP.kind === 'rated' && ACC.profile) { if (!RANK.searching) pvpStatus(PVP.topPicked ? '「レート戦」を押すと、レートの近い相手をすぐに探します。' : ''); }
-  else if (PVP.on && PVP.phase === 'idle' && PVP.kind === 'random') { if (!RND.searching) pvpStatus(PVP.room && !PVP.room.direct ? 'この画面では、フリー戦(ランダムマッチ)は使えません。プラベをお使いください。' : PVP.topPicked ? '「フリー戦」を押すと、ランダムな相手を自動で探します。' : ''); }
+  else if (PVP.on && PVP.phase === 'idle' && PVP.kind === 'rated' && ACC.profile) { if (!RANK.searching) pvpStatus(PVP.topPicked ? '「対戦相手を探す」を押すと、レートの近い相手を探します。' : ''); }
+  else if (PVP.on && PVP.phase === 'idle' && PVP.kind === 'random') { if (!RND.searching) pvpStatus(PVP.room && !PVP.room.direct ? 'この画面では、フリー戦(ランダムマッチ)は使えません。プラベをお使いください。' : PVP.topPicked ? '「対戦相手を探す」を押すと、ランダムな相手を自動で探します。' : ''); }
   else if (PVP.on && PVP.phase === 'idle') pvpStatus(PVP.topPicked ? '相手と決めた合言葉を入れて、「部屋に入る」を押してください。対戦を見るだけなら「観戦する」。' : '');
   $('roomCode').disabled = $('joinRoom').disabled = !PVP.room || PVP.phase !== 'idle';
   $('specRoom').disabled = !PVP.room || PVP.phase !== 'idle';
@@ -6392,9 +6392,9 @@ function renderMode() {
   ['roomCode', 'joinRoom'].forEach((id) => $(id).classList.toggle('hidden', auto || !PVP.topPicked));
   $('rankFind').classList.toggle('hidden', !auto || PVP.phase !== 'idle' || !PVP.topPicked);
   $('rankFind').disabled = !PVP.room || (kindNow === 'random' && !PVP.room.direct);
-  $('rankFind').textContent = (ranked ? RANK.searching : RND.searching) ? '探すのをやめる' : 'もう一度探す';
+  $('rankFind').textContent = (ranked ? RANK.searching : RND.searching) ? '探すのをやめる' : '対戦相手を探す';
   $('pvpKindNote').textContent = kindNow === 'rated' ? `ランク戦:レートの近い相手と自動で当たる3本勝負(すべてアドバンス)。毎試合、お互いにBANを1体ずつ出してから、交互にキャラを取り合う(持っているキャラだけ・★4以上は1体まで)。くわしくはルールブックの「ランク戦」。3本勝負の勝ち負けでレートが1回動く(勝つと+1のボーナス)。${SHARD_NAME}は1試合ごとに勝ち30・負け0。`
-    : `${kindNow === 'random' ? 'フリー戦:ランダムな相手と自動で当たる1本勝負(アドバンス)。' : 'プラベ:相手と決めた合言葉で部屋に入る1本勝負。'}レートは動きません。ログインなしでも遊べます。${SHARD_NAME}は勝ち20・負け5(リタイアの負けは0)。フリーとプラベ合わせて1日${FREE_SHARD_CAP}個まで(今日 ${freeShardGot()}/${FREE_SHARD_CAP})。${ACC.profile ? '' : '(ランク戦はログインすると選べます)'}`;
+    : `${kindNow === 'random' ? 'フリー戦:ランダムな相手と自動で当たる1本勝負(アドバンス)。' : 'プラベ:相手と決めた合言葉で部屋に入る1本勝負。'}レートは動きません。ログインなしでも遊べます。${SHARD_NAME}は勝ち20・負け5(リタイアの負けは0)。フリーとプラベ合わせて1日${FREE_SHARD_CAP}個まで(今日 ${freeShardGot()}/${FREE_SHARD_CAP})。${ACC.profile ? '' : '(レート戦はログインすると選べます)'}`;
   $('specRoom').classList.toggle('hidden', auto || !PVP.topPicked || (!!PVP.room && !PVP.room.spectate));
   $('pvpKindNote').classList.toggle('hidden', !PVP.topPicked);   // 観戦は、端末どうしを直接つなぐ方式のときだけ
   $('leaveRoom').classList.toggle('hidden', PVP.phase === 'idle');
@@ -8856,7 +8856,7 @@ function renderSelHead() {
   $('toMenu').textContent = MODE === 'pvp' ? '◀ 部屋を出る' : '◀ 戻る';
   $('toPick').disabled = !canPick();
   $('toPick').classList.toggle('hidden', MODE === 'solo' && canPick());   // ソロはステージを押せばキャラ選択へ進むので、挑めないときの理由だけ出す
-  $('toPick').textContent = MODE === 'pvp' && !canPick() ? (PVP.phase === 'idle' ? (!PVP.topPicked ? '「オンライン対戦」か「プラベ」を選んでください' : PVP.kind === 'random' ? '相手が見つかるまでお待ちください' : PVP.kind === 'rated' && ACC.profile ? '「相手を探す」で相手を見つけてください' : '合言葉で部屋に入ってください') : '相手を待っています…') : MODE === 'solo' && !canPick() ? (questSel() && !questOpen() ? `時間外(${questWhen()})` : corrOpen(STAGES.find((x) => x.id === SOLO.stage)) ? 'このステージは直接挑めません' : 'ひとつ前の段をクリアすると挑めます') : 'キャラを選ぶ ▶';
+  $('toPick').textContent = MODE === 'pvp' && !canPick() ? (PVP.phase === 'idle' ? (!PVP.topPicked ? '「オンライン対戦」か「プラベ」を選んでください' : PVP.kind === 'random' ? (RND.searching ? '相手が見つかるまでお待ちください' : '「対戦相手を探す」を押してください') : PVP.kind === 'rated' && ACC.profile ? (RANK.searching ? '相手が見つかるまでお待ちください' : '「対戦相手を探す」を押してください') : '合言葉で部屋に入ってください') : '相手を待っています…') : MODE === 'solo' && !canPick() ? (questSel() && !questOpen() ? `時間外(${questWhen()})` : corrOpen(STAGES.find((x) => x.id === SOLO.stage)) ? 'このステージは直接挑めません' : 'ひとつ前の段をクリアすると挑めます') : 'キャラを選ぶ ▶';
 }
 function renderSelect() {
   if (!$('select').dataset.step) $('select').dataset.step = selStep;
@@ -9561,7 +9561,7 @@ function init() {
     PVP.topPicked = true; rankCancel(); rndCancel();
     if (b.dataset.t === 'private') PVP.kind = 'free'; else if (PVP.kind === 'free') PVP.kind = ACC.profile ? 'rated' : 'random';
     Sound.click(); renderMode(); }; });
-  [...$('pvpKinds').children].forEach((b) => { b.onclick = () => { if (b.disabled) return; setTimeout(() => { if (PVP.phase === 'idle') { if (PVP.kind === 'random') rndFind(); else if (PVP.kind === 'rated' && ACC.profile) rankFind(); } }, 0); if (b.dataset.k !== 'rated') rankCancel(); if (b.dataset.k !== 'random') rndCancel(); PVP.kind = b.dataset.k; try { localStorage.setItem('kokusen.pvpKind', PVP.kind); } catch (e) { /* 保存できなくても動く */ } Sound.click(); renderMode(); }; });
+  [...$('pvpKinds').children].forEach((b) => { b.onclick = () => { if (b.disabled) return; if (b.dataset.k !== 'rated') rankCancel(); if (b.dataset.k !== 'random') rndCancel(); PVP.kind = b.dataset.k; try { localStorage.setItem('kokusen.pvpKind', PVP.kind); } catch (e) { /* 保存できなくても動く */ } Sound.click(); renderMode(); }; });
   try { const k = localStorage.getItem('kokusen.pvpKind'); if (k === 'rated' || k === 'free' || k === 'random') PVP.kind = k; } catch (e) { /* 読めなければフリー戦 */ }
   $('toPick').onclick = () => { if (canPick()) { Sound.click(); setStep('pick'); } };
   $('toMenu').onclick = () => { botOff(); if (MODE === 'pvp' && PVP.phase !== 'idle') { pvpLeave(); renderMode(); } Sound.click(); setStep('menu'); };
