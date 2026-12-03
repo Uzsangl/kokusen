@@ -7139,7 +7139,7 @@ const GUIDE_START = [
 ];
 const startDone = (x) => x.done() || (x.skip && guideSkips().includes(x.key));
 const startNow = () => GUIDE_START.findIndex((x) => !startDone(x));
-// ページは2つ(はじめの一歩/仲間を集めよう)。開いたときは、いま進めているほうを出す。上のタブで切り替えられる
+// ページは2つ(はじめの一歩/仲間を集めよう)。開いたときは、いつも「はじめの一歩」。上のタブで切り替えられる
 function openGuide(tab) {
   try { localStorage.setItem('kokusen.guideSeen', '1'); } catch (e) { /* 保存できなくても動く */ }
   $('guideTip').classList.add('hidden');
@@ -7147,7 +7147,7 @@ function openGuide(tab) {
   const ic = (id, sz) => { const c = charById(id); return c ? iconHtml({ ...c, secret: null }, sz) : ''; };   // アイコンも伏せない
   const sn = startNow(), n = guideNow(), st = GUIDE_START[sn], g = sn < 0 ? GUIDE[n] : null;
   const sCount = GUIDE_START.filter(startDone).length, gCount = GUIDE.filter(guideDone).length;
-  const page = tab || (sn >= 0 ? 'start' : 'team');
+  const page = tab || 'start';   // 開いたときは、いつも「はじめの一歩」から(オーナー決定)
   const tabs = `<div class="rtabs gd-tabs"><button data-gt="start" class="${page === 'start' ? 'on' : ''}">はじめの一歩 <small>${sCount}/${GUIDE_START.length}</small></button><button data-gt="team" class="${page === 'team' ? 'on' : ''}">仲間を集めよう <small>${gCount}/${GUIDE.length}</small></button></div>`;
   let body;
   if (page === 'start') {
