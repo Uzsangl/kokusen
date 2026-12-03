@@ -1005,6 +1005,28 @@
   #gstage button { border: 2px solid transparent; background: linear-gradient(180deg, #262b55, #171b3a) padding-box, var(--goldGrad) border-box; color: #fff3cf; box-shadow: 0 4px 10px rgba(0,0,0,.5); }   /* ガチャの結果の OK も金の縁 */
 
   /* ルールブック:短い箇条書きと、流れの図 */
+  /* ホーム画面に追加の案内 */
+  .a2hs .a2head { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; }
+  .a2hs .a2head img { border-radius: 14px; box-shadow: 0 4px 14px #0008; flex: none; }
+  .a2hs .a2head b { display: block; font-size: 1.02rem; line-height: 1.4; }
+  .a2hs .a2head small { display: block; color: var(--sub); font-size: .78rem; line-height: 1.4; margin-top: 2px; }
+  .a2hs .a2bonus { margin: 0 0 12px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(240,192,64,.45); background: rgba(240,192,64,.08); text-align: center; font-size: .92rem; }
+  .a2hs .a2bonus b { color: var(--gold); font-size: 1.05rem; }
+  .a2hs .a2bonus small { display: block; color: var(--sub); font-size: .72rem; }
+  .a2hs .a2steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .a2hs .a2steps li { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 10px; background: rgba(255,255,255,.05); font-size: .92rem; line-height: 1.6; }
+  .a2hs .a2steps li > b { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--gold); color: #1a1304; display: grid; place-items: center; font-weight: 900; }
+  .a2hs .a2steps li div b { color: #ffe08a; }
+  .a2hs .a2steps small { display: block; color: var(--sub); font-size: .75rem; }
+  .a2hs .a2ic { display: inline-grid; place-items: center; width: 30px; height: 30px; vertical-align: middle; border-radius: 8px; background: #fff; color: #0a84ff; margin: 0 2px; }
+  .a2hs .a2warn { margin: 0 0 8px; color: #ff9aa5 !important; font-size: .9rem; font-weight: 700; }
+  .a2hs .a2note { margin: 12px 0 0; color: var(--sub); font-size: .78rem; line-height: 1.6; }
+  .a2hs .a2ok { text-align: center; font-weight: 700; }
+  .a2hs .a2h { margin: 14px 0 6px; font-size: .98rem; color: var(--gold); display: flex; align-items: baseline; gap: 8px; }
+  .a2hs .a2h small { color: var(--sub); font-size: .74rem; font-weight: 400; }
+  .a2hs .a2copy { padding: 2px 10px; font-size: .74rem; vertical-align: middle; }
+  .a2hs .a2note .a2ic { width: 22px; height: 22px; border-radius: 6px; } .a2hs .a2note .a2ic svg { width: 16px; height: 16px; }
+  .a2hs .a2go { border-color: var(--gold); color: var(--gold); font-weight: 900; padding: 12px; }
   .rb { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
   .rb li { position: relative; padding: 8px 10px 8px 26px; border-radius: 10px; background: rgba(255,255,255,.04); font-size: .95rem; line-height: 1.4; }
   .rb li::before { content: '◆'; position: absolute; left: 9px; top: 9px; font-size: .6rem; color: #f0c040; }
@@ -5344,7 +5366,7 @@ async function finale() {
     log(`ボスラッシュ:${n} / ${S.stage.rush.length}体を倒した(最高記録 ${SOLO.rush}体)`);
   }
   // 称号用の記録(勝敗が決まった時点で数える)
-  if (!S.recorded) { S.recorded = true; accRecordMatch(S); }
+  if (!S.recorded) { S.recorded = true; accRecordMatch(S); if (S.winner === 0 && !S.spectate) a2hsAfterWin(); }
   // オンライン対人のレーティング(1試合に1回だけ)。演出を待たずに、決着した時点で保存を始める
   let rating = null;
   if (MODE === 'pvp' && PVP.rank && !S.spectate && !S.rankDone) { S.rankDone = true; rankAfterGame(S); }
@@ -5613,7 +5635,7 @@ function seal(text) {
 }
 const RULES_VER = seal(RULES_SRC);
 // 画面に出す版。更新するたびに 0.01 ずつ上げる(0.10 から)
-const APP_VER = '2.15';
+const APP_VER = '2.16';
 // ----- 古い版で遊び続けさせない -----
 // 公開中の版は version.json に書く(APP_VER を上げるときに一緒に上げる)。起動時・画面に戻ったとき・5分おきに確かめ、
 // 新しい版があれば、対戦中なら決着を待ってから、閉じられない「更新してください」の画面を出す
@@ -7115,6 +7137,78 @@ function openSheet(title, html) {
   $('sheet').classList.remove('hidden');
   $('sheet').querySelector('.box').scrollTop = 0;
 }
+// ----- ホーム画面に追加:もう一度遊びに来やすくする案内 -----
+// iPhone と Android の手順を1つの画面に並べる。X・LINE などアプリの中のブラウザでは追加できないので、「ブラウザで開く」も案内する。
+// ホーム画面から開いたかどうかは A2HS.standalone() で分かる
+const A2HS_BONUS = 100;   // ホーム画面から開いたときのカケラ(1アカウント1回。渡すのはサーバーの関数)
+const A2HS = {
+  prompt: null,   // Android の「追加しますか?」を出すための控え(beforeinstallprompt)
+  standalone: () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } },
+};
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); A2HS.prompt = e; });
+// 自動で出すのは、最初の1勝のあとの1回だけ(スマホで、まだホーム画面から開いていない人に)。
+// 試合の画面や、ほかのお知らせ(称号・報酬など)が閉じるのを待ってから出す。設定の画面からは、いつでも開ける
+const A2HS_SEEN = 'kokusen.a2hsSeen';
+function a2hsAfterWin() {
+  if (A2HS.timer || A2HS.standalone() || !(navigator.maxTouchPoints > 0)) return;
+  try { if (localStorage.getItem(A2HS_SEEN)) return; } catch (e) { return; }   // 覚えておけない端末では、毎回出てしまうので出さない
+  let tries = 0;
+  A2HS.timer = setInterval(() => {
+    const busy = ['battle', 'sheet', 'accModal', 'gstage'].some((id) => $(id) && !$(id).classList.contains('hidden')) || document.body.classList.contains('in-battle');
+    if (++tries > 400) { clearInterval(A2HS.timer); A2HS.timer = null; return; }   // 10分たっても出せなければ、次の勝ちのときに
+    if (busy) return;
+    clearInterval(A2HS.timer); A2HS.timer = null;
+    try { localStorage.setItem(A2HS_SEEN, '1'); } catch (e) { return; }
+    openA2hs();
+  }, 1500);
+}
+// ホーム画面から開いたら、カケラを1回だけ受け取る(渡すのはサーバーの a2hs_claim。SQLの25回目)
+const A2HS_GOT = 'kokusen.a2hsGot';
+async function a2hsClaim() {
+  const uid = accUid();
+  if (!uid || A2HS.claiming || !A2HS.standalone() || !walletOn()) return;
+  try { if (localStorage.getItem(A2HS_GOT) === uid) return; } catch (e) { /* 読めなければサーバーに聞く(二度は渡らない) */ }
+  A2HS.claiming = true;
+  try {
+    const r = await sbFetch('/rest/v1/rpc/a2hs_claim', { method: 'POST', body: { p_ver: APP_VER } });
+    try { localStorage.setItem(A2HS_GOT, uid); } catch (e) { /* 保存できなくても、サーバーが二度は渡さない */ }
+    if (!r || !(r.given > 0)) return;   // もうもらっている
+    walletSet(r);
+    try { renderTitleAcc(); renderAcct(); } catch (e) { /* 画面がまだなくてもよい */ }
+    const show = () => openSheet('📲 ホーム画面に追加', `<p class="sub">ホーム画面からの起動、ありがとうございます。<br>${SHARD_IC}${SHARD_NAME}を<b style="color:var(--gold)">${r.given}個</b>プレゼント!(所持 ${r.shards})</p>`);
+    if (S && !$('battle').classList.contains('hidden')) log(`ホーム画面から起動:${SHARD_NAME} +${r.given}(所持 ${r.shards})`); else show();
+  } catch (e) { /* 関数がまだない(SQLの25回目の前)・古い版・通信の失敗:次に開いたときにもう一度 */ }
+  finally { A2HS.claiming = false; }
+}
+const A2HS_IC = {
+  share: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 6.5 12 3l4 3.5"/><path d="M7 10H5.5A1.5 1.5 0 0 0 4 11.5v8A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18.500 10H17"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/></svg>',
+  dots: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+  compass: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.500 8.500-2 5-5 2 2-5z"/></svg>',
+};
+// 1つの画面に「iPhoneの人は」「Androidの人は」を並べる(機種で出し分けない。オーナーの決定)
+function openA2hs() {
+  const ic = (k) => `<span class="a2ic">${A2HS_IC[k]}</span>`;
+  const step = (n, html) => `<li><b>${n}</b><div>${html}</div></li>`;
+  const guest = !accUid();
+  const body = A2HS.standalone() ? '<p class="a2ok">✅ もうホーム画面から開いています。</p>' : `
+    <h4 class="a2h">iPhoneの人は<small>Safari で開いて</small></h4><ol class="a2steps">
+    ${step(1, `画面の下の <b>共有ボタン</b> ${ic('share')} を押す`)}
+    ${step(2, `<b>「ホーム画面に追加」</b> ${ic('plus')} を選ぶ<small>見当たらないときは、一覧を下にスクロール</small>`)}
+    ${step(3, '右上の <b>「追加」</b> を押す')}</ol>
+    <h4 class="a2h">Androidの人は<small>Chrome で開いて</small></h4>${A2HS.prompt ? '<div class="row" style="margin-top:0"><button id="a2Go" class="a2go">ホーム画面に追加する</button></div>' : `<ol class="a2steps">
+    ${step(1, `右上の <b>メニュー</b> ${ic('dots')} を押す`)}
+    ${step(2, '<b>「ホーム画面に追加」</b>を選ぶ<small>「アプリをインストール」と出ることもあります</small>')}</ol>`}
+    <p class="a2note">※ X や LINE の中で開いているときは、追加できません。先に ${ic('dots')} や ${ic('compass')} から<b>「ブラウザで開く」</b>を選んでください。 <button id="a2Copy" class="a2copy">URLをコピー</button></p>`;
+  openSheet('📲 ホーム画面に追加', `<div class="a2hs">
+    <div class="a2head"><img src="icons/app/icon-192.png" alt="" width="64" height="64"><div><b>1タップで、すぐ刻戦。</b><small>アプリのように全画面で遊べます(無料・インストールなし)</small></div></div>
+    <p class="a2bonus">ホーム画面から開くと ${SHARD_IC}${SHARD_NAME} <b>×${A2HS_BONUS}</b><small>(ログインが必要・1回だけ)</small></p>
+    ${body}
+    ${guest && !A2HS.standalone() ? '<p class="a2note">※ 先に<b>ログイン</b>しておくと、ホーム画面のアプリでも記録がそのまま続きます(ログインなしの記録は引き継がれません)。</p>' : ''}
+  </div>`);
+  if ($('a2Copy')) $('a2Copy').onclick = () => { try { navigator.clipboard.writeText(HOME_URL); $('a2Copy').textContent = 'コピーしました'; } catch (e) { $('a2Copy').textContent = HOME_URL; } };
+  if ($('a2Go')) $('a2Go').onclick = async () => { const p = A2HS.prompt; if (!p) return; A2HS.prompt = null; try { p.prompt(); await p.userChoice; } catch (e) { /* 断られても何もしない */ } $('sheet').classList.add('hidden'); };
+}
 // 設定
 function openSettings() {
   const sw = (id, on) => `<button class="sw${on ? ' on' : ''}" id="${id}" aria-pressed="${on}"></button>`;
@@ -7126,7 +7220,9 @@ function openSettings() {
     <div class="srow"><div>効果音の音量</div><input type="range" id="sSeVol" min="0" max="100" value="${Math.round(FX.seVol * 100)}" aria-label="効果音の音量"></div>
     <div class="srow"><div>演出パターン<small>${FX_PATTERNS[FX.pattern].note}</small></div><div class="seg seg4">${Object.entries(FX_PATTERNS).map(([k, v]) => `<button data-pt="${k}" class="${FX.pattern === k ? 'on' : ''}">${v.name}</button>`).join('')}</div></div>
     <div class="srow"><div>先バレ<small>手を出した瞬間に赤く光ったら、じゃんけん勝ち確定</small></div>${sw('sSaki', FX.sakibare)}</div>
+    <div class="srow"><div>ホーム画面に追加<small>アイコンから1タップで開ける</small></div><button id="sA2hs">見る</button></div>
     <div class="srow" style="border:0"><div>クレジット</div><button id="sCredit">見る</button></div>`);
+  $('sA2hs').onclick = () => { Sound.click(); openA2hs(); };
   document.querySelectorAll('#sheetBody [data-pt]').forEach((b) => { b.onclick = () => { FX.pattern = b.dataset.pt; try { localStorage.setItem('kokusen.pattern', FX.pattern); } catch (e) { /* 保存できなくても動く */ } openSettings(); }; });
   $('sSaki').onclick = () => { FX.sakibare = !FX.sakibare; saveOpt('kokusen.sakibare', FX.sakibare); openSettings(); };
   $('sBgm').onclick = () => { FX.bgm = !FX.bgm; saveOpt('kokusen.bgm', FX.bgm); applyOpts(); openSettings(); };
@@ -7782,6 +7878,7 @@ async function walletLoad() {
   if (!shardOnAcc()) { WAL.ready = false; return; }
   try { walletSet(await sbFetch('/rest/v1/rpc/wallet_me', { method: 'POST', body: {} })); WAL.ready = true; }
   catch (e) { if (isMissingFn(e)) WAL.ready = false; }
+  setTimeout(a2hsClaim, 1200);   // ホーム画面から開いていれば、1回だけのプレゼント
   try { renderTitleAcc(); renderAcct(); renderMailBadge(); } catch (e) { /* 画面がまだなくてもよい */ }
 }
 function shardCount() {
