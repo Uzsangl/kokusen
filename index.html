@@ -5467,7 +5467,7 @@ const TRAIT_EVERY = {
   winGrow: (c, t) => `ATK+${t.add}(合計+${c.winAtk || 0}。最大+${t.cap})`,
   winStack: (c) => `次の攻撃 ATK+${c.stackAtk || 0}`,
   hazeMark: (c, t) => `相手のATK−${t.v}(刻印。最大−${t.cap})`,
-  pierceMark: (c, t) => `相手のDFS−${t.v}(刻印。最大−${t.cap})`,
+  pierceMark: (c, t) => `相手のDFS−${t.v}(刻印。${t.cap >= 99999 ? '上限なし' : `最大−${t.cap}`})`,
   teamCurse: (c, t) => `相手全員のATK−${t.v}(刻印)`,
   devour: (c, t) => `与えたダメージの${Math.round(t.rate * 100)}%を回復`,
   regen: (c, t) => `HP${t.heal}回復`,
@@ -8091,7 +8091,7 @@ const STORY_CHARS = [
   // カジ【刻破】(★5):完全な攻撃型。守りを捨てて殴り切る
   { ...sChar('p_kaji_shi', 'st_kaji_kokuha', 'カジ【刻破】', 'st_kokuha', 1, 1), rarity: 5, role: '攻撃', hp: 8500, atk: 4500, dfs: 900, phys: 1.6, trait: null,
     traits: [{ key: 'oddBreak', name: '刻破', desc: `場に出て奇数ラリー目の${BREAK_NAME}は、与えるダメージ3倍`, mul: 3 },
-      { key: 'winGrow', name: '止まれ、一瞬', desc: '勝つたびにATK+500(刻紋。永続。最大+3000)', add: 500, cap: 3000 }],
+      { key: 'pierceMark', name: '止まれ、一瞬', desc: '技を当てるたびに、場の相手のDFS−500(刻印。永続・重複可能。上限なし)', v: 500, cap: 99999 }],
     actions: {
       rock:     { name: '刻破り',             rate: RATE.max, breakMul: 2 },   // 刻破と噛み合えば6倍
       scissors: { name: '一瞬',               rate: RATE.big, streak: 1 },
