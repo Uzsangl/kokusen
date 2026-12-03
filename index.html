@@ -2079,7 +2079,7 @@ const STAGES = [
   { id: 's2c3', story: 2, faction: '寺', stars: 3, name: 'ほどけた包帯', foes: ['s2_hajime'], level: 4, read: 0.35, hp: 1, atk: 1, intro: 'トマリが止めに入る。戦って、引き戻す' },
   { id: 's2_4', story: 2, ph: '終盤', faction: '零', stars: 4, name: '見届け役', foes: ['s2_tsuru'], level: 4, read: 0.35, hp: 1, atk: 1, bgm: 'toki', intro: '仲裁役の顔をしたツルとの手合わせ', outro: 'ツル「うん。決まってたとおり」' },
   { id: 's2_5', story: 2, faction: '零', stars: 5, name: '数え終わらぬ者', foes: ['s2_uro'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'ウロ「数が合わない。消えたのなら、声はしない」', outro: 'レイが勝ち、負けを負けのまま残す。そして、仮面を外す' },
-  { id: 's2_6', story: 2, faction: '零', stars: 5, name: '迎えに行く', foes: ['s2_rei'], chainFrom: 's2_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'カジ「連れて行ってくれ。書き換えるためじゃない。迎えに行く」', outro: 'レイ「……それなら、負けにならない」。剣の鎖に、蒼紫の紐が結ばれる(仲間:カジ【迎】・レイ・素顔 ※仮では増えない)' },
+  { id: 's2_6', story: 2, faction: '零', stars: 5, name: '迎えに行く', foes: ['s2_rei'], chainFrom: 's2_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'カジ「連れて行ってくれ。書き換えるためじゃない。迎えに行く」', joins: ['st_mukae', 'st_sugao'], outro: 'レイ「……それなら、負けにならない」。剣の鎖に、蒼紫の紐が結ばれる' },
   { id: 's3a1', story: 3, ph: '道1 ウロ', faction: 'ウロ', stars: 1, name: '白い髪の夜', foes: ['sz_mask', 'sz_wind', 'sz_sand'], level: 3, hp: 2.5, atk: 1.4, intro: '港の外に、白い髪の名もないゼノたちが立っている' },
   { id: 's3a2', story: 3, faction: 'ウロ', stars: 2, name: '声の正体', foes: ['sz_sand', 'sz_mask', 'sz_wind'], level: 3, hp: 3.2, atk: 1.5, intro: 'ウロは知る。聞こえていた声に、だまされていたことを' },
   { id: 's3a4', story: 3, faction: 'ウロ', stars: 4, name: '欠けた月', foes: ['s3_kake'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'ゼノ【欠月】が、ウロの前に立つ', outro: '勝った――はずだった。刻が、戦う前まで巻き戻る。2度目は守れなかった。ウロはカスミをかばって倒れる' },
@@ -2094,9 +2094,9 @@ const STAGES = [
   { id: 's4a', story: 4, ph: '3つの道', faction: 'モヤイ', stars: 4, name: '結び直す', foes: ['s4_musu'], level: 4, read: 0.6, hp: 1, atk: 1, need: ['moyai'], clearHp: 0.3, intro: 'モヤイが、自分のゼノと向き合う', outro: 'モヤイ「結び目はな、ほどけるから結び目なんだ」。ゼノ【結目】は消えた' },
   { id: 's4b', story: 4, faction: 'シオ', stars: 4, name: '今の体を治す', foes: ['s4_saka'], level: 4, read: 0.6, hp: 1, atk: 1, need: ['shio'], clearHp: 0.3, intro: 'シオが、自分のゼノと向き合う', outro: 'シオ「痛みごと、今の体を治すの」。ゼノ【逆潮】は消えた' },
   { id: 's4c', story: 4, faction: 'カスミ', stars: 4, name: '欠けたままで', foes: ['s4_kake'], level: 4, read: 0.6, hp: 1, atk: 1, need: ['kasumi'], clearHp: 0.3, intro: 'カスミが、自分のゼノと向き合う', outro: 'カスミ「欠けたままでいい」。ゼノ【欠月】は消えた' },
-  { id: 's4_4', story: 4, ph: '終盤', faction: '始', stars: 4, name: '斬れなかった者', foes: ['xeno_body', 'xeno_spirit'], level: 4, read: 1, hp: 1.6, atk: 1.3, bgm: 'xeno', need: ['kaji'], ban: ['rei'], intro: '40年後のカジとの一騎打ち。レイは手を出さない', outro: '「……俺は、斬れなかった。おまえは——」(仲間:カジ【今】 ※仮では増えない)' },
+  { id: 's4_4', story: 4, ph: '終盤', faction: '始', stars: 4, name: '斬れなかった者', foes: ['xeno_body', 'xeno_spirit'], level: 4, read: 1, hp: 1.6, atk: 1.3, bgm: 'xeno', need: ['kaji'], ban: ['rei'], intro: '40年後のカジとの一騎打ち。レイは手を出さない', joins: ['st_ima'], outro: '「……俺は、斬れなかった。おまえは——」' },
   { id: 's4_5', story: 4, faction: '隔絶', stars: 5, name: 'あたしの席', foes: ['s4_tm'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', intro: 'ナギの体に入ったツル。「止めて、戻す」で引きはがそうとする' },
-  { id: 's4_6', story: 4, faction: '隔絶', stars: 5, name: '今を守って', foes: ['s4_mob'], chainFrom: 's4_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', need: ['kaji', 'rei'], intro: 'ツルが、ナギの顔と声で誘う。「輪の中なら、終わらない夏がある」', outro: 'レイがカジをかばって倒れる。カジ【刻破】。「止まれ。……一瞬でいい」\nナギ「ありがとう。……守ってくれたね、今を」\n——「……見えるか。抜け落ちのない朝だ」' },
+  { id: 's4_6', story: 4, faction: '隔絶', stars: 5, name: '今を守って', foes: ['s4_mob'], chainFrom: 's4_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', need: ['kaji', 'rei'], joins: ['st_kokuha', 'st_tsugiya'], intro: 'ツルが、ナギの顔と声で誘う。「輪の中なら、終わらない夏がある」', outro: 'レイがカジをかばって倒れる。カジ【刻破】。「止まれ。……一瞬でいい」\nナギ「ありがとう。……守ってくれたね、今を」\n——「……見えるか。抜け落ちのない朝だ」' },
 ];
 // ステージの敵を、倍率を掛けた能力値で作る(元のデータは書き換えない)
 // ----- 刻練場(百刻スコアアタック) -----
@@ -3516,7 +3516,7 @@ const $ = (id) => document.getElementById(id);
 const ICON_IDS = new Set(['kaji', 'tomari', 'mio', 'moyai', 'shio', 'rei', 'hajime', 'uro', 'moto', 'kasumi',
   'tsuru', 'haya', 'yajiri', 'hane', 'tokibami', 'kasane', 'xa_body', 'xa_spirit', 'xeno_body', 'xeno_spirit', 'kaji_shi', 'tsuru2', 'yugake', 'awai', 'k_hare', 'k_urei', 'k_yuragi', 'k_setsuna', 'k_isami', 'k_osore', 'k_utsuro',
   'rei_open', 'emo', 'rizu', 'justice', 'g_a1', 'g_a2', 'g_a3a', 'g_a3b', 'g_a3c', 'g_a4', 'g_z1', 'g_z2', 'g_z3a', 'g_z3b', 'g_z3c', 'g_z4', 'g_z5', 'g_y1', 'g_y2', 'g_y3a', 'g_y3b', 'g_y3c', 'g_y4',
-  'a_guard', 'a_chain', 'a_lamp', 'z_mask', 'z_wind', 'z_sand', 'y_runner', 'y_archer', 'y_seer', 'moto_hakai', 'hajime_yuragi', 'rei_sugao', 'uro_han', 'tsuru_kyokugan', 'zeno_musubime', 'zeno_sakashio', 'zeno_kakezuki', 'mobius', 'tsuru_mobius']);
+  'a_guard', 'a_chain', 'a_lamp', 'z_mask', 'z_wind', 'z_sand', 'y_runner', 'y_archer', 'y_seer', 'moto_hakai', 'hajime_yuragi', 'rei_sugao', 'uro_han', 'tsuru_kyokugan', 'zeno_musubime', 'zeno_sakashio', 'zeno_kakezuki', 'mobius', 'tsuru_mobius', 'kaji_mukae', 'kaji_ima', 'kaji_kokuha']);
 const ICON_ALIAS = { p_xeno_adapt: 'xa_body', q_kasane: 'kasane', qb_kasane: 'kasane', q_emo: 'emo', qb_emo: 'emo', q_rizu: 'rizu', qb_rizu: 'rizu', qz_justice: 'justice', p_tsuru_ten: 'tsuru2', p_awai: 'awai', b_tomari: 'tomari', b_rei: 'rei', b_tsuru: 'tsuru', p_tokibami: 'tokibami', p_xeno: 'xeno_body', b_kaji: 'kaji', b_kaji_shi: 'kaji_shi', p_kaji_shi: 'kaji_shi',
   // 刻の回廊の敵は、元のキャラのアイコン
   c2_1a: 'g_a1', c2_1b: 'g_z1', c2_1c: 'g_y1', c2_2a: 'g_z1', c2_2b: 'g_z2', c2_2c: 'g_a2', c2_3a: 'g_y1', c2_3b: 'g_y2', c2_3c: 'g_z2', c2_4a: 'g_a1', c2_4b: 'g_a2', c2_4c: 'g_y2',
@@ -3524,7 +3524,8 @@ const ICON_ALIAS = { p_xeno_adapt: 'xa_body', q_kasane: 'kasane', qb_kasane: 'ka
   c4_toki: 'tokibami', c4_kagami: 'g_z4', c4_nagare: 'g_y4', c4_tomoshi: 'g_a4',
   c5_xeno_body: 'xeno_body', c5_xeno_spirit: 'xeno_spirit', c5_mask: 'g_z5', c5_nagare: 'g_y4', c5_tsuru: 'tsuru2', c5_tsuru1: 'tsuru' };
 // 物語 二〜四章(仮)の相手の絵
-Object.assign(ICON_ALIAS, { s2_kasumi: 'kasumi', s2_moto: 'moto_hakai', s2_hajime: 'hajime_yuragi', s2_tsuru: 'tsuru2', s2_uro: 'uro_han', s2_rei: 'rei_sugao',
+Object.assign(ICON_ALIAS, { st_kaji_mukae: 'kaji_mukae', st_rei_sugao: 'rei_sugao', st_kaji_ima: 'kaji_ima', st_kaji_kokuha: 'kaji_kokuha', st_haya: 'haya',
+  s2_kasumi: 'kasumi', s2_moto: 'moto_hakai', s2_hajime: 'hajime_yuragi', s2_tsuru: 'tsuru2', s2_uro: 'uro_han', s2_rei: 'rei_sugao',
   sz_mask: 'z_mask', sz_wind: 'z_wind', sz_sand: 'z_sand', sz_guard: 'a_guard', sz_lamp: 'a_lamp', sz_chain: 'a_chain',
   s3_kake: 'zeno_kakezuki', s3_saka: 'zeno_sakashio', s3_musu: 'zeno_musubime', s3_tsuru: 'tsuru_kyokugan',
   s4_kake: 'zeno_kakezuki', s4_saka: 'zeno_sakashio', s4_musu: 'zeno_musubime', s4_tm: 'tsuru_mobius', s4_mob: 'mobius' });   // 天眼の果ての第2形態は、目隠しを外したツル(icons/tsuru2.webp)
@@ -5493,6 +5494,7 @@ async function finale() {
       }
     }
     await chainRoll();   // 刻の回廊★5「巻き戻らぬ刻」:50%で、続けてゼノ【適応】に挑める
+    if (S.stage && S.stage.story && S.stage.joins && S.winner === 0) await questUnlockFx(S.stage.joins);   // 物語(仮):仲間になる(マスターは最初から使える)
     storyOutro();   // 物語(仮):勝ったあとの場面の一言
     if (S.stage && S.stage.chainOnly && S.chainGot && S.chainGot.length) await questUnlockFx(S.chainGot);   // ソロのゼノ【適応】:50%で仲間になる
   } else if (S.winner === 1) {
@@ -7767,6 +7769,9 @@ const HIGH_MAX = 1;
 const QUEST_LINES = {
   emo: ['えへへ…負けちゃった。でも、楽しかった!', 'よーし、いっしょに行こっ!'],
   rizu: ['…計算外。いえ、あなたが正しかったのね', '論理的に考えて、あなたと組むのが最適解よ'],
+  st_mukae: ['書き換えるためじゃない。迎えに行く', '止まれ。……一瞬でいい'], st_sugao: ['……それなら、負けにならない', '行こう。今度は、2人で'],
+  st_ima: ['……俺は、斬れなかった。おまえは——', '今を守る。姉さんが、そう言ったから'], st_kokuha: ['止まれ。……一瞬でいい', '……見えるか。抜け落ちのない朝だ'],
+  st_tsugiya: ['遅い遅い、もう着いて——', '……待てるようになったんだ、オレ'],
   kasane: ['……ほどけた。ほどける。もう、ほどけていた', 'いっしょに、重なろう。……重なっていた'],
   xeno_adapt: ['……この体は、もう壊れない', '巻き戻すのは、もう終わりだ。……行くぞ'],
 };
@@ -7800,6 +7805,7 @@ const inFormat = (ch, fmt = fmtNow()) => fmt === 'advance' || (!ch.gacha && !ch.
 function teamNg(ids, fmt = fmtNow()) {
   const cs = ids.map(charById);
   if (cs.some((c) => !c)) return 'キャラ情報が正しくありません';
+  if (MODE === 'pvp' && cs.some((c) => c.storyOnly)) return '物語(仮)のキャラは、対人では使えません';
   if (cs.some((c) => !inFormat(c, fmt))) return `${FORMATS[fmt]}では使えないキャラが入っています`;
   if (highLimit() && cs.filter((c) => rarityOf(c) >= 4).length > HIGH_MAX) return '★4以上は1パーティに1枚までです';
   if (cs.some((c) => cs.some((o) => o !== c && (o.sameAs === c.id || c.sameAs === o.id)))) return '同じ人物が入っています';
@@ -7820,19 +7826,31 @@ function setPickSide(side) {
 const myPicks = () => (pickSide === 'me' ? picked : teamPicks.me);
 const foePicks = () => (pickSide === 'foe' ? picked : teamPicks.foe);
 const charById = (id) => ALL_CHARS.find((c) => c.id === id);
+// 物語 二〜四章(仮)で仲間になる新しい姿。マスターのときだけ ALL_CHARS に足す(ソロ・CPU戦だけ。対人では使えない)。数値は元のキャラを強くした仮
+const sChar = (base, id, name, unlock, hpX, atkX) => { const c = ALL_CHARS.find((x) => x.id === base);
+  return { ...c, id, name, unlock, hp: Math.round(c.hp * hpX / 10) * 10, atk: Math.round(c.atk * atkX / 10) * 10, sameAs: c.sameAs || base, secret: null, secretUnlock: null, gacha: false, storyOnly: true }; };
+const STORY_CHARS = [
+  sChar('kaji', 'st_kaji_mukae', 'カジ【迎】', 'st_mukae', 1.3, 1.2), sChar('rei', 'st_rei_sugao', 'レイ・素顔', 'st_sugao', 1.3, 1.2),
+  sChar('kaji', 'st_kaji_ima', 'カジ【今】', 'st_ima', 1.5, 1.35), sChar('p_kaji_shi', 'st_kaji_kokuha', 'カジ【刻破】', 'st_kokuha', 1.6, 1.5),
+  sChar('haya', 'st_haya', 'ハヤ・継矢', 'st_tsugiya', 1.4, 1.3),
+];
+function storyCharsOn(on) {
+  STORY_CHARS.forEach((c) => { const i = ALL_CHARS.indexOf(c); if (on && i < 0) ALL_CHARS.push(c); if (!on && i >= 0) ALL_CHARS.splice(i, 1); });
+}
 const charGroup = (ch) => ch.group || (SPECIAL_CHARS.includes(ch) ? '隔絶' : ch.faction);
 // 解放キャラを使えるか(称号を解放したアカウントでログインしているとき)
 // テスト用のマスターアカウント:メールアドレスのハッシュ(SHA-256)が MASTER_HASHES にあるアカウントは、全キャラを使える(保存はしない)
 const MASTER_HASHES = ['6bc4a36350f6ff8d567a477610dca5984216523e41ce0a92245a24c207916900'];
 let IS_MASTER = false;
 async function accCheckMaster() {
-  IS_MASTER = false;
+  IS_MASTER = false; storyCharsOn(false);
   try { renderMailBadge(); } catch (e) { /* 画面がまだなくてもよい */ }
   const mail = ACC.session && ACC.session.user && ACC.session.user.email;
   if (!mail || !MASTER_HASHES.length || !(window.crypto && crypto.subtle)) return;
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(mail).trim().toLowerCase()));
   const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
   IS_MASTER = MASTER_HASHES.includes(hex);
+  storyCharsOn(IS_MASTER);   // 物語(仮)の新しい姿は、マスターだけ
   // マスター:空間のカケラを1回だけ10000個補充する(記録 masterGrant1 で二重に補充しない)
   if (IS_MASTER && walletOn()) { try { walletSet(await sbFetch('/rest/v1/rpc/master_grant', { method: 'POST', body: { p_once: true } })); } catch (e) { /* 次に開いたときにもう一度 */ } }
   else if (IS_MASTER && shardOnAcc() && ACC.stats && !ACC.stats.masterGrant1) {
