@@ -2435,6 +2435,7 @@ function describe(a, rate, short) {
   if (a.wane) parts.push(short ? '欠け+1' : '相手の技をもう1つ欠けさせる');
   if (a.streak) parts.push(short ? `連勝+${a.streak}` : `自分の連勝+${a.streak}`);
   if (a.breakNow) parts.push(short ? `${BREAK_NAME}確定` : `勝つと${BREAK_NAME}確定`);
+  if (a.breakMul) parts.push(short ? `${BREAK_NAME}中ダメ×${a.breakMul}` : `${BREAK_NAME}中は与えるダメージ${a.breakMul}倍`);
   if (a.breakBelow) parts.push(short ? `HP${Math.round(a.breakBelow * 100)}%以下で${BREAK_NAME}確定` : `残りHP${Math.round(a.breakBelow * 100)}%以下なら、勝つと${BREAK_NAME}確定`);
   if (a.seal) parts.push(short ? '連勝封じ' : '相手の次の勝ちを連勝に数えない(連勝封じ)');
   if (a.keep) parts.push(short ? '連勝保護' : '次に負けても連勝が途切れない(連勝保護)');
@@ -2611,6 +2612,9 @@ function act(S, side, hand, log, isBreak) {
     const rate = rateOf(a, w, l, w.turn, isBreak);
     const dfs = dfsVs(w, l, isBreak);
     let d = damage(S, w, l, rate, isBreak);
+    // カジ【刻破】:奇数ラリー目の BREAK は3倍(刻破)、グーは BREAK 中2倍(噛み合えば6倍)
+    const ob = isBreak && traitOf(w, 'oddBreak'), om = ob && w.turn % 2 === 1 ? ob.mul : 1, bm = isBreak && a.breakMul ? a.breakMul : 1;
+    if (om * bm > 1) { d = Math.round(d * om * bm); if (om > 1) trig(w, 'oddBreak'); log(`　${[om > 1 && `「${ob.name}」×${om}`, bm > 1 && `「${a.name}」×${bm}`].filter(Boolean).join('・')} → ダメージ${om * bm}倍`); }
     // ウロ・叛の「数え線」:同じ手を出した回数ぶん、その手の技で受けるダメージが減る
     const cl = traitOf(l, 'countLine'), cn = cl ? (l['cnt_' + hand] || 0) - (isBreak ? 0 : 1) : 0;
     if (cl && cn > 0 && d > 0) { const cut = Math.min(cl.cap, cn * cl.v); d = Math.round(d * (1 - cut)); trig(l, 'countLine'); log(`　${nameOf(l)}の「${cl.name}」:${HANDS[hand].label}は${l['cnt_' + hand]}回目。ダメージ−${Math.round(cut * 100)}%`); }
@@ -4927,6 +4931,7 @@ function statusList(t, f) {
     if (f.boEnd == null) add(`全力·あと${left}`, `全力:技がすべて極大(勝ち負けあと${left}回。あいこは数えない)`, 'up');
     else add(`減速ATK−${Math.min(bo.cap, (f.turn + 1 - f.boEnd) * bo.step)}`, `全力のあとの減速:ATK−${Math.min(bo.cap, (f.turn + 1 - f.boEnd) * bo.step)}(毎ラリー−${bo.step}、最大−${bo.cap})`, 'down');
   }
+  { const ob = traitOf(f, 'oddBreak'); if (ob) add((f.turn + 1) % 2 === 1 ? `刻破 ${BREAK_NAME}×${ob.mul}` : '刻破 次の次', (f.turn + 1) % 2 === 1 ? `刻破:次のラリーは奇数ラリー目。ここで${BREAK_NAME}すると与えるダメージ${ob.mul}倍` : `刻破:次のラリーは偶数ラリー目(${BREAK_NAME}は等倍)。その次が${ob.mul}倍`, (f.turn + 1) % 2 === 1 ? 'up' : 'info'); }
   if (f.winAtk) add(`一瞬ATK+${f.winAtk}`, `止まれ、一瞬:ATK+${f.winAtk}(勝つたびに+。永続)`, 'up');
   if (f.kake) add(`欠け ${kakeList(f).map((h) => HANDS[h].label).join('・')}`, `欠け:${kakeList(f).map((h) => HANDS[h].label).join('・')}で勝っても技が出ない(ゼノ【欠月】が場にいる間)`, 'down');
   { const cl = traitOf(f, 'countLine'); if (cl && HAND_KEYS.some((h) => f['cnt_' + h])) add(`数え ${HAND_KEYS.map((h) => `${HANDS[h].label}${f['cnt_' + h] || 0}`).join('・')}`, `数え線:相手が出した手の回数 ${HAND_KEYS.map((h) => `${HANDS[h].label}${f['cnt_' + h] || 0}回`).join('・')}(2回目から1回につき受けるダメージ−${Math.round(cl.v * 100)}%、最大−${Math.round(cl.cap * 100)}%)`, 'up'); }
@@ -8085,10 +8090,10 @@ const STORY_CHARS = [
       paper:    { name: '背負う',   rate: RATE.normal, keep: 1 } } },
   // カジ【刻破】(★5):完全な攻撃型。守りを捨てて殴り切る
   { ...sChar('p_kaji_shi', 'st_kaji_kokuha', 'カジ【刻破】', 'st_kokuha', 1, 1), rarity: 5, role: '攻撃', hp: 8500, atk: 4500, dfs: 900, phys: 1.6, trait: null,
-    traits: [{ key: 'breakPierce', name: '刻破', desc: `${BREAK_NAME}の一撃は、相手の「受けるダメージを減らす効果」も無視する` },
+    traits: [{ key: 'oddBreak', name: '刻破', desc: `場に出て奇数ラリー目の${BREAK_NAME}は、与えるダメージ3倍`, mul: 3 },
       { key: 'winGrow', name: '止まれ、一瞬', desc: '勝つたびにATK+500(刻紋。永続。最大+3000)', add: 500, cap: 3000 }],
     actions: {
-      rock:     { name: '刻破り',             rate: RATE.max },
+      rock:     { name: '刻破り',             rate: RATE.max, breakMul: 2 },   // 刻破と噛み合えば6倍
       scissors: { name: '一瞬',               rate: RATE.big, streak: 1 },
       paper:    { name: '抜け落ちのない朝',   rate: RATE.huge } } },
   sChar('haya', 'st_haya', 'ハヤ・継矢', 'st_tsugiya', 1.4, 1.3),
