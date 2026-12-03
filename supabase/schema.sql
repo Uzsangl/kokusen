@@ -1718,3 +1718,6 @@ begin
 end $$;
 revoke execute on function public.a2hs_claim(text) from public, anon;
 grant execute on function public.a2hs_claim(text) to authenticated;
+
+-- part26:メール m004「登録者50人突破記念」
+insert into public.mail_gifts (id, shards) values ('m004', 1000) on conflict (id) do nothing;
