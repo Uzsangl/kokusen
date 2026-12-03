@@ -8066,7 +8066,8 @@ const krSel = () => { const st = typeof SOLO !== 'undefined' && STAGES.find((x) 
 const highLimit = () => MODE !== 'solo' || krSel();   // 降臨は★4以上の制限なし   // 刻練場は★4以上1体まで
 // その枚数制限で、このキャラをもう入れられないか
 const highFull = (ch, ids) => highLimit() && rarityOf(ch) >= 4 && ids.map(charById).filter((o) => o && rarityOf(o) >= 4).length >= HIGH_MAX;
-const sameClash = (ch, ids) => ids.map(charById).some((o) => o && (o.sameAs === ch.id || ch.sameAs === o.id));
+const sameOk = (a, b) => (a.sameOk || []).includes(b.id) || (b.sameOk || []).includes(a.id);   // 同じ人物でも一緒に入れてよい組み合わせ(レイとレイ・素顔)
+const sameClash = (ch, ids) => ids.map(charById).some((o) => o && (o.sameAs === ch.id || ch.sameAs === o.id) && !sameOk(ch, o));
 // 区分け:ベーシック(ガチャキャラ以外)/ アドバンス(すべて)。ソロはベーシックだけ
 const FORMATS = { basic: 'ベーシック', advance: 'アドバンス' };
 let FORMAT = 'basic';
@@ -8081,7 +8082,7 @@ function teamNg(ids, fmt = fmtNow()) {
   if (MODE === 'pvp' && cs.some((c) => c.storyOnly)) return '物語(仮)のキャラは、対人では使えません';
   if (cs.some((c) => !inFormat(c, fmt))) return `${FORMATS[fmt]}では使えないキャラが入っています`;
   if (highLimit() && cs.filter((c) => rarityOf(c) >= 4).length > HIGH_MAX) return '★4以上は1パーティに1枚までです';
-  if (cs.some((c) => cs.some((o) => o !== c && (o.sameAs === c.id || c.sameAs === o.id)))) return '同じ人物が入っています';
+  if (cs.some((c) => cs.some((o) => o !== c && (o.sameAs === c.id || c.sameAs === o.id) && !sameOk(c, o)))) return '同じ人物が入っています';
   return '';
 }
 // CPUのパーティ:おまかせ / 自分で選ぶ。キャラ選択では、どちらのパーティを選んでいるか(pickSide)を切り替える
@@ -8108,7 +8109,7 @@ const STORY_CHARS = [
     alsoFac: { faction: '零', with: 'rei' },
     traits: [...MUKAE_KIT.traits, { key: 'bond', name: '迎えの縁', desc: 'パーティにレイ(素顔も)がいると、零の陣営としても数える(零の陣営ボーナスも発動する)' }], actions: MUKAE_KIT.actions },
   // レイ・素顔(★4):仮面はもうないので変身しない。アワイで強化したレイより少し弱いくらいを、1枚でこなす
-  { ...sChar('rei', 'st_rei_sugao', 'レイ・素顔', 'st_sugao', 1, 1), rarity: 4, role: '素顔', hp: 15000, atk: 6000, dfs: 2200, phys: 1.0, trait: null,
+  { ...sChar('rei', 'st_rei_sugao', 'レイ・素顔', 'st_sugao', 1, 1), sameOk: ['rei'], rarity: 4, role: '素顔', hp: 15000, atk: 6000, dfs: 2200, phys: 1.0, trait: null,
     traits: [{ key: 'breakAmp', name: '素顔の刻', desc: `${BREAK_NAME}で与えるダメージ2倍`, mul: 2 },
       { key: 'outside', name: '仮面のない守り', desc: '受けるダメージ−25%', cut: 0.25 }],
     actions: {
