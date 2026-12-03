@@ -1998,7 +1998,9 @@ const pAct = (id) => [...CHARACTERS, ...SPECIAL_CHARS, ...GACHA_CHARS].find((x) 
 // ツル(メビウス)の「4つの席」:ミオ→トマリ→ハジメ→ウロの技を順に使う。どの席でもチョキで勝つと BREAK確定
 const SEATS = [['mio', 'ミオ'], ['tomari', 'トマリ'], ['hajime', 'ハジメ'], ['uro', 'ウロ']].map(([id, name]) => { const a = pAct(id); return { name, actions: { ...a, scissors: { ...a.scissors, breakNow: 1 } } }; });
 const WANE = { key: 'wane', name: '欠け', desc: '場に出たとき、相手の全員の技を1つずつ欠けさせる。欠けた手で勝っても技が出ない(ダメージ0)' };
-const EBB = { key: 'ebb', name: '逆流', desc: '相手の回復(技・特性)は、同じ量のダメージになる' };
+const EBB = { key: 'ebb', name: '逆流', desc: '自分の技の回復量が、そのまま相手への固定ダメージ(DFS無視)になる。相手の回復(技・特性)は、同じ量のダメージに変わる', self: true };
+// ゼノ【逆潮】の技:どの手にも回復がついている(回復したぶん、そのまま固定ダメージが飛ぶ)
+const SAKA_ACT = { rock: { name: '凪ぎ払い', rate: RATE.normal, heal: 1500, noheal: 3 }, scissors: { name: '引き潮', rate: RATE.normal, heal: 1500, mods: [foeAtk(500, 2)] }, paper: { name: '満ち引き', rate: RATE.normal, heal: 3000 } };
 const KNOT = { key: 'knot', name: '結び目', desc: '技はすべて連勝封じ(勝たれると、相手の次の勝ちを連勝に数えない)' };
 const HARD = { key: 'hardshell', name: '固結び', desc: 'DFSはデバフ・刻印・貫きで下がらない' };
 Object.assign(ENEMIES, {
@@ -2028,7 +2030,7 @@ Object.assign(ENEMIES, {
   s3_kake: pFoe('kasumi', 'ゼノ【欠月】', 200000, 1.7, { faction: '始', traits: [WANE],
     actions: { ...pAct('kasumi'), rock: { name: '月蝕', rate: RATE.big, wane: 1 } } }),
   s3_saka: pFoe('shio', 'ゼノ【逆潮】', 200000, 1.7, { faction: '始', traits: [EBB],
-    actions: { ...pAct('shio'), paper: { name: '満ち引き', rate: RATE.normal, tide: 3000 } } }),
+    actions: SAKA_ACT }),
   // ゼノ【結目】:カチカチ(DFSが高く、下げられない)なのに、連勝を封じてくる
   s3_musu: pFoe('moyai', 'ゼノ【結目】', 220000, 1.7, { faction: '始', dfs: 7000, traits: [HARD, KNOT],
     actions: { ...pAct('moyai'), rock: { name: '固結び', rate: RATE.huge } } }),
@@ -2040,8 +2042,8 @@ Object.assign(ENEMIES, {
   // 四章:三章のしかけが、本人がいると弱まる
   s4_kake: pFoe('kasumi', 'ゼノ【欠月】', 260000, 1.9, { faction: '始', traits: [{ ...WANE, name: '欠けたままで', desc: WANE.desc + '。ただしカスミが残っている間は、欠けた手でもカスミの同じ手の技が出る', kasumi: true }],
     actions: { ...pAct('kasumi'), rock: { name: '月蝕', rate: RATE.big, wane: 1 } } }),
-  s4_saka: pFoe('shio', 'ゼノ【逆潮】', 260000, 1.9, { faction: '始', traits: [{ ...EBB, name: '潮が戻る', desc: EBB.desc + '。ただしシオが場にいる間は逆に、シオの回復が2倍になる', shio: true }],
-    actions: { ...pAct('shio'), paper: { name: '満ち引き', rate: RATE.normal, tide: 3000 } } }),
+  s4_saka: pFoe('shio', 'ゼノ【逆潮】', 260000, 1.9, { faction: '始', traits: [{ ...EBB, name: '潮が戻る', desc: EBB.desc + '。ただしシオが場にいる間は、シオの回復が逆に2倍になる', shio: true }],
+    actions: SAKA_ACT }),
   s4_musu: pFoe('moyai', 'ゼノ【結目】', 280000, 1.9, { faction: '始', dfs: 6000, traits: [HARD, { ...KNOT, name: 'ほどける結び目', desc: KNOT.desc + '。ただしモヤイが場にいる間は封じられない', moyai: true }],
     actions: { ...pAct('moyai'), rock: { name: '結び直し', rate: RATE.huge } } }),
   // ゼノ(40年後のカジ)との一騎打ち:こちらはカジ1枚だけ。HPが30%を切ると手が鈍る
@@ -2053,7 +2055,7 @@ Object.assign(ENEMIES, {
     traits: [{ key: 'seats', name: '4つの席', desc: `ラリーごとに、ミオ→トマリ→ハジメ→ウロの順で技が入れ替わる。どの席でもチョキで勝つと${BREAK_NAME}確定`, acts: SEATS },
       { key: 'foresight', name: '先見', desc: `${BREAK_NAME}の一撃はATK+1250`, add: 1250 }],
     actions: SEATS[0].actions }),
-  s4_mob: pFoe('p_tsuru_ten', 'メビウス', 500000, 2.2, { faction: '隔絶',
+  s4_mob: pFoe('p_tsuru_ten', 'メビウス', 500000, 2.2, { faction: '隔絶', atk: 4000,
     traits: [{ key: 'secondWind', name: '輪', desc: '一度だけ、倒れたときに全回復して戻ってくる。戻ったとき、相手のレイが倒れ、カジはカジ【刻破】に変わる', hp: 1, ring: true },
       { key: 'erase', name: '消滅', desc: 'じゃんけんにグーで5回勝つと、相手の全員を消し去る(負け確定)', hand: 'rock', n: 5 }],
     actions: {
@@ -2677,6 +2679,14 @@ function act(S, side, hand, log, isBreak) {
   else if (a.heal && w.hp > 0) {   // 「時の報い」などで倒れたカードは回復しない
     const got = healOrEbb(S, w, side, a.heal, log);
     if (got != null) { S.hit.heal = got; log(`　${nameOf(w)}は${got}回復`); }
+    const eb = traitOf(w, 'ebb');   // ゼノ【逆潮】の「逆流」:技の回復量が、そのまま相手への固定ダメージになる(回復封じ中は出ない)
+    if (eb && eb.self && l.hp > 0) {
+      l.hp = Math.max(0, l.hp - a.heal);
+      undyingCheck(S, l, false, 1 - side, log);
+      S.ticks.push({ side: 1 - side, dmg: a.heal, label: eb.name });
+      trig(w, 'ebb');
+      log(`　${nameOf(w)}の「${eb.name}」:${nameOf(l)}に${a.heal}の固定ダメージ`);
+    }
   }
   if (a.tide && w.hp > 0 && l.hp > 0) {   // ゼノ【逆潮】の「満ち引き」:自分を回復し、同じ量のダメージを相手に与える(DFS無視)
     const before = w.hp;
