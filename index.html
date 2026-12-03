@@ -1994,16 +1994,67 @@ Object.assign(ENEMIES, {
 const pFoe = (id, name, hp, atkX, o) => { const c = [...CHARACTERS, ...SPECIAL_CHARS, ...GACHA_CHARS].find((x) => x.id === id);
   return { name, faction: c.faction, hp, atk: Math.round(c.atk * atkX / 10) * 10, dfs: c.dfs, phys: c.phys, boss: true, actions: c.actions, ...(c.traits ? { traits: c.traits } : c.trait ? { trait: c.trait } : {}), ...o }; };
 const zFoe = (id, name) => ({ ...ENEMIES[id], name });   // 一章の雑魚がゼノになった姿(数値はステージの倍率で強くする)
+const pAct = (id) => [...CHARACTERS, ...SPECIAL_CHARS, ...GACHA_CHARS].find((x) => x.id === id).actions;
+// ツル(メビウス)の「4つの席」:ミオ→トマリ→ハジメ→ウロの技を順に使う。どの席でもチョキで勝つと BREAK確定
+const SEATS = [['mio', 'ミオ'], ['tomari', 'トマリ'], ['hajime', 'ハジメ'], ['uro', 'ウロ']].map(([id, name]) => { const a = pAct(id); return { name, actions: { ...a, scissors: { ...a.scissors, breakNow: 1 } } }; });
+const WANE = { key: 'wane', name: '欠け', desc: '場に出たとき、相手の全員の技を1つずつ欠けさせる。欠けた手で勝っても技が出ない(ダメージ0)' };
+const EBB = { key: 'ebb', name: '逆流', desc: '相手の回復(技・特性)は、同じ量のダメージになる' };
+const KNOT = { key: 'knot', name: '結び目', desc: '技はすべて連勝封じ(勝たれると、相手の次の勝ちを連勝に数えない)' };
+const HARD = { key: 'hardshell', name: '固結び', desc: 'DFSはデバフ・刻印・貫きで下がらない' };
 Object.assign(ENEMIES, {
   s2_kasumi: pFoe('kasumi', 'カスミ', 45000, 1.3), s2_moto: pFoe('moto', 'モト・破戒', 50000, 1.3), s2_hajime: pFoe('hajime', 'ハジメ・揺', 50000, 1.4),
-  s2_tsuru: pFoe('p_tsuru_ten', 'ツル・天眼', 90000, 1.3), s2_uro: pFoe('uro', 'ウロ・叛', 150000, 1.5), s2_rei: pFoe('rei', 'レイ・素顔', 120000, 1.5),
+  // ツル・天眼:アドバンスの「天眼の果て」の第2形態のまま、HPだけ80000(オーナー決定)
+  s2_tsuru: (({ hiddenUntilActive, ...o }) => ({ ...o, name: 'ツル・天眼', hp: 80000 }))(ENEMIES.c5_tsuru),
+  // ウロ・叛:時蝕で削りながら、同じ手を数えて耐える
+  s2_uro: pFoe('uro', 'ウロ・叛', 150000, 1.5, {
+    traits: [{ key: 'oldwound', name: '古傷', desc: '時蝕は重ねがけで毎ラリーのダメージが加算。時蝕中の相手を攻撃するときATK+750', add: 750 },
+      { key: 'countLine', name: '数え線', desc: '相手が同じ手を出すたびに、その手の技で受けるダメージが減る(2回目から1回につき−6%、最大−60%)', v: 0.06, cap: 0.6 }],
+    actions: {
+      rock:     { name: '数え終わり', rate: RATE.huge, up: { rate: RATE.max, when: 'foeMost', v: 'scissors', text: '相手が一番多く出した手に勝ったとき極大' } },
+      scissors: { name: '膿み先',     rate: RATE.normal, poison: 5 },
+      paper:    { name: '古傷返し',   rate: RATE.normal, poison: 6, mods: [foeDfs(1000, 3)] } } }),
+  // レイ・素顔:回復・刻印・軽減で耐えて、場に出て6ラリー目からは BREAK の一撃が3倍
+  s2_rei: pFoe('rei', 'レイ・素顔', 120000, 1.5, {
+    traits: [{ key: 'regen', name: '素顔の息', desc: 'ラリーが終わるたびにHP1500回復', heal: 1500 },
+      { key: 'hazeMark', name: '刻む指', desc: '技を当てるたびに相手のATK−300(刻印。永続・重複可能。最大−1800)', v: 300, cap: 1800 },
+      { key: 'outside', name: '仮面のない守り', desc: '受けるダメージ−30%', cut: 0.3 },
+      { key: 'lateBreak', name: '迎えの一撃', desc: `場に出て6ラリー目以降、${BREAK_NAME}の一撃だけATKが3倍`, from: 6, mul: 3 }],
+    actions: {
+      rock:     { name: '白紙',         rate: RATE.huge },
+      scissors: { name: '先消し',       rate: RATE.big, seal: 1, mods: [foeAtk(1000, 2)] },
+      paper:    { name: '無かったこと', rate: RATE.normal, heal: 3000, keep: 1, cleanse: 1 } } }),
   sz_mask: zFoe('z_mask', 'ゼノ(零の仮面兵)'), sz_wind: zFoe('z_wind', 'ゼノ(零の雑魚)'), sz_sand: zFoe('z_sand', 'ゼノ(零の雑魚)'),
   sz_guard: zFoe('a_guard', 'ゼノ(錨の雑魚)'), sz_lamp: zFoe('a_lamp', 'ゼノ(錨の雑魚)'), sz_chain: zFoe('a_chain', 'ゼノ(錨の雑魚)'),
-  s3_kake: pFoe('kasumi', 'ゼノ【欠月】', 200000, 1.7, { faction: '始' }), s3_saka: pFoe('shio', 'ゼノ【逆潮】', 200000, 1.7, { faction: '始' }),
-  s3_musu: pFoe('moyai', 'ゼノ【結目】', 220000, 1.7, { faction: '始' }), s3_tsuru: pFoe('p_tsuru_ten', 'ツル・極眼', 300000, 1.8, { faction: '隔絶' }),
-  s4_kake: pFoe('kasumi', 'ゼノ【欠月】', 260000, 1.9, { faction: '始' }), s4_saka: pFoe('shio', 'ゼノ【逆潮】', 260000, 1.9, { faction: '始' }),
-  s4_musu: pFoe('moyai', 'ゼノ【結目】', 280000, 1.9, { faction: '始' }), s4_tm: pFoe('tsuru', 'ツル(メビウス)', 350000, 2.0, { faction: '隔絶' }),
-  s4_mob: pFoe('p_tsuru_ten', 'メビウス', 500000, 2.2, { faction: '隔絶' }),
+  s3_kake: pFoe('kasumi', 'ゼノ【欠月】', 200000, 1.7, { faction: '始', traits: [WANE],
+    actions: { ...pAct('kasumi'), rock: { name: '月蝕', rate: RATE.big, wane: 1 } } }),
+  s3_saka: pFoe('shio', 'ゼノ【逆潮】', 200000, 1.7, { faction: '始', traits: [EBB],
+    actions: { ...pAct('shio'), paper: { name: '満ち引き', rate: RATE.normal, tide: 3000 } } }),
+  // ゼノ【結目】:カチカチ(DFSが高く、下げられない)なのに、連勝を封じてくる
+  s3_musu: pFoe('moyai', 'ゼノ【結目】', 220000, 1.7, { faction: '始', dfs: 7000, traits: [HARD, KNOT],
+    actions: { ...pAct('moyai'), rock: { name: '固結び', rate: RATE.huge } } }),
+  // ツル・極眼:天眼のまま。グーのあいこでも連勝+1、BREAK するたびに相手の全員のDFS−500(ずっと)
+  s3_tsuru: pFoe('p_tsuru_ten', 'ツル・極眼', 300000, 1.8, { faction: '隔絶',
+    traits: [...[...CHARACTERS, ...SPECIAL_CHARS, ...GACHA_CHARS].find((x) => x.id === 'p_tsuru_ten').traits,
+      { key: 'drawStreak', name: '極眼の拳', desc: 'グーであいこになっても、連勝+1', hand: 'rock' },
+      { key: 'breakMark', name: '見下ろす眼', desc: `${BREAK_NAME}するたびに、相手の全員のDFS−500(刻印。永続・重複可能)`, v: 500 }] }),
+  // 四章:三章のしかけが、本人がいると弱まる
+  s4_kake: pFoe('kasumi', 'ゼノ【欠月】', 260000, 1.9, { faction: '始', traits: [{ ...WANE, name: '欠けたままで', desc: WANE.desc + '。ただしカスミが残っている間は、欠けた手でもカスミの同じ手の技が出る', kasumi: true }],
+    actions: { ...pAct('kasumi'), rock: { name: '月蝕', rate: RATE.big, wane: 1 } } }),
+  s4_saka: pFoe('shio', 'ゼノ【逆潮】', 260000, 1.9, { faction: '始', traits: [{ ...EBB, name: '潮が戻る', desc: EBB.desc + '。ただしシオが場にいる間は逆に、シオの回復が2倍になる', shio: true }],
+    actions: { ...pAct('shio'), paper: { name: '満ち引き', rate: RATE.normal, tide: 3000 } } }),
+  s4_musu: pFoe('moyai', 'ゼノ【結目】', 280000, 1.9, { faction: '始', dfs: 6000, traits: [HARD, { ...KNOT, name: 'ほどける結び目', desc: KNOT.desc + '。ただしモヤイが場にいる間は封じられない', moyai: true }],
+    actions: { ...pAct('moyai'), rock: { name: '結び直し', rate: RATE.huge } } }),
+  s4_tm: pFoe('tsuru', 'ツル(メビウス)', 350000, 2.0, { faction: '隔絶',
+    traits: [{ key: 'seats', name: '4つの席', desc: `ラリーごとに、ミオ→トマリ→ハジメ→ウロの順で技が入れ替わる。どの席でもチョキで勝つと${BREAK_NAME}確定`, acts: SEATS },
+      { key: 'foresight', name: '先見', desc: `${BREAK_NAME}の一撃はATK+1250`, add: 1250 }],
+    actions: SEATS[0].actions }),
+  s4_mob: pFoe('p_tsuru_ten', 'メビウス', 500000, 2.2, { faction: '隔絶',
+    traits: [{ key: 'secondWind', name: '輪', desc: '一度だけ、倒れたときに全回復して戻ってくる。戻ったとき、相手のレイが倒れ、カジはカジ【刻破】に変わる', hp: 1, ring: true },
+      { key: 'erase', name: '消滅', desc: 'じゃんけんにグーで5回勝つと、相手の全員を消し去る(負け確定)', hand: 'rock', n: 5 }],
+    actions: {
+      rock:     { name: '閉じる輪',     rate: RATE.big },
+      scissors: { name: '終わらない夏', rate: RATE.max, noheal: 3 },
+      paper:    { name: '巻き取り',     rate: RATE.normal, heal: 5000 } } }),
 });
 // ----- 刻の回廊の★2(ガチャのハズレ3体)・★3(ガチャの★3を強化した1体) -----
 const gFoe = (id, hp, atk, phys) => { const c = GACHA_CHARS.find((x) => x.id === id); return { name: c.name, faction: c.faction, hp, atk, dfs: c.dfs, phys: phys || c.phys, actions: c.actions, ...(c.trait ? { trait: c.trait } : {}), ...(c.traits ? { traits: c.traits } : {}) }; };
@@ -2017,6 +2068,8 @@ Object.assign(ENEMIES, {
 // 刻の回廊の名前(stage.corridor の番号)
 const CORRIDORS = { 1: '刻喰いの回廊', 2: '鏡の回廊', 3: '流星の回廊', 4: '灯と天眼の回廊' };
 
+// 四章の3つの道:ボスの前の3戦のうち、1〜3体がジャスティス(数は等しく抽選、場所もばらばら)
+const S4_JUSTICE = [[1 / 9, 'Jzz'], [1 / 9, 'zJz'], [1 / 9, 'zzJ'], [1 / 9, 'JJz'], [1 / 9, 'JzJ'], [1 / 9, 'zJJ'], [1 / 3, 'JJJ']];
 const STAGES = [
   { id: 'a1', faction: '錨', stars: 1, name: '港の見回り',   foes: ['a_guard', 'a_lamp', 'a_chain'], level: 1, hp: 0.55, atk: 1.0 },
   { id: 'a2', faction: '錨', stars: 2, name: '鎖の関所',     foes: ['a_chain', 'a_guard', 'a_lamp'], level: 1, hp: 1.21, atk: 1.0 },
@@ -2089,11 +2142,11 @@ const STAGES = [
   { id: 's3c1', story: 3, ph: '道3 トマリ', faction: 'トマリ', stars: 1, name: '結び目', foes: ['sz_lamp', 'sz_chain', 'sz_guard'], level: 3, hp: 2.5, atk: 1.4, intro: '港の門へ、ゼノたちが押し寄せる' },
   { id: 's3c2', story: 3, faction: 'トマリ', stars: 2, name: '見おぼえのある結び方', foes: ['sz_guard', 'sz_lamp', 'sz_chain'], level: 3, hp: 3.2, atk: 1.5, intro: 'トマリは、相手の結び方に見おぼえがあった' },
   { id: 's3c4', story: 3, faction: 'トマリ', stars: 4, name: '泊の門', foes: ['s3_musu'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'トマリ「行け。ここはわしが泊める」', outro: '勝った――はずだった。刻が巻き戻り、2度目は守れなかった' },
-  { id: 's3_5', story: 3, ph: '終盤', faction: '始', stars: 5, name: '最後の記録', foes: ['xeno_body', 'xeno_spirit'], level: 4, read: 1, hp: 1.3, atk: 1.2, bgm: 'xeno', intro: 'ミオは、最後まで記録を続ける', outro: 'ミオ「あなたは、カジさんです」' },
+  { id: 's3_5', story: 3, ph: '終盤', faction: '始', stars: 5, name: '最後の記録', foes: ['xa_body', 'xa_spirit'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'ミオは、最後まで記録を続ける', outro: 'ミオ「あなたは、カジさんです」' },
   { id: 's3_6', story: 3, faction: '隔絶', stars: 5, name: 'もう決まってるよ', foes: ['s3_tsuru'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', clearHp: 0.3, intro: '空間未生成地帯。ナギの体を抱えて、ツルが待っていた。「遅いよ。もう見たから」', outro: 'ツルは、ナギの体を連れて去った。「もう決まってるよ」' },
-  { id: 's4a', story: 4, ph: '3つの道', faction: 'モヤイ', stars: 4, name: '結び直す', foes: ['s4_musu'], level: 4, read: 0.6, hp: 1, atk: 1, need: ['moyai'], clearHp: 0.3, intro: 'モヤイが、自分のゼノと向き合う', outro: 'モヤイ「結び目はな、ほどけるから結び目なんだ」。ゼノ【結目】は消えた' },
-  { id: 's4b', story: 4, faction: 'シオ', stars: 4, name: '今の体を治す', foes: ['s4_saka'], level: 4, read: 0.6, hp: 1, atk: 1, need: ['shio'], clearHp: 0.3, intro: 'シオが、自分のゼノと向き合う', outro: 'シオ「痛みごと、今の体を治すの」。ゼノ【逆潮】は消えた' },
-  { id: 's4c', story: 4, faction: 'カスミ', stars: 4, name: '欠けたままで', foes: ['s4_kake'], level: 4, read: 0.6, hp: 1, atk: 1, need: ['kasumi'], clearHp: 0.3, intro: 'カスミが、自分のゼノと向き合う', outro: 'カスミ「欠けたままでいい」。ゼノ【欠月】は消えた' },
+  { id: 's4a', story: 4, ph: '3つの道', faction: 'モヤイ', stars: 4, name: '結び直す', foes: ['sz_guard', 'sz_lamp', 'sz_chain', 'qz_justice', 's4_musu'], level: 4, read: 0.6, hp: 4, atk: 1.8, justice: S4_JUSTICE, over: { qz_justice: { hp: 30000, atk: 3200 }, s4_musu: {} }, need: ['moyai'], clearHp: 0.3, intro: 'モヤイが、自分のゼノと向き合う', outro: 'モヤイ「結び目はな、ほどけるから結び目なんだ」。ゼノ【結目】は消えた' },
+  { id: 's4b', story: 4, faction: 'シオ', stars: 4, name: '今の体を治す', foes: ['sz_chain', 'sz_guard', 'sz_lamp', 'qz_justice', 's4_saka'], level: 4, read: 0.6, hp: 4, atk: 1.8, justice: S4_JUSTICE, over: { qz_justice: { hp: 30000, atk: 3200 }, s4_saka: {} }, need: ['shio'], clearHp: 0.3, intro: 'シオが、自分のゼノと向き合う', outro: 'シオ「痛みごと、今の体を治すの」。ゼノ【逆潮】は消えた' },
+  { id: 's4c', story: 4, faction: 'カスミ', stars: 4, name: '欠けたままで', foes: ['sz_mask', 'sz_wind', 'sz_sand', 'qz_justice', 's4_kake'], level: 4, read: 0.6, hp: 4, atk: 1.8, justice: S4_JUSTICE, over: { qz_justice: { hp: 30000, atk: 3200 }, s4_kake: {} }, need: ['kasumi'], clearHp: 0.3, intro: 'カスミが、自分のゼノと向き合う', outro: 'カスミ「欠けたままでいい」。ゼノ【欠月】は消えた' },
   { id: 's4_4', story: 4, ph: '終盤', faction: '始', stars: 4, name: '斬れなかった者', foes: ['xeno_body', 'xeno_spirit'], level: 4, read: 1, hp: 1.6, atk: 1.3, bgm: 'xeno', need: ['kaji'], ban: ['rei'], intro: '40年後のカジとの一騎打ち。レイは手を出さない', joins: ['st_ima'], outro: '「……俺は、斬れなかった。おまえは——」' },
   { id: 's4_5', story: 4, faction: '隔絶', stars: 5, name: 'あたしの席', foes: ['s4_tm'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', intro: 'ナギの体に入ったツル。「止めて、戻す」で引きはがそうとする' },
   { id: 's4_6', story: 4, faction: '隔絶', stars: 5, name: '今を守って', foes: ['s4_mob'], chainFrom: 's4_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', need: ['kaji', 'rei'], joins: ['st_kokuha', 'st_tsugiya'], intro: 'ツルが、ナギの顔と声で誘う。「輪の中なら、終わらない夏がある」', outro: 'レイがカジをかばって倒れる。カジ【刻破】。「止まれ。……一瞬でいい」\nナギ「ありがとう。……守ってくれたね、今を」\n——「……見えるか。抜け落ちのない朝だ」' },
@@ -2179,6 +2232,57 @@ const pct = (x) => Math.round(x * 100) + '%';
 // 特性は1つ(trait)か複数(traits)
 const traitsOf = (ch) => ch.traits || (ch.trait ? [ch.trait] : []);
 const traitOf = (card, key) => traitsOf(card.ch).find((t) => t.key === key) || null;
+const isCh = (c, id) => !!c && (c.ch.id === id || c.ch.sameAs === id);   // そのキャラ(別の姿も含む)か
+// 特性「逆流」(ゼノ【逆潮】):場の相手の回復は同じ量のダメージになる(-1)。shio:true なら、シオが場にいる間は逆に2倍(2)
+const ebbMode = (S, c) => { const side = S.teams.findIndex((t) => active(t) === c), f = side >= 0 ? active(S.teams[1 - side]) : null, e = f && f.hp > 0 ? traitOf(f, 'ebb') : null; return !e ? 0 : e.shio && isCh(c, 'shio') ? 2 : -1; };
+// 回復する。逆流なら、そのぶんダメージになる。戻り値は回復した量(ダメージになったときは null)
+function healOrEbb(S, c, side, v, log, label) {
+  const m = ebbMode(S, c);
+  if (m) trig(active(S.teams[1 - side]), 'ebb');
+  if (m < 0) { c.hp = Math.max(0, c.hp - v); undyingCheck(S, c, false, side, log); S.ticks.push({ side, dmg: v, label: '逆流' }); log(`　${nameOf(c)}の${label || '回復'}は「逆流」で${v}ダメージになった`); return null; }
+  const before = c.hp; c.hp = Math.min(c.max, c.hp + v * (m || 1)); return c.hp - before;
+}
+// 特性「欠け」(ゼノ【欠月】):欠けた手で勝っても技が出ない。kasumi:true なら、カスミが残っている間はカスミの同じ手の技が出る
+const kakeList = (c) => (c.kake ? c.kake.split(',') : []);
+function addKake(c) {
+  const left = HAND_KEYS.filter((h) => !kakeList(c).includes(h));
+  if (left.length <= 1) return null;   // 1つは残す
+  const h = left[Math.floor(Math.random() * left.length)];
+  c.kake = [...kakeList(c), h].join(',');   // 文字列で持つ(CPUが盤面を写して試すときに、元と共有しないため)
+  return h;
+}
+function wanedAct(S, c, hand) {
+  if (!kakeList(c).includes(hand)) return null;
+  const side = S.teams.findIndex((t) => t.cards.includes(c)), f = side >= 0 ? active(S.teams[1 - side]) : null, wn = f && f.hp > 0 ? traitOf(f, 'wane') : null;
+  if (!wn) return null;   // 欠月が場にいなければ欠けは効かない
+  const ks = wn.kasumi && S.teams[side].cards.find((x) => isCh(x, 'kasumi') && x.hp > 0 && x.result !== 'lose');
+  return ks ? { a: ks.actions[hand], sub: ks } : { a: null };
+}
+// 特性「消滅」(メビウス):相手の全員を消し去る(負け確定)
+function eraseTeam(S, side, log) {
+  const t = S.teams[side], last = t.cards.length - 1;
+  t.cards.forEach((c, i) => { c.hp = 0; c.revived = true; if (i !== last) c.result = 'lose'; });
+  t.idx = last; t.breakReady = false;
+  S.events.push({ type: 'mod', side, text: '消滅', good: false });
+  log(`　${t.label}の全員が消し去られた`);
+}
+// 特性「輪」(メビウス):戻ってきたとき、相手のレイが倒れ、カジがカジ【刻破】に変わる
+function ringTurn(S, side, log) {
+  const t = S.teams[side], alive = (c) => c.result !== 'lose' && c.hp > 0;
+  const rei = t.cards.find((c) => isCh(c, 'rei') && alive(c)), kaji = t.cards.find((c) => isCh(c, 'kaji') && alive(c));
+  if (rei) {
+    const i = t.cards.indexOf(rei);
+    rei.hp = 0;
+    if (i > t.idx) { t.cards.splice(i, 1); t.cards.splice(t.idx, 0, rei); rei.result = 'lose'; t.idx++; S.teams[1 - side].wins++; }   // 控えなら、倒れた側に回す
+    log(`　${nameOf(rei)}が${kaji ? nameOf(kaji) : '仲間'}をかばって倒れた`);
+  }
+  const kk = kaji && typeof STORY_CHARS !== 'undefined' ? STORY_CHARS.find((x) => x.id === 'st_kaji_kokuha') : null;
+  if (kk && kaji.ch.id !== kk.id) {
+    Object.assign(kaji, { ch: kk, hp: kk.hp, max: kk.hp, atk: kk.atk, dfs: kk.dfs, actions: kk.actions, form: 0, mods: kaji.mods.filter((m) => m.v > 0), poison: 0, poisonDmg: 0, poisonStacks: 0, noHeal: 0 });
+    S.events.push({ type: 'transform', side });
+    log(`　カジが「カジ【刻破】」に変わった(HP${kk.hp}・ATK${kk.atk})`);
+  }
+}
 // カサネの「刻の傷跡」:同じパーティのカサネが倒れていれば、味方トキバミの「時の外側」「刻喰い」が強くなる倍率
 const kasaneAmp = (S, card) => { if (card.ch.id !== 'p_tokibami') return 1; const tm = S && S.teams ? S.teams.find((t) => t.cards.includes(card)) : null, k = tm && tm.cards.filter((c) => c.hp <= 0).map((c) => traitOf(c, 'kasaneAmp')).find(Boolean); return k ? k.mul : 1; };
 
@@ -2229,6 +2333,7 @@ function upActive(a, att, def, n, isBreak) {
   if (u.when === 'captured') return !!att.captured;
   if (u.when === 'foeDfsAtLeast') return dfsOf(def, false) >= u.v;
   if (u.when === 'moodMax') { const m = traitOf(att, 'mood'); return !!m && (att.mood || 0) >= m.cap; }   // エモ:ごきげんが最大
+  if (u.when === 'foeMost') { const m = Math.max(...HAND_KEYS.map((h) => att['cnt_' + h] || 0)); return m > 0 && (att['cnt_' + u.v] || 0) === m; }   // 数え終わり:相手が一番多く出した手
   if (u.when === 'analyzed') return !!att.anaOn;   // リズ:解析が効いている
   return false;
 }
@@ -2305,6 +2410,8 @@ function describe(a, rate, short) {
   if (a.poison) parts.push(short ? `時蝕${a.poison}` : `時蝕${a.poison}ラリー`);
   if (a.cleanse) parts.push(short ? 'デバフ・時蝕解除' : '自分のデバフと時蝕を消す');
   if (a.cure) parts.push(short ? '時蝕解除' : '自分の時蝕を消す');
+  if (a.tide) parts.push(short ? `HP${a.tide}回復・${a.tide}ダメージ` : `自分のHPを${a.tide}回復し、相手に${a.tide}ダメージ(DFS無視)`);
+  if (a.wane) parts.push(short ? '欠け+1' : '相手の技をもう1つ欠けさせる');
   if (a.streak) parts.push(short ? `連勝+${a.streak}` : `自分の連勝+${a.streak}`);
   if (a.breakNow) parts.push(short ? `${BREAK_NAME}確定` : `勝つと${BREAK_NAME}確定`);
   if (a.seal) parts.push(short ? '連勝封じ' : '相手の次の勝ちを連勝に数えない(連勝封じ)');
@@ -2416,7 +2523,15 @@ function cardEnter(S, side, log) {
     if (ed > ea) { fo.atk += ed - ea; fo.dfs += ea - ed; (c.fired = c.fired || []).push('swapStats'); log(`　${nameOf(c)}の「憂い」:${nameOf(fo)}のATKとDFSが入れ替わった(ATK${baseAtk(fo)}・DFS${dfsOf(fo, false)})`); }
   }
   if (fo) { aweCheck(S, c, fo, log); aweCheck(S, fo, c, log); }   // 自分がオソレのとき/相手のオソレの前に出たとき
+  const wn = traitOf(c, 'wane');   // ゼノ【欠月】の「欠け」:場に出たとき、相手の全員の技を1つずつ欠けさせる
+  if (wn && fo) {
+    S.teams[1 - side].cards.forEach((x) => { if (x.result !== 'lose' && x.hp > 0) addKake(x); });
+    trig(c, 'wane');
+    log(`　${nameOf(c)}の「${wn.name}」:${S.teams[1 - side].cards.filter((x) => x.kake).map((x) => `${nameOf(x)}の${kakeList(x).map((h) => HANDS[h].label).join('・')}`).join('、')}が欠けた`);
+  }
 }
+// 特性「4つの席」(ツル(メビウス)):ラリーごとに、技が順に入れ替わる。次のラリーの技を先に置いておく(画面とCPUの読みに使う)
+const seatNext = (S) => S.teams.forEach((t) => { const c = active(t), se = c && traitOf(c, 'seats'); if (se && c.hp > 0) { const k = c.turn % se.acts.length; c.actions = se.acts[k].actions; c.seat = se.acts[k].name; } });
 // 交代のあと・試合の始めに、両方の場のカードについて呼ぶ
 const enterAll = (S, log) => S.teams.forEach((t, side) => { if (t.idx < t.cards.length) cardEnter(S, side, log); });
 function beginRally(S, log) {
@@ -2460,12 +2575,23 @@ function act(S, side, hand, log, isBreak) {
   let t;
   // 降臨のリズ「棄却」:相手のチョキの技は、効果のないただの大ダメージになる
   if (hand === 'scissors' && (t = traitOf(l, 'nullScissors')) && a.rate) { a = { name: a.name, rate: RATE.big }; trig(l, 'nullScissors'); }
+  const wd = wanedAct(S, w, hand);   // 欠け
+  if (wd && !wd.a) {
+    trig(l, 'wane');
+    S.hit = { side, dmg: 0, heal: 0, rate: 0, half: false };
+    log(`${wt.label}の${nameOf(w)}:${HANDS[hand].label} →「${a.name}」は欠けている。技が出ない`);
+    return;
+  }
+  if (wd) { a = wd.a; log(`　「欠け」をカスミの技が埋めた`); }
   log(`${wt.label}の${nameOf(w)}:${HANDS[hand].label} →「${a.name}」`);
   S.hit = { side, dmg: 0, heal: 0, rate: 0, half: false };   // 画面表示用:このアクションで与えたダメージと回復量
   if (a.rate) {
     const rate = rateOf(a, w, l, w.turn, isBreak);
     const dfs = dfsVs(w, l, isBreak);
     let d = damage(S, w, l, rate, isBreak);
+    // ウロ・叛の「数え線」:同じ手を出した回数ぶん、その手の技で受けるダメージが減る
+    const cl = traitOf(l, 'countLine'), cn = cl ? (l['cnt_' + hand] || 0) - (isBreak ? 0 : 1) : 0;
+    if (cl && cn > 0 && d > 0) { const cut = Math.min(cl.cap, cn * cl.v); d = Math.round(d * (1 - cut)); trig(l, 'countLine'); log(`　${nameOf(l)}の「${cl.name}」:${HANDS[hand].label}は${l['cnt_' + hand]}回目。ダメージ−${Math.round(cut * 100)}%`); }
     w.atkUp = 0;
     l.dfsUp = 0;
     // 降臨のエモ「本音」:HPが一定(★5は50000)を下回る一撃は、そこで止まる。そのあとはBREAKのダメージを受けず、受けるはずだったダメージをそのまま返す
@@ -2540,11 +2666,19 @@ function act(S, side, hand, log, isBreak) {
   if (a.heal && S.kr && side === 0) log(`　刻練場では、こちらは回復できない`);
   else if (a.heal && w.noHeal > 0) log(`　${nameOf(w)}は回復を封じられている`);
   else if (a.heal && w.hp > 0) {   // 「時の報い」などで倒れたカードは回復しない
-    const before = w.hp;
-    w.hp = Math.min(w.max, w.hp + a.heal);
-    S.hit.heal = w.hp - before;
-    log(`　${nameOf(w)}は${w.hp - before}回復`);
+    const got = healOrEbb(S, w, side, a.heal, log);
+    if (got != null) { S.hit.heal = got; log(`　${nameOf(w)}は${got}回復`); }
   }
+  if (a.tide && w.hp > 0 && l.hp > 0) {   // ゼノ【逆潮】の「満ち引き」:自分を回復し、同じ量のダメージを相手に与える(DFS無視)
+    const before = w.hp;
+    if (w.noHeal <= 0) w.hp = Math.min(w.max, w.hp + a.tide);
+    l.hp = Math.max(0, l.hp - a.tide);
+    undyingCheck(S, l, false, 1 - side, log);
+    S.hit.heal += w.hp - before;
+    S.ticks.push({ side: 1 - side, dmg: a.tide, label: a.name });
+    log(`　${nameOf(w)}は${w.hp - before}回復し、${nameOf(l)}に${a.tide}ダメージ`);
+  }
+  if (a.wane && l.hp > 0) { const h = addKake(l); if (h) { S.events.push({ type: 'mod', side: 1 - side, text: '欠け', good: false }); log(`　${nameOf(l)}の${HANDS[h].label}の技が欠けた`); } }   // 月蝕
   if (a.cleanse || a.cure) {
     const had = w.poison > 0 || (a.cleanse && w.mods.some((m) => m.v < 0));
     if (a.cleanse) w.mods = w.mods.filter((m) => m.v > 0);
@@ -2627,6 +2761,8 @@ function act(S, side, hand, log, isBreak) {
   if (a.breakNow && !isBreak && w.hp > 0) wt.forceBreak = true;   // この技で勝つと、連勝の数に関係なく BREAK
   if (a.resetStreak) { lt.streak = 0; lt.keep = false; log(`　${lt.label}の連勝が0に戻された`); }
   if (a.seal) lt.sealed = true;
+  const kn = traitOf(w, 'knot');   // ゼノ【結目】の「結び目」:どの技も連勝封じ(moyai:true ならモヤイが場にいる間は封じない)
+  if (kn && w.hp > 0 && !(kn.moyai && isCh(l, 'moyai'))) { lt.sealed = true; trig(w, 'knot'); }
   if (a.keep) wt.keep = true;
   const next = wt.cards[wt.idx + 1];
   if (next && traitOf(next, 'void')) { /* ウツロには渡らない */ } else if (next && a.nextAtkUp) { next.atkUp = Math.max(next.atkUp, a.nextAtkUp); relay(wt, 'na:' + a.name, a.name, `次の番手(${dispName(next.ch)})の最初の攻撃ATK+${next.atkUp}(重複不可)`); }
@@ -2713,12 +2849,10 @@ function endRally(S, log, winSide) {
       log(`　${t.label}の${nameOf(f)}は時蝕で${f.poisonDmg}ダメージ`);
       if (f.poison === 0) { f.poisonDmg = 0; f.poisonStacks = 0; }
     }
-    if ((tr = traitOf(f, 'regen')) && f.hp > 0 && f.hp < f.max && f.noHeal <= 0 && !(S.kr && side === 0)) {
-      const before = f.hp;
-      f.hp = Math.min(f.max, f.hp + tr.heal);
-      S.ticks.push({ side, heal: f.hp - before });
+    if ((tr = traitOf(f, 'regen')) && f.hp > 0 && (f.hp < f.max || ebbMode(S, f) < 0) && f.noHeal <= 0 && !(S.kr && side === 0)) {
       trig(f, 'regen');
-      log(`　${t.label}の${nameOf(f)}は「${tr.name}」で${f.hp - before}回復`);
+      const got = healOrEbb(S, f, side, tr.heal, log, `「${tr.name}」`);
+      if (got != null) { S.ticks.push({ side, heal: got }); log(`　${t.label}の${nameOf(f)}は「${tr.name}」で${got}回復`); }
     }
     // 特性「燃え尽き」:ラリーが終わるたびに自分のHPが削れる(全力を出し続ける代わり)
     if ((tr = traitOf(f, 'selfBurn')) && f.hp > 0) {
@@ -2762,8 +2896,9 @@ function endRally(S, log, winSide) {
     const f = active(t), sw = traitOf(f, 'secondWind');
     if (f.hp > 0 || !sw || f.revived || (S.kr && side === 0)) return;
     f.revived = true; f.hp = Math.round(f.max * sw.hp); trig(f, 'secondWind');
-    S.events.push({ type: 'mod', side, text: '立ち直り', good: true });
-    log(`　${t.label}の${nameOf(f)}の「${sw.name}」:HP${f.hp}で立ち上がった`);
+    S.events.push({ type: 'mod', side, text: sw.name, good: true });
+    log(`　${t.label}の${nameOf(f)}の「${sw.name}」:HP${f.hp}で${sw.ring ? '戻ってきた' : '立ち上がった'}`);
+    if (sw.ring) ringTurn(S, 1 - side, log);
   });
   // 特性「離脱」:倒れたとき一度だけ、別の姿で場に残る(撃破には数えない)
   S.teams.forEach((t, side) => {
@@ -2894,6 +3029,8 @@ function rallyCore(S, hand0, hand1, log) {
   S.hist.push([hand0, hand1]);
   log(`— ラリー${S.rally + 1}:あなた ${HANDS[hand0].label} / CPU ${HANDS[hand1].label} —`);
   beginRally(S, log);
+  // ウロ・叛の「数え線」:相手が出した手を数える
+  S.teams.forEach((t, side) => { const f = active(S.teams[1 - side]), k = 'cnt_' + (side === 0 ? hand0 : hand1); if (f && traitOf(f, 'countLine')) f[k] = (f[k] || 0) + 1; });
   const r = judge(hand0, hand1);
   const winSide = r === 0 ? -1 : r > 0 ? 0 : 1;
   if (r === 0) {
@@ -2901,10 +3038,10 @@ function rallyCore(S, hand0, hand1, log) {
     // 特性「凪の間」:あいこのたびに回復する
     S.teams.forEach((t) => {
       const c = active(t), dh = traitOf(c, 'drawHeal');
-      if (!dh || c.hp <= 0 || c.noHeal > 0 || c.hp >= c.max || (S.kr && t === S.teams[0])) return;
-      const before = c.hp; c.hp = Math.min(c.max, c.hp + dh.heal); trig(c, 'drawHeal');
-      S.ticks.push({ side: S.teams.indexOf(t), heal: c.hp - before });
-      log(`　${t.label}の${nameOf(c)}の「${dh.name}」:${c.hp - before}回復`);
+      if (!dh || c.hp <= 0 || c.noHeal > 0 || (c.hp >= c.max && ebbMode(S, c) >= 0) || (S.kr && t === S.teams[0])) return;
+      trig(c, 'drawHeal');
+      const got = healOrEbb(S, c, S.teams.indexOf(t), dh.heal, log, `「${dh.name}」`);
+      if (got != null) { S.ticks.push({ side: S.teams.indexOf(t), heal: got }); log(`　${t.label}の${nameOf(c)}の「${dh.name}」:${got}回復`); }
     });
     // ウツロの「無の間」:あいこのたびに、相手に大ダメージ(「虚」を当てていれば2倍)
     S.teams.forEach((t, side) => {
@@ -2919,10 +3056,11 @@ function rallyCore(S, hand0, hand1, log) {
       log(`　${t.label}の${nameOf(c)}の「${ds.name}」:${nameOf(foe)}に${d}ダメージ`);
     });
     // 特性「逆巻き」:あいこでも連勝が1増える
-    S.teams.forEach((t) => {
-      if (!traitOf(active(t), 'drawStreak')) return;
+    S.teams.forEach((t, side) => {
+      const ds = traitOf(active(t), 'drawStreak');
+      if (!ds || (ds.hand && (side === 0 ? hand0 : hand1) !== ds.hand)) return;   // hand:その手のあいこだけ
       t.streak++; trig(active(t), 'drawStreak');
-      log(`　${t.label}の${nameOf(active(t))}の「逆巻き」:あいこでも連勝+1`);
+      log(`　${t.label}の${nameOf(active(t))}の「${ds.name}」:あいこでも連勝+1`);
       if (t.streak >= BREAK_STREAK) { t.streak = 0; t.breakReady = true; log(`　${t.label}が${BREAK_STREAK}連勝 → ${BREAK_NAME}!`); }
     });
   } else {
@@ -2931,6 +3069,13 @@ function rallyCore(S, hand0, hand1, log) {
     if (lt.keep) { lt.keep = false; log(`　${lt.label}の連勝は途切れなかった`); }
     else lt.streak = 0;
     act(S, side, side === 0 ? hand0 : hand1, log);
+    // メビウスの「消滅」:決まった手で決まった回数勝つと、相手の全員を消し去る
+    const ew = active(wt), er = traitOf(ew, 'erase');
+    if (er && ew.hp > 0 && (side === 0 ? hand0 : hand1) === er.hand) {
+      ew.eraseN = (ew.eraseN || 0) + 1; trig(ew, 'erase');
+      log(`　${nameOf(ew)}の「${er.name}」:${ew.eraseN}/${er.n}`);
+      if (ew.eraseN >= er.n) eraseTeam(S, 1 - side, log);
+    }
     // 特性「連射」:勝つたびに次の攻撃が強くなり、負けると消える
     const ws = active(wt), ls = active(lt);
     if (traitOf(ws, 'winStack') && ws.hp > 0) ws.stackAtk = (ws.stackAtk || 0) + traitOf(ws, 'winStack').v;
@@ -2947,6 +3092,7 @@ function rallyCore(S, hand0, hand1, log) {
     }
   }
   endRally(S, log, winSide);
+  seatNext(S);
   // リズの「解析」:相手が同じ手を2回続けたら、次のラリーで技が1段階強くなる
   S.teams.forEach((t, side) => { const c = active(t); if (c) c.anaOn = !!traitOf(c, 'analyze') && preyTarget(S, side) != null; });
   return r;
@@ -2965,6 +3111,9 @@ function breakRallyCore(S, side, hand, log) {
   if (grow && me.hp > 0) { trig(me, 'breakGrow'); me.growAtk = (me.growAtk || 0) + grow.add; log(`　${nameOf(me)}の「${grow.name}」:ATK+${grow.add}(合計+${me.growAtk})`); }
   // 特性「三刻の重ね」:BREAKで停止・跳躍・遡行を1回ずつ当てると、「時の外側」が消える
   const foe = active(S.teams[1 - side]);
+  // ツル・極眼の「見下ろす眼」:BREAKするたびに、相手の全員のDFSがずっと下がる
+  const bm = traitOf(me, 'breakMark');
+  if (bm && me.hp > 0) { S.teams[1 - side].cards.forEach((c) => { if (c.result !== 'lose' && c.hp > 0 && !traitOf(c, 'void')) c.markDfs -= bm.v; }); trig(me, 'breakMark'); S.events.push({ type: 'mod', side: 1 - side, text: '全員DFS刻印', good: false }); log(`　${nameOf(me)}の「${bm.name}」:${S.teams[1 - side].label}の全員のDFS−${bm.v}(刻印。永続)`); }
   if (traitOf(foe, 'weakness') && !foe.captured && foe.hp > 0 && S.hit && S.hit.dmg > 0) {
     const got = new Set((foe.seals || '').split(',').filter(Boolean)).add(hand);
     foe.seals = [...got].join(',');   // 文字列で持つ(CPUが盤面を写して試すときに、元と共有しないため)
@@ -2976,6 +3125,7 @@ function breakRallyCore(S, side, hand, log) {
     }
   }
   endRally(S, log, side);
+  seatNext(S);
   S.teams.forEach((t) => { const c = active(t); if (c) c.anaOn = false; });   // 解析は、次のじゃんけんのラリーまで持ち越さない
 }
 
@@ -4727,6 +4877,10 @@ function statusList(t, f) {
     if (f.boEnd == null) add(`全力·あと${left}`, `全力:技がすべて極大(勝ち負けあと${left}回。あいこは数えない)`, 'up');
     else add(`減速ATK−${Math.min(bo.cap, (f.turn + 1 - f.boEnd) * bo.step)}`, `全力のあとの減速:ATK−${Math.min(bo.cap, (f.turn + 1 - f.boEnd) * bo.step)}(毎ラリー−${bo.step}、最大−${bo.cap})`, 'down');
   }
+  if (f.kake) add(`欠け ${kakeList(f).map((h) => HANDS[h].label).join('・')}`, `欠け:${kakeList(f).map((h) => HANDS[h].label).join('・')}で勝っても技が出ない(ゼノ【欠月】が場にいる間)`, 'down');
+  { const cl = traitOf(f, 'countLine'); if (cl && HAND_KEYS.some((h) => f['cnt_' + h])) add(`数え ${HAND_KEYS.map((h) => `${HANDS[h].label}${f['cnt_' + h] || 0}`).join('・')}`, `数え線:相手が出した手の回数 ${HAND_KEYS.map((h) => `${HANDS[h].label}${f['cnt_' + h] || 0}回`).join('・')}(2回目から1回につき受けるダメージ−${Math.round(cl.v * 100)}%、最大−${Math.round(cl.cap * 100)}%)`, 'up'); }
+  { const er = traitOf(f, 'erase'); if (er && f.eraseN) add(`消滅 ${f.eraseN}/${er.n}`, `消滅:${HANDS[er.hand].label}で${er.n}回勝つと、相手の全員を消し去る(いま${f.eraseN}回)`, 'down'); }
+  if (f.seat) add(`${f.seat}の席`, `4つの席:次のラリーは${f.seat}の技(チョキで勝つと${BREAK_NAME}確定)`, 'info');
   if (f.stackAtk) add(`連射ATK+${f.stackAtk}`, `連射:次の攻撃ATK+${f.stackAtk}(負けると消える)`, 'up');
   const rite = traitOf(f, 'rewindRite');
   if (rite) add(`巻き戻しまで${Math.max(0, rite.limit - f.turn)}`, `巻き戻しまで残り${Math.max(0, rite.limit - f.turn)}ラリー`, 'info');
@@ -4753,6 +4907,9 @@ function actHtml(card, foe, h, isBreak) {
   const a = nul ? { name: card.actions[h].name, rate: RATE.big } : card.actions[h];
   // 今出せる威力(特性「全力」などで変わる分も込み):極大は赤(hot)、特大はオレンジ(warm)
   const rate = a.rate ? rateOf(a, card, foe, card.turn + 1, isBreak) : 0, changed = rate && rate !== a.rate, hot = rate >= RATE.max, warm = !hot && rate >= RATE.huge;
+  const wd = S && wanedAct(S, card, h);   // 欠け
+  if (wd && !wd.a) return { hot: false, warm: false, html: `<span class="ico">${HANDS[h].icon}</span><span class="txt"><b>${HANDS[h].power}「${a.name}」</b>欠け:勝っても技が出ない</span>` };
+  if (wd) return { hot, warm, html: `<span class="ico">${HANDS[h].icon}</span><span class="txt"><b>${HANDS[h].power}「${wd.a.name}」</b>欠け→カスミの技:${describe(wd.a, 0, true)}</span>` };
   return { hot, warm, html: `<span class="ico">${HANDS[h].icon}</span><span class="txt"><b>${HANDS[h].power}「${a.name}」</b>${describe(a, changed ? rate : 0, true)}${nul ? '(棄却:効果なし)' : ''}</span>` };
 }
 
