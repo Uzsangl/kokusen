@@ -2044,6 +2044,11 @@ Object.assign(ENEMIES, {
     actions: { ...pAct('shio'), paper: { name: '満ち引き', rate: RATE.normal, tide: 3000 } } }),
   s4_musu: pFoe('moyai', 'ゼノ【結目】', 280000, 1.9, { faction: '始', dfs: 6000, traits: [HARD, { ...KNOT, name: 'ほどける結び目', desc: KNOT.desc + '。ただしモヤイが場にいる間は封じられない', moyai: true }],
     actions: { ...pAct('moyai'), rock: { name: '結び直し', rate: RATE.huge } } }),
+  // ゼノ(40年後のカジ)との一騎打ち:こちらはカジ1枚だけ。HPが30%を切ると手が鈍る
+  s4_zeno: pFoe('p_xeno', 'ゼノ', 30000, 0.8, { dfs: 2500,
+    traits: [{ key: 'hardshell', name: '鋼の刻', desc: 'DFSはデバフ・刻印・貫きで下がらない' },
+      { key: 'dull', name: '斬れなかった', desc: '残りHPが30%を切ると手が鈍る(3つの手を同じ割合で出す)', below: 0.3 }],
+    actions: { ...pAct('p_xeno'), rock: { name: '止まれ・未来', rate: RATE.huge } } }),
   s4_tm: pFoe('tsuru', 'ツル(メビウス)', 350000, 2.0, { faction: '隔絶',
     traits: [{ key: 'seats', name: '4つの席', desc: `ラリーごとに、ミオ→トマリ→ハジメ→ウロの順で技が入れ替わる。どの席でもチョキで勝つと${BREAK_NAME}確定`, acts: SEATS },
       { key: 'foresight', name: '先見', desc: `${BREAK_NAME}の一撃はATK+1250`, add: 1250 }],
@@ -2147,7 +2152,7 @@ const STAGES = [
   { id: 's4a', story: 4, ph: '3つの道', faction: 'モヤイ', stars: 4, name: '結び直す', foes: ['sz_guard', 'sz_lamp', 'sz_chain', 'qz_justice', 's4_musu'], level: 4, read: 0.6, hp: 4, atk: 1.8, justice: S4_JUSTICE, over: { qz_justice: { hp: 30000, atk: 3200 }, s4_musu: {} }, need: ['moyai'], clearHp: 0.3, intro: 'モヤイが、自分のゼノと向き合う', outro: 'モヤイ「結び目はな、ほどけるから結び目なんだ」。ゼノ【結目】は消えた' },
   { id: 's4b', story: 4, faction: 'シオ', stars: 4, name: '今の体を治す', foes: ['sz_chain', 'sz_guard', 'sz_lamp', 'qz_justice', 's4_saka'], level: 4, read: 0.6, hp: 4, atk: 1.8, justice: S4_JUSTICE, over: { qz_justice: { hp: 30000, atk: 3200 }, s4_saka: {} }, need: ['shio'], clearHp: 0.3, intro: 'シオが、自分のゼノと向き合う', outro: 'シオ「痛みごと、今の体を治すの」。ゼノ【逆潮】は消えた' },
   { id: 's4c', story: 4, faction: 'カスミ', stars: 4, name: '欠けたままで', foes: ['sz_mask', 'sz_wind', 'sz_sand', 'qz_justice', 's4_kake'], level: 4, read: 0.6, hp: 4, atk: 1.8, justice: S4_JUSTICE, over: { qz_justice: { hp: 30000, atk: 3200 }, s4_kake: {} }, need: ['kasumi'], clearHp: 0.3, intro: 'カスミが、自分のゼノと向き合う', outro: 'カスミ「欠けたままでいい」。ゼノ【欠月】は消えた' },
-  { id: 's4_4', story: 4, ph: '終盤', faction: '始', stars: 4, name: '斬れなかった者', foes: ['xeno_body', 'xeno_spirit'], level: 4, read: 1, hp: 1.6, atk: 1.3, bgm: 'xeno', need: ['kaji'], ban: ['rei'], intro: '40年後のカジとの一騎打ち。レイは手を出さない', joins: ['st_ima'], outro: '「……俺は、斬れなかった。おまえは——」' },
+  { id: 's4_4', story: 4, ph: '終盤', faction: '始', stars: 4, name: '斬れなかった者', foes: ['s4_zeno'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', need: ['kaji'], ban: ['rei'], solo1: 'kaji', intro: '40年後のカジとの一騎打ち。レイは手を出さない(カジ1枚だけで戦う)', joins: ['st_ima'], outro: '「……俺は、斬れなかった。おまえは——」' },
   { id: 's4_5', story: 4, faction: '隔絶', stars: 5, name: 'あたしの席', foes: ['s4_tm'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', intro: 'ナギの体に入ったツル。「止めて、戻す」で引きはがそうとする' },
   { id: 's4_6', story: 4, faction: '隔絶', stars: 5, name: '今を守って', foes: ['s4_mob'], chainFrom: 's4_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', need: ['kaji', 'rei'], joins: ['st_kokuha', 'st_tsugiya'], intro: 'ツルが、ナギの顔と声で誘う。「輪の中なら、終わらない夏がある」', outro: 'レイがカジをかばって倒れる。カジ【刻破】。「止まれ。……一瞬でいい」\nナギ「ありがとう。……守ってくれたね、今を」\n——「……見えるか。抜け落ちのない朝だ」' },
 ];
@@ -3269,7 +3274,7 @@ const PERSONA_OF = {
   c3_mata: 'rewind', c3_ai: 'rewind', c3_ebira: 'rage', c3_iso: 'guard',
   c4_toki: 'prey', c4_kagami: 'sight', c4_nagare: 'rage', c4_tomoshi: 'guard',
   s2_kasumi: 'rewind', s2_moto: 'prey', s2_hajime: 'guard', s2_tsuru: 'sight', s2_uro: 'rewind', s2_rei: 'rewind', s3_kake: 'rewind', s3_saka: 'guard', s3_musu: 'guard', s3_tsuru: 'sight',
-  s4_kake: 'rewind', s4_saka: 'guard', s4_musu: 'guard', s4_tm: 'sight', s4_mob: 'abyss',
+  s4_kake: 'rewind', s4_saka: 'guard', s4_musu: 'guard', s4_tm: 'sight', s4_mob: 'abyss', s4_zeno: 'rage',
   c5_xeno_body: 'rage', c5_xeno_spirit: 'abyss', xa_body: 'rage', xa_spirit: 'abyss', c5_mask: 'sight', c5_nagare: 'rage', c5_tsuru: 'sight', c5_tsuru1: 'sight',
 };
 // カジ【始】は残りHPで性格が変わる(激昂 → 天眼 → 捕食)。性格は裏の数値なので画面には出さない
@@ -3491,6 +3496,8 @@ function personaHabit(S, side, kind, mix) {
 
 // CPUの手と、そのときのセリフ。side はCPUの側、level は難易度
 function aiHand(S, side, level) {
+  const me0 = active(S.teams[side]), dl = side === 1 && me0 && traitOf(me0, 'dull');
+  if (dl && me0.hp <= me0.max * dl.below) { trig(me0, 'dull'); return { hand: randomHand(), why: speak(me0, 'calm'), mood: 'calm' }; }   // ゼノの「斬れなかった」:手が鈍る
   const M = payoffMatrix(S, side), me = active(S.teams[side]);
   const ak = side === 1 ? adaptKind(S, side, me) : null;
   const kind = side === 1 ? (ak === 'init' ? 'none' : ak || personaOf(me)) : 'none';   // 性格はCPUの側だけ(シミュレーターでプレイヤー役に使うときは性格なし)。★5のボスは、法則を見て切り替える
@@ -3678,7 +3685,7 @@ Object.assign(ICON_ALIAS, { st_kaji_mukae: 'kaji_mukae', st_rei_sugao: 'rei_suga
   s2_kasumi: 'kasumi', s2_moto: 'moto_hakai', s2_hajime: 'hajime_yuragi', s2_tsuru: 'tsuru2', s2_uro: 'uro_han', s2_rei: 'rei_sugao',
   sz_mask: 'z_mask', sz_wind: 'z_wind', sz_sand: 'z_sand', sz_guard: 'a_guard', sz_lamp: 'a_lamp', sz_chain: 'a_chain',
   s3_kake: 'zeno_kakezuki', s3_saka: 'zeno_sakashio', s3_musu: 'zeno_musubime', s3_tsuru: 'tsuru_kyokugan',
-  s4_kake: 'zeno_kakezuki', s4_saka: 'zeno_sakashio', s4_musu: 'zeno_musubime', s4_tm: 'tsuru_mobius', s4_mob: 'mobius' });   // 天眼の果ての第2形態は、目隠しを外したツル(icons/tsuru2.webp)
+  s4_kake: 'zeno_kakezuki', s4_saka: 'zeno_sakashio', s4_musu: 'zeno_musubime', s4_tm: 'tsuru_mobius', s4_mob: 'mobius', s4_zeno: 'xeno_body' });   // 天眼の果ての第2形態は、目隠しを外したツル(icons/tsuru2.webp)
 // 絵を差し替えたアイコンは、番号を上げてブラウザに古い絵を使わせない
 const ICON_REV = { g_z5: 2, rei: 2 };
 // 変身したあとの絵(バトル中だけ):レイは仮面が割れたら素顔の絵
@@ -9447,6 +9454,7 @@ const sameCh = (c, id) => c.id === id || c.sameAs === id;
 function storyStart(mine, st) {
   const miss = (st.need || []).filter((id) => !mine.some((c) => sameCh(c, id))), ng = (st.ban || []).filter((id) => mine.some((c) => sameCh(c, id)));
   if (miss.length || ng.length) { openSheet('パーティ', `<p class="sub">${miss.length ? `このステージは、${miss.map((id) => charById(id).name).join('・')}を入れてください。` : ''}${ng.length ? `このステージには、${ng.map((id) => charById(id).name).join('・')}を入れられません。` : ''}</p>`); return; }
+  if (st.solo1) mine = [mine.find((c) => sameCh(c, st.solo1))];   // 一騎打ち:決めたキャラ1枚だけで戦う
   if (!st.intro) return startSolo(mine, st);
   openSheet(`第${st.story}章「${st.name}」`, `<p class="story-scene">${escHtml(st.intro).replace(/\n/g, '<br>')}</p><button id="storyGo" class="btn-next">戦う ▶</button>`);
   $('storyGo').onclick = () => { $('sheet').classList.add('hidden'); startSolo(mine, st); };
