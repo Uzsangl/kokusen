@@ -2297,7 +2297,7 @@ const modSum = (c, stat) => c.mods.reduce((s, m) => s + (m.stat === stat ? m.v :
 const ATK_MIN = 1000;   // ATKはこれより小さくならない(全体のルール)
 const ATK_MAX = 99999;   // ATKの上限
 const formFixed = (c) => { if (!c.form) return false; const dt = traitOf(c, 'detach'); return !!(dt && dt.statFixed); };   // ゼノ【適応】の精神離脱体:ステータスは固定(強化・弱体・継承・刻印が効かない)
-const baseAtk = (c) => (traitOf(c, 'void') || formFixed(c) ? c.atk : Math.min(ATK_MAX, Math.max(ATK_MIN, c.atk + c.atkBonus + c.teamAtk + c.markAtk + (c.facAtk || 0) + (c.growAtk || 0) + modSum(c, 'atk'))));   // ウツロの「虚ろ」:ATKは元の値のまま(上がりも下がりもしない)
+const baseAtk = (c) => (traitOf(c, 'void') || formFixed(c) ? c.atk : Math.min(ATK_MAX, Math.max(ATK_MIN, c.atk + c.atkBonus + c.teamAtk + c.markAtk + (c.facAtk || 0) + (c.growAtk || 0) + (c.winAtk || 0) + modSum(c, 'atk'))));   // ウツロの「虚ろ」:ATKは元の値のまま(上がりも下がりもしない)
 // 現在のDFS(変身・特性・渡された強化・バフ/デバフ込み。次の被弾だけの上乗せ dfsUp は含めない)
 const baseDfs = (c) => {
   if (traitOf(c, 'void')) return c.dfs;
@@ -2346,7 +2346,8 @@ function upActive(a, att, def, n, isBreak) {
 const RATE_NEXT = { 1: RATE.big, 1.25: RATE.huge, 1.5: RATE.max, 2: RATE.max };
 const rateOf = (a, att, def, n, isBreak) => {
   const b = traitOf(att, 'burnout'); if (b && a.rate && (att.boN || 0) < b.until) { trig(att, 'burnout'); return RATE.max; }
-  const r = upActive(a, att, def, n, isBreak) ? a.up.rate : a.rate;
+  let r = upActive(a, att, def, n, isBreak) ? a.up.rate : a.rate;
+  const ls = traitOf(att, 'lastStand'); if (r && ls && att.hp <= att.max * ls.below) r = RATE_NEXT[r] || r;   // 今を守る:技が1段階強くなる
   // リズの「解析」:相手が同じ手を2回続けたあとのラリーは、技が1段階強くなる
   if (r && att.anaOn && traitOf(att, 'analyze')) { trig(att, 'analyze'); return traitOf(att, 'analyze').max ? RATE.max : RATE_NEXT[r] || r; }   // max:すべて極大(降臨のリズ)
   return r;
@@ -2361,6 +2362,7 @@ function traitAtk(S, att, def, isBreak) {
   if ((t = traitOf(att, 'backwater')) && att.hp <= att.max * t.below) { v += t.add; trig(att, 'backwater'); }
   if ((t = traitOf(att, 'backwaterSteps')) && t.steps.some((x) => att.hp <= att.max * x)) { v += t.steps.filter((x) => att.hp <= att.max * x).length * t.add; trig(att, 'backwaterSteps'); }   // 背水・見
   if ((t = traitOf(att, 'backwaterAll')) && att.hp <= att.max * t.below) { v += t.add; trig(att, 'backwaterAll'); }                               // 背水・始
+  if ((t = traitOf(att, 'lastStand')) && att.hp <= att.max * t.below) { v += t.add; trig(att, 'lastStand'); }   // カジ【今】の「今を守る」
   if ((t = traitOf(att, 'oldwound')) && def.poison > 0) { v += t.add; trig(att, 'oldwound'); }
   if ((t = traitOf(att, 'foresight')) && isBreak) { v += t.add; trig(att, 'foresight'); }
   if (isBreak && att.brkAtk) v += att.brkAtk;
@@ -2386,8 +2388,9 @@ function damage(S, att, def, rate, isBreak) {
   // 特性「見透かし」(ツル・天眼):相手が零の陣営なら、受けるダメージを減らす効果(下の3つ)をすべて無効にする
   const hs = traitOf(att, 'hareSun'), hsOn = !!hs && def.ch.faction === hs.faction;   // ハレの「晴れ渡り」
   if (hsOn) trig(att, 'hareSun');
-  const see = traitOf(att, 'seeThrough'), seeOn = (!!see && def.ch.faction === see.faction) || hsOn;
-  if (seeOn && (def.cut || (isBreak && traitOf(def, 'unbreak')) || (!def.captured && traitOf(def, 'outside')))) trig(att, 'seeThrough');
+  const kp = isBreak && traitOf(att, 'breakPierce');   // カジ【刻破】の「刻破」:BREAKの一撃は、受けるダメージを減らす効果も無視
+  const see = traitOf(att, 'seeThrough'), seeOn = (!!see && def.ch.faction === see.faction) || hsOn || !!kp;
+  if (seeOn && (def.cut || (isBreak && traitOf(def, 'unbreak')) || (!def.captured && traitOf(def, 'outside')))) trig(att, kp ? 'breakPierce' : 'seeThrough');
   const ub = isBreak && !seeOn ? traitOf(def, 'unbreak') : null;   // 特性:BREAKの被ダメージを減らす
   const out = !def.captured && !seeOn ? traitOf(def, 'outside') : null;   // 特性「時の外側」
   if (ub) trig(def, 'unbreak');
@@ -2419,6 +2422,7 @@ function describe(a, rate, short) {
   if (a.wane) parts.push(short ? '欠け+1' : '相手の技をもう1つ欠けさせる');
   if (a.streak) parts.push(short ? `連勝+${a.streak}` : `自分の連勝+${a.streak}`);
   if (a.breakNow) parts.push(short ? `${BREAK_NAME}確定` : `勝つと${BREAK_NAME}確定`);
+  if (a.breakBelow) parts.push(short ? `HP${Math.round(a.breakBelow * 100)}%以下で${BREAK_NAME}確定` : `残りHP${Math.round(a.breakBelow * 100)}%以下なら、勝つと${BREAK_NAME}確定`);
   if (a.seal) parts.push(short ? '連勝封じ' : '相手の次の勝ちを連勝に数えない(連勝封じ)');
   if (a.keep) parts.push(short ? '連勝保護' : '次に負けても連勝が途切れない(連勝保護)');
   if (a.noheal) parts.push(short ? `回復封じ${a.noheal}` : `相手の回復を${a.noheal}ラリー封じる`);
@@ -2763,7 +2767,7 @@ function act(S, side, hand, log, isBreak) {
     log(`　${nameOf(l)}は時蝕を受けた(毎ラリー${l.poisonDmg}${stack ? `、重ねがけ${l.poisonStacks}回目` : ''})`);
   }
   if (a.streak) wt.streak += a.streak;
-  if (a.breakNow && !isBreak && w.hp > 0) wt.forceBreak = true;   // この技で勝つと、連勝の数に関係なく BREAK
+  if ((a.breakNow || (a.breakBelow && w.hp <= w.max * a.breakBelow)) && !isBreak && w.hp > 0) wt.forceBreak = true;   // breakBelow:残りHPがその割合以下のときだけ BREAK確定   // この技で勝つと、連勝の数に関係なく BREAK
   if (a.resetStreak) { lt.streak = 0; lt.keep = false; log(`　${lt.label}の連勝が0に戻された`); }
   if (a.seal) lt.sealed = true;
   const kn = traitOf(w, 'knot');   // ゼノ【結目】の「結び目」:どの技も連勝封じ(moyai:true ならモヤイが場にいる間は封じない)
@@ -2780,6 +2784,8 @@ function act(S, side, hand, log, isBreak) {
 
 // 特性「不滅」:BREAK以外ではHP1で耐える。初めてHP1になったら知らせる
 function undyingCheck(S, c, isBreak, side, log) {
+  const en = traitOf(c, 'endure');   // カジ【今】の「踏みとどまり」:一度だけ、倒れるはずの一撃をHP1で耐える
+  if (en && c.hp <= 0 && !c.endured) { c.endured = true; c.hp = 1; trig(c, 'endure'); S.events.push({ type: 'mod', side, text: en.name, good: true }); log(`　${nameOf(c)}の「${en.name}」:HP1で踏みとどまった`); }
   const ud = traitOf(c, 'undying');
   if (!ud) return;
   if (c.hp <= 0 && (!isBreak || (ud.hard && !c.lastBreath))) c.hp = 1;   // 不滅・適応:まだHP1になっていなければ、BREAKでも1で耐える
@@ -3085,6 +3091,8 @@ function rallyCore(S, hand0, hand1, log) {
     const ws = active(wt), ls = active(lt);
     if (traitOf(ws, 'winStack') && ws.hp > 0) ws.stackAtk = (ws.stackAtk || 0) + traitOf(ws, 'winStack').v;
     if (traitOf(ls, 'winStack')) ls.stackAtk = 0;
+    const wg = traitOf(ws, 'winGrow');   // カジ【刻破】の「止まれ、一瞬」:勝つたびにATKがずっと上がる
+    if (wg && ws.hp > 0 && (ws.winAtk || 0) < wg.cap) { ws.winAtk = Math.min(wg.cap, (ws.winAtk || 0) + wg.add); trig(ws, 'winGrow'); log(`　${nameOf(ws)}の「${wg.name}」:ATK+${wg.add}(合計+${ws.winAtk})`); }
     if (wt.sealed) { wt.sealed = false; log(`　${wt.label}のこの勝ちは連勝に数えない`); }
     else wt.streak++;
     if (wt.forceBreak) {   // 「BREAK確定」の技で勝った(連勝封じがかかっていても BREAK になる)
@@ -4885,6 +4893,7 @@ function statusList(t, f) {
     if (f.boEnd == null) add(`全力·あと${left}`, `全力:技がすべて極大(勝ち負けあと${left}回。あいこは数えない)`, 'up');
     else add(`減速ATK−${Math.min(bo.cap, (f.turn + 1 - f.boEnd) * bo.step)}`, `全力のあとの減速:ATK−${Math.min(bo.cap, (f.turn + 1 - f.boEnd) * bo.step)}(毎ラリー−${bo.step}、最大−${bo.cap})`, 'down');
   }
+  if (f.winAtk) add(`一瞬ATK+${f.winAtk}`, `止まれ、一瞬:ATK+${f.winAtk}(勝つたびに+。永続)`, 'up');
   if (f.kake) add(`欠け ${kakeList(f).map((h) => HANDS[h].label).join('・')}`, `欠け:${kakeList(f).map((h) => HANDS[h].label).join('・')}で勝っても技が出ない(ゼノ【欠月】が場にいる間)`, 'down');
   { const cl = traitOf(f, 'countLine'); if (cl && HAND_KEYS.some((h) => f['cnt_' + h])) add(`数え ${HAND_KEYS.map((h) => `${HANDS[h].label}${f['cnt_' + h] || 0}`).join('・')}`, `数え線:相手が出した手の回数 ${HAND_KEYS.map((h) => `${HANDS[h].label}${f['cnt_' + h] || 0}回`).join('・')}(2回目から1回につき受けるダメージ−${Math.round(cl.v * 100)}%、最大−${Math.round(cl.cap * 100)}%)`, 'up'); }
   { const er = traitOf(f, 'erase'); if (er && f.eraseN) add(`消滅 ${f.eraseN}/${er.n}`, `消滅:${HANDS[er.hand].label}で${er.n}回勝つと、相手の全員を消し去る(いま${f.eraseN}回)`, 'down'); }
@@ -5391,6 +5400,7 @@ const TRAIT_FX_SKIP = new Set(['transform', 'detach', 'rewindRite', 'undying', '
 const TRAIT_EVERY = {
   immovable: (c, t) => `DFS+${t.gain}(合計+${c.dfsGain})`,
   breakGrow: (c, t) => `ATK+${t.add}(合計+${c.growAtk || 0})`,
+  winGrow: (c, t) => `ATK+${t.add}(合計+${c.winAtk || 0}。最大+${t.cap})`,
   winStack: (c) => `次の攻撃 ATK+${c.stackAtk || 0}`,
   hazeMark: (c, t) => `相手のATK−${t.v}(刻印。最大−${t.cap})`,
   pierceMark: (c, t) => `相手のDFS−${t.v}(刻印。最大−${t.cap})`,
@@ -7995,8 +8005,31 @@ const charById = (id) => ALL_CHARS.find((c) => c.id === id);
 const sChar = (base, id, name, unlock, hpX, atkX) => { const c = ALL_CHARS.find((x) => x.id === base);
   return { ...c, id, name, unlock, hp: Math.round(c.hp * hpX / 10) * 10, atk: Math.round(c.atk * atkX / 10) * 10, sameAs: c.sameAs || base, secret: null, secretUnlock: null, gacha: false, storyOnly: true }; };
 const STORY_CHARS = [
-  sChar('kaji', 'st_kaji_mukae', 'カジ【迎】', 'st_mukae', 1.3, 1.2), sChar('rei', 'st_rei_sugao', 'レイ・素顔', 'st_sugao', 1.3, 1.2),
-  sChar('kaji', 'st_kaji_ima', 'カジ【今】', 'st_ima', 1.5, 1.35), sChar('p_kaji_shi', 'st_kaji_kokuha', 'カジ【刻破】', 'st_kokuha', 1.6, 1.5),
+  // カジ【迎】(★4):コントロール。相手の流れを止めて、読み合いで迎え撃つ
+  { ...sChar('kaji', 'st_kaji_mukae', 'カジ【迎】', 'st_mukae', 1, 1), rarity: 4, role: 'コントロール', hp: 11000, atk: 2800, dfs: 1800, phys: 1.1, trait: null,
+    traits: [{ key: 'hazeMark', name: '迎え火', desc: '技を当てるたびに相手のATK−300(刻印。永続・重複可能。最大−1500)', v: 300, cap: 1500 },
+      { key: 'analyze', name: '待ち受け', desc: '相手が同じ手を2回続けたら、次のラリーは自分の技が1段階強くなる' }],
+    actions: {
+      rock:     { name: '迎え撃ち', rate: RATE.big, seal: 1 },
+      scissors: { name: '引き寄せ', rate: RATE.normal, resetStreak: 1 },
+      paper:    { name: '待つ',     rate: RATE.normal, noheal: 2, mods: [foeDfs(1000, 3)] } } },
+  sChar('rei', 'st_rei_sugao', 'レイ・素顔', 'st_sugao', 1.3, 1.2),
+  // カジ【今】(★4):逆転。追いつめられてからが本番
+  { ...sChar('kaji', 'st_kaji_ima', 'カジ【今】', 'st_ima', 1, 1), rarity: 4, role: '逆転', hp: 9000, atk: 3300, dfs: 1200, phys: 1.2, trait: null,
+    traits: [{ key: 'lastStand', name: '今を守る', desc: '残りHPが30%以下のとき、ATK+3000、技がすべて1段階強くなる', below: 0.3, add: 3000 },
+      { key: 'endure', name: '踏みとどまり', desc: '一度だけ、倒れるはずの一撃をHP1で耐える' }],
+    actions: {
+      rock:     { name: '今ここ',   rate: RATE.huge, up: { rate: RATE.max, when: 'hpBelow', v: 0.3, text: '残りHP30%以下で極大' }, breakBelow: 0.3 },
+      scissors: { name: '踏み込み', rate: RATE.normal, atkUp: 2000 },
+      paper:    { name: '背負う',   rate: RATE.normal, keep: 1 } } },
+  // カジ【刻破】(★5):完全な攻撃型。守りを捨てて殴り切る
+  { ...sChar('p_kaji_shi', 'st_kaji_kokuha', 'カジ【刻破】', 'st_kokuha', 1, 1), rarity: 5, role: '攻撃', hp: 8500, atk: 4500, dfs: 900, phys: 1.6, trait: null,
+    traits: [{ key: 'breakPierce', name: '刻破', desc: `${BREAK_NAME}の一撃は、相手の「受けるダメージを減らす効果」も無視する` },
+      { key: 'winGrow', name: '止まれ、一瞬', desc: '勝つたびにATK+500(刻紋。永続。最大+3000)', add: 500, cap: 3000 }],
+    actions: {
+      rock:     { name: '刻破り',             rate: RATE.max },
+      scissors: { name: '一瞬',               rate: RATE.big, streak: 1 },
+      paper:    { name: '抜け落ちのない朝',   rate: RATE.huge } } },
   sChar('haya', 'st_haya', 'ハヤ・継矢', 'st_tsugiya', 1.4, 1.3),
 ];
 function storyCharsOn(on) {
