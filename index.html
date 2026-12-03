@@ -2474,9 +2474,11 @@ const FACTION_BONUS = {
   '矢': { atk: 1000, text: 'ATK+1000' },
 };
 function factionBonus(chars) {
-  if (chars.length !== TEAM_SIZE || !chars.every((ch) => ch.faction === chars[0].faction && (ch.bonusOk || ch.gacha || CHARACTERS.some((c) => c.id === ch.id)))) return null;
-  const b = FACTION_BONUS[chars[0].faction];
-  return b ? { ...b, faction: chars[0].faction } : null;
+  if (chars.length !== TEAM_SIZE || !chars.every((ch) => ch.bonusOk || ch.gacha || CHARACTERS.some((c) => c.id === ch.id))) return null;
+  // alsoFac:決めたキャラがパーティにいれば、別の陣営としても数える(カジ【迎】はレイがいると零としても数える)
+  const facs = (ch) => [ch.faction, ...(ch.alsoFac && chars.some((o) => o !== ch && (o.id === ch.alsoFac.with || o.sameAs === ch.alsoFac.with)) ? [ch.alsoFac.faction] : [])];
+  const f = facs(chars[0]).find((x) => FACTION_BONUS[x] && chars.every((ch) => facs(ch).includes(x)));
+  return f ? { ...FACTION_BONUS[f], faction: f } : null;
 }
 // 後ろの番手に効果を渡す技・特性が発動した記録(画面の「かかっている効果」に回数つきで出す)
 function relay(t, key, label, text) {
@@ -8103,7 +8105,8 @@ const sChar = (base, id, name, unlock, hpX, atkX) => { const c = ALL_CHARS.find(
 const STORY_CHARS = [
   // カジ【迎】(★4):コントロール。相手の流れを止めて、読み合いで迎え撃つ
   { ...sChar('kaji', 'st_kaji_mukae', 'カジ【迎】', 'st_mukae', 1, 1), rarity: 4, role: 'コントロール', hp: 11000, atk: 2800, dfs: 1800, phys: 1.1, trait: null,
-    traits: MUKAE_KIT.traits, actions: MUKAE_KIT.actions },
+    alsoFac: { faction: '零', with: 'rei' },
+    traits: [...MUKAE_KIT.traits, { key: 'bond', name: '迎えの縁', desc: 'パーティにレイ(素顔も)がいると、零の陣営としても数える(零の陣営ボーナスも発動する)' }], actions: MUKAE_KIT.actions },
   // レイ・素顔(★4):仮面はもうないので変身しない。アワイで強化したレイより少し弱いくらいを、1枚でこなす
   { ...sChar('rei', 'st_rei_sugao', 'レイ・素顔', 'st_sugao', 1, 1), rarity: 4, role: '素顔', hp: 15000, atk: 6000, dfs: 2200, phys: 1.0, trait: null,
     traits: [{ key: 'breakAmp', name: '素顔の刻', desc: `${BREAK_NAME}で与えるダメージ2倍`, mul: 2 },
