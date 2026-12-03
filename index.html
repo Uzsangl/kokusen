@@ -2026,7 +2026,7 @@ Object.assign(ENEMIES, {
       scissors: { name: '膿み先',     rate: RATE.normal, poison: 5 },
       paper:    { name: '古傷返し',   rate: RATE.normal, poison: 6, mods: [foeDfs(1000, 3)] } } }),
   // レイ・素顔:回復・刻印・軽減で耐えて、場に出て6ラリー目からは BREAK の一撃が3倍
-  s2_rei: pFoe('rei', 'レイ・素顔', 120000, 1.5, {
+  s2_rei: pFoe('rei', 'レイ・素顔', 150000, 1.5, {
     traits: [{ key: 'regen', name: '素顔の息', desc: 'ラリーが終わるたびにHP1500回復', heal: 1500 },
       { key: 'hazeMark', name: '刻む指', desc: '技を当てるたびに相手のATK−300(刻印。永続・重複可能。最大−1800)', v: 300, cap: 1800 },
       { key: 'outside', name: '仮面のない守り', desc: '受けるダメージ−30%', cut: 0.3 },
