@@ -8105,7 +8105,7 @@ const sChar = (base, id, name, unlock, hpX, atkX) => { const c = ALL_CHARS.find(
   return { ...c, id, name, unlock, hp: Math.round(c.hp * hpX / 10) * 10, atk: Math.round(c.atk * atkX / 10) * 10, sameAs: c.sameAs || base, secret: null, secretUnlock: null, gacha: false, adv: false, bonusOk: true, storyOnly: true }; };   // ベーシックのキャラ(陣営ボーナスも付く)
 const STORY_CHARS = [
   // カジ【迎】(★4):コントロール。相手の流れを止めて、読み合いで迎え撃つ
-  { ...sChar('kaji', 'st_kaji_mukae', 'カジ【迎】', 'st_mukae', 1, 1), rarity: 4, role: 'コントロール', hp: 11000, atk: 2800, dfs: 1800, phys: 1.1, trait: null,
+  { ...sChar('kaji', 'st_kaji_mukae', 'カジ【迎】', 'st_mukae', 1, 1), rarity: 4, role: 'コントロール', hp: 11000, atk: 2800, dfs: 4000, phys: 1.1, trait: null,
     alsoFac: { faction: '零', with: 'rei' },
     traits: [...MUKAE_KIT.traits, { key: 'bond', name: '迎えの縁', desc: 'パーティにレイ(素顔も)がいると、零の陣営としても数える(零の陣営ボーナスも発動する)' }], actions: MUKAE_KIT.actions },
   // レイ・素顔(★4):仮面はもうないので変身しない。アワイで強化したレイより少し弱いくらいを、1枚でこなす
