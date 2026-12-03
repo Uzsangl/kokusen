@@ -2010,7 +2010,7 @@ const MUKAE_KIT = {
     { key: 'analyze', name: '待ち受け', desc: '相手が同じ手を2回続けたら、次のラリーは自分の技が1段階強くなる' }],
   actions: {
     rock:     { name: '迎え撃ち', rate: RATE.big, seal: 1 },
-    scissors: { name: '引き寄せ', rate: RATE.normal, streakLock: 10 },
+    scissors: { name: '引き寄せ', rate: RATE.huge, streakLock: 5 },
     paper:    { name: '待つ',     rate: RATE.normal, noheal: 2, mods: [foeDfs(1000, 3)] } } };
 const pAct = (id) => [...CHARACTERS, ...SPECIAL_CHARS, ...GACHA_CHARS].find((x) => x.id === id).actions;
 // ツル(メビウス)の「4つの席」:ミオ→トマリ→ハジメ→ウロの技を順に使う。どの席でもチョキで勝つと BREAK確定
