@@ -2614,7 +2614,8 @@ function act(S, side, hand, log, isBreak) {
     let d = damage(S, w, l, rate, isBreak);
     // カジ【刻破】:奇数ラリー目の BREAK は3倍(刻破)、グーは BREAK 中2倍(噛み合えば6倍)
     const ob = isBreak && traitOf(w, 'oddBreak'), om = ob && w.turn % 2 === 1 ? ob.mul : 1, bm = isBreak && a.breakMul ? a.breakMul : 1;
-    if (om * bm > 1) { d = Math.round(d * om * bm); if (om > 1) trig(w, 'oddBreak'); log(`　${[om > 1 && `「${ob.name}」×${om}`, bm > 1 && `「${a.name}」×${bm}`].filter(Boolean).join('・')} → ダメージ${om * bm}倍`); }
+    const ba = isBreak && traitOf(w, 'breakAmp'), am = ba ? ba.mul : 1;   // レイ・素顔の「素顔の刻」:BREAKはいつも2倍
+    if (om * bm * am > 1) { d = Math.round(d * om * bm * am); if (om > 1) trig(w, 'oddBreak'); if (am > 1) trig(w, 'breakAmp'); log(`　${[om > 1 && `「${ob.name}」×${om}`, bm > 1 && `「${a.name}」×${bm}`, am > 1 && `「${ba.name}」×${am}`].filter(Boolean).join('・')} → ダメージ${om * bm * am}倍`); }
     // ウロ・叛の「数え線」:同じ手を出した回数ぶん、その手の技で受けるダメージが減る
     const cl = traitOf(l, 'countLine'), cn = cl ? (l['cnt_' + hand] || 0) - (isBreak ? 0 : 1) : 0;
     if (cl && cn > 0 && d > 0) { const cut = Math.min(cl.cap, cn * cl.v); d = Math.round(d * (1 - cut)); trig(l, 'countLine'); log(`　${nameOf(l)}の「${cl.name}」:${HANDS[hand].label}は${l['cnt_' + hand]}回目。ダメージ−${Math.round(cut * 100)}%`); }
@@ -8079,7 +8080,14 @@ const STORY_CHARS = [
       rock:     { name: '迎え撃ち', rate: RATE.big, seal: 1 },
       scissors: { name: '引き寄せ', rate: RATE.normal, resetStreak: 1 },
       paper:    { name: '待つ',     rate: RATE.normal, noheal: 2, mods: [foeDfs(1000, 3)] } } },
-  sChar('rei', 'st_rei_sugao', 'レイ・素顔', 'st_sugao', 1.3, 1.2),
+  // レイ・素顔(★4):仮面はもうないので変身しない。アワイで強化したレイより少し弱いくらいを、1枚でこなす
+  { ...sChar('rei', 'st_rei_sugao', 'レイ・素顔', 'st_sugao', 1, 1), rarity: 4, role: '素顔', hp: 8000, atk: 6000, dfs: 2200, phys: 1.0, trait: null,
+    traits: [{ key: 'breakAmp', name: '素顔の刻', desc: `${BREAK_NAME}で与えるダメージ2倍`, mul: 2 },
+      { key: 'outside', name: '仮面のない守り', desc: '受けるダメージ−25%', cut: 0.25 }],
+    actions: {
+      rock:     { name: '白紙',         rate: RATE.huge, up: { rate: RATE.max, when: 'rallyFrom', v: 7, text: '7ラリー目以降は極大' } },
+      scissors: { name: '先消し',       rate: RATE.big, seal: 1, mods: [foeAtk(1000, 2)] },
+      paper:    { name: '無かったこと', rate: RATE.normal, heal: 1000, keep: 1, cleanse: 1 } } },
   // カジ【今】(★4):逆転。追いつめられてからが本番
   { ...sChar('kaji', 'st_kaji_ima', 'カジ【今】', 'st_ima', 1, 1), rarity: 4, role: '逆転', hp: 9000, atk: 3300, dfs: 1200, phys: 1.2, trait: null,
     traits: [{ key: 'lastStand', name: '今を守る', desc: '残りHPが30%以下のとき、ATK+3000、技がすべて1段階強くなる', below: 0.3, add: 3000 },
