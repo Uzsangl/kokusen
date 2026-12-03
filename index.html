@@ -8069,7 +8069,7 @@ const foePicks = () => (pickSide === 'foe' ? picked : teamPicks.foe);
 const charById = (id) => ALL_CHARS.find((c) => c.id === id);
 // 物語 二〜四章(仮)で仲間になる新しい姿。マスターのときだけ ALL_CHARS に足す(ソロ・CPU戦だけ。対人では使えない)。数値は元のキャラを強くした仮
 const sChar = (base, id, name, unlock, hpX, atkX) => { const c = ALL_CHARS.find((x) => x.id === base);
-  return { ...c, id, name, unlock, hp: Math.round(c.hp * hpX / 10) * 10, atk: Math.round(c.atk * atkX / 10) * 10, sameAs: c.sameAs || base, secret: null, secretUnlock: null, gacha: false, storyOnly: true }; };
+  return { ...c, id, name, unlock, hp: Math.round(c.hp * hpX / 10) * 10, atk: Math.round(c.atk * atkX / 10) * 10, sameAs: c.sameAs || base, secret: null, secretUnlock: null, gacha: false, adv: false, bonusOk: true, storyOnly: true }; };   // ベーシックのキャラ(陣営ボーナスも付く)
 const STORY_CHARS = [
   // カジ【迎】(★4):コントロール。相手の流れを止めて、読み合いで迎え撃つ
   { ...sChar('kaji', 'st_kaji_mukae', 'カジ【迎】', 'st_mukae', 1, 1), rarity: 4, role: 'コントロール', hp: 11000, atk: 2800, dfs: 1800, phys: 1.1, trait: null,
