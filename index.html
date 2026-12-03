@@ -8040,7 +8040,7 @@ const FORMATS = { basic: 'ベーシック', advance: 'アドバンス' };
 let FORMAT = 'basic';
 try { const f = localStorage.getItem('kokusen.format'); if (FORMATS[f]) FORMAT = f; } catch (e) { /* 読めなければベーシック */ }
 const soloCorr = () => { const st = STAGES.find((x) => x.id === SOLO.stage); return !!(st && st.corridor); };
-const fmtNow = () => (MODE === 'solo' ? (storySel() ? 'advance' : questSel() ? STAGES.find((x) => x.id === SOLO.stage).qfmt : soloCorr() || krSel() ? 'advance' : 'basic') : MODE === 'cpu' || MODE === 'pvp' ? 'advance' : FORMAT);   // CPU戦・対人はアドバンスだけ   // 刻練場はアドバンスで組む
+const fmtNow = () => (MODE === 'solo' ? (storySel() ? 'basic' : questSel() ? STAGES.find((x) => x.id === SOLO.stage).qfmt : soloCorr() || krSel() ? 'advance' : 'basic') : MODE === 'cpu' || MODE === 'pvp' ? 'advance' : FORMAT);   // CPU戦・対人はアドバンスだけ   // 刻練場はアドバンスで組む
 const inFormat = (ch, fmt = fmtNow()) => fmt === 'advance' || (!ch.gacha && !ch.adv);
 // そのパーティがルールに合っているか(区分け・★5は1枚まで・同じ人物は1枚)。合っていなければ理由
 function teamNg(ids, fmt = fmtNow()) {
