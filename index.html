@@ -6493,7 +6493,7 @@ function retryMatch() {
   clearTimeout(tickTimer); freeze(false);
   const { mine, theirs, foeLabel, opt } = LAST_MATCH;
   // ソロは敵を作り直す(★★★★★の巻き戻しなどの状態を持ち越さない)
-  if (opt.stage && opt.stage.chainFrom) { const from = STAGES.find((x) => x.id === opt.stage.chainFrom); return startSolo(mine, from); }
+  if (chainLock(opt.stage)) { const from = STAGES.find((x) => x.id === opt.stage.chainFrom); return startSolo(mine, from); }
   // 刻練場は、始めるときと同じく120層ぶんの敵を新しく抽選する(stageFoes は画面の説明用の1層ぶんだけ)
   if (opt.stage && opt.stage.kr) return startSolo(mine, opt.stage);
   const foes = opt.stage ? stageFoes(opt.stage) : theirs;
@@ -7877,7 +7877,7 @@ function renderStages() {
     const head = s.kr ? '刻練場' : s.corridor || s.quest || s.story || (SOLO.group != null && !s.rush) ? starStack(s.stars) : `${s.faction} ${'★'.repeat(s.stars)}`;   // 陣営を選んだあとは★だけ   // 回廊は見出しに名前があるので★だけ
     const sc = STAM.on && stageStamina(s);
     b.innerHTML = `<b>${head}</b>${boss}${s.name}<span class="sinfo" data-info="${s.id}" role="button" aria-label="説明">i</span>`;
-    b.classList.toggle('chain', !!s.chainFrom);
+    b.classList.toggle('chain', chainLock(s));
     b.classList.toggle('picked', b.dataset.id === SOLO.stage);
     b.classList.toggle('cleared', SOLO.cleared.includes(b.dataset.id));
     // 右上の札:消費スタミナと、まだクリアしていなければ初回のカケラ(1つの札にまとめる。枠に少しかかる高さ)
@@ -8099,6 +8099,8 @@ function acctBoard(p) {
 }
 // ステージの消費スタミナと経験値(スコアアタックはなし)。サーバーの stage_stamina と同じ
 // 勝ったあとに続けて挑めるステージ。chainOnly のものは、くじ(S.chainOk)に当たったときだけ
+// 直後にしか挑めないステージか(物語のステージは、続けて挑むものも一覧から直接挑める)
+const chainLock = (st) => !!st && !!st.chainFrom && !st.story;
 function chainOf(S) { return STAGES.find((x) => x.chainFrom === S.stage.id && (!x.chainOnly || S.chainOk)) || null; }
 // 刻の回廊★5「巻き戻らぬ刻」の勝ち:50%で、続けてゼノ【適応】に挑める。ログイン中はサーバーがくじを引く(ゲストは端末で引く。報酬はない)
 async function chainRoll() {
@@ -9297,7 +9299,7 @@ function pvpKindNg(fp) {
 }
 // 相手を決める画面の「キャラを選ぶ」を押せるか
 function canPick() {
-  if (MODE === 'solo') { const st = STAGES.find((x) => x.id === SOLO.stage); return !!st && !st.chainFrom && corrOpen(st) && (!st.quest || questOpen() || (st.coop && IS_MASTER)); }   // 共闘降臨をマスターがソロで試すときは時間外でも
+  if (MODE === 'solo') { const st = STAGES.find((x) => x.id === SOLO.stage); return !!st && !chainLock(st) && corrOpen(st) && (!st.quest || questOpen() || (st.coop && IS_MASTER)); }   // 共闘降臨をマスターがソロで試すときは時間外でも
   if (MODE === 'pvp') { const f = pvpFoe(); return PVP.phase !== 'idle' && !PVP.spec && !!f && !pvpKindNg(f.presence); }
   return true;
 }
@@ -9416,11 +9418,11 @@ function renderSelect() {
   const full = choosingFoe() ? myPicks().length === TEAM_SIZE && foePicks().length === TEAM_SIZE : picked.length === TEAM_SIZE;
   const ng = full ? teamNg(myPicks()) || (choosingFoe() ? teamNg(foePicks()) : '') : '';
   if (!PVP.on && (!full || ng)) {
-    const chainSt = MODE === 'solo' && STAGES.find((x) => x.id === SOLO.stage && x.chainFrom);
+    const chainSt = MODE === 'solo' && STAGES.find((x) => x.id === SOLO.stage && chainLock(x));
     $('start').disabled = true;
     $('start').textContent = chainSt ? 'このステージは直接挑めません' : ng || (choosingFoe() && myPicks().length === TEAM_SIZE ? `CPUのパーティをあと${TEAM_SIZE - foePicks().length}枚選ぶ` : choosingFoe() && pickSide === 'foe' && foePicks().length === TEAM_SIZE ? `あなたのパーティをあと${TEAM_SIZE - myPicks().length}枚選ぶ` : `あと${TEAM_SIZE - picked.length}枚選ぶ`);
   } else if (!PVP.on) {
-    const chainSt = MODE === 'solo' && STAGES.find((x) => x.id === SOLO.stage && x.chainFrom);
+    const chainSt = MODE === 'solo' && STAGES.find((x) => x.id === SOLO.stage && chainLock(x));
     $('start').disabled = !full || !!chainSt;
     $('start').textContent = chainSt ? `${'★'.repeat(STAGES.find((x) => x.id === chainSt.chainFrom).stars)}「${STAGES.find((x) => x.id === chainSt.chainFrom).name}」のクリア直後のみ挑めます`
       : full ? (MODE === 'solo' ? `この順番でステージに挑む${STAM.on && stageStamina(STAGES.find((x) => x.id === SOLO.stage)) ? `(⚡${stageStamina(STAGES.find((x) => x.id === SOLO.stage)).cost})` : ''}` : 'この順番で対戦開始') : `あと${TEAM_SIZE - picked.length}枚選ぶ`;
@@ -9438,7 +9440,7 @@ function start() {
   const mine = teamPicks.me.map((id) => charById(id));
   if (MODE === 'solo') {
     const st = STAGES.find((x) => x.id === SOLO.stage);
-    if (st.chainFrom || !corrOpen(st)) return;   // 直後にしか挑めないステージ・前の段が未クリアの回廊は、ここからは始めない
+    if (chainLock(st) || !corrOpen(st)) return;   // 直後にしか挑めないステージ・前の段が未クリアの回廊は、ここからは始めない
     if (st.story) return storyStart(mine, st);
     return startSolo(mine, st);
   }
