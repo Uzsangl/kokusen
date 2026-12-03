@@ -4791,7 +4791,7 @@ function teamHead(el, t) {
   const krNow = kr && active(t).ch;
   const chips = kr ? `<span class="chip on">${dispName(krNow)}(Lv${krNow.krLv})</span><span class="chip">第${krFloor(krNow.krLayer)}層・${krWaveText(krNow)}</span><span class="chip on">${S.teams[0].wins < 100 ? `${S.teams[0].wins} / 100体撃破` : `${S.teams[0].wins}体撃破`}</span>` : rush ? `<span class="chip on">${dispName(active(t).ch)}</span><span class="chip">${rushCount(t) + (S.over && S.winner === 0 ? 0 : 1)} / ${S.stage.rush.length}体目</span>` : t.cards.map((c, i) => {
     if (c.ch.hiddenUntilActive && i > t.idx) return '';   // ★5の精神離脱体は、出てくるまで隠す
-    if (S.stage && S.stage.quest && t === S.teams[1] && i > t.idx && i < 3) return `<span class="chip">？</span>`;   // 降臨:1階の顔ぶれ(ジャスティスの数)は、出てくるまで伏せる
+    if (S.stage && (S.stage.quest || S.stage.justice) && t === S.teams[1] && i > t.idx && i < 3) return `<span class="chip">？</span>`;   // 降臨・四章の道:前の3体の顔ぶれ(ジャスティスの数)は、出てくるまで伏せる
     const cls = c.result === 'lose' ? 'chip ko' : i === t.idx && !c.result ? 'chip on' : 'chip';
     return `<span class="${cls}">${dispName(c.ch)}${c.result ? mark[c.result] : ''}</span>`;
   }).join('');
@@ -7853,7 +7853,7 @@ function stageNoteHtml(st) {
   const shown = foes.filter((f) => !f.hiddenUntilActive || xenoKnown());   // ★5は、倒すまで1体に見せる
   const from = st.chainFrom && STAGES.find((x) => x.id === st.chainFrom);
   const rule = (st.need ? `入れるキャラ:${st.need.map((id) => charById(id).name).join('・')}。` : '') + (st.ban ? `入れられないキャラ:${st.ban.map((id) => charById(id).name).join('・')}。` : '') + (st.clearHp ? `ボスの残りHPを${Math.round(st.clearHp * 100)}%まで削ると、物語が進む。` : '');
-  if (st.story) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」(仮) 敵:${shown.map(dispName).join('・')}。${rule}${st.intro ? `<br>${escHtml(st.intro).replace(/\n/g, '<br>')}` : ''}`;
+  if (st.story) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」(仮) 敵:${st.justice ? `？・？・？(ゼノの雑魚とジャスティス。顔ぶれは出てくるまで分からない)→${dispName(shown[shown.length - 1])}` : shown.map(dispName).join('・')}。${rule}${st.intro ? `<br>${escHtml(st.intro).replace(/\n/g, '<br>')}` : ''}`;
   return st.quest
     ? `降臨「${st.name}」${'★'.repeat(st.stars)} ${questWhen()}。1階で門下生3体(顔ぶれは戦うまで分からない)、2階でボスの${st.foes.map((id) => ENEMIES[id]).pop().name}。${FORMATS[st.qfmt]}で組む。初回${SHARD_IC}${st.reward[0]}個・2回目から${st.reward[1]}個。クリアするたび${(st.drop * 100).toFixed(1).replace(/\.0$/, '')}%の確率で${st.foes.map((id) => ENEMIES[id]).pop().name}が手に入る。`
     : from
