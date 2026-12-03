@@ -2045,7 +2045,7 @@ Object.assign(ENEMIES, {
   s4_musu: pFoe('moyai', 'ゼノ【結目】', 280000, 1.9, { faction: '始', dfs: 6000, traits: [HARD, { ...KNOT, name: 'ほどける結び目', desc: KNOT.desc + '。ただしモヤイが場にいる間は封じられない', moyai: true }],
     actions: { ...pAct('moyai'), rock: { name: '結び直し', rate: RATE.huge } } }),
   // ゼノ(40年後のカジ)との一騎打ち:こちらはカジ1枚だけ。HPが30%を切ると手が鈍る
-  s4_zeno: pFoe('p_xeno', 'ゼノ', 30000, 0.8, { dfs: 2500,
+  s4_zeno: pFoe('p_xeno', 'ゼノ', 340000, 3.6, { dfs: 2500,
     traits: [{ key: 'hardshell', name: '鋼の刻', desc: 'DFSはデバフ・刻印・貫きで下がらない' },
       { key: 'dull', name: '斬れなかった', desc: '残りHPが30%を切ると手が鈍る(3つの手を同じ割合で出す)', below: 0.3 }],
     actions: { ...pAct('p_xeno'), rock: { name: '止まれ・未来', rate: RATE.huge } } }),
