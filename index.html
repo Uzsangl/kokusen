@@ -235,6 +235,32 @@
   .boutinfo.hint { font-weight: 900; letter-spacing: .05em; background: linear-gradient(90deg, #ff4d5e, #f5c451, #4ade80, #38bdf8, #8b6cff); -webkit-background-clip: text; background-clip: text; color: transparent; animation: hintPulse 1.6s ease-in-out infinite; }
   #battle .boutinfo.hint { font-size: .85rem; }
   @keyframes hintPulse { 50% { opacity: .55; } }
+  /* 初心者の道しるべ:はじめての人に「まずはここ」と吹き出しで知らせる */
+  #selGuide { position: relative; }
+  .gtip { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-style: normal; font-size: 12px; font-weight: 800; line-height: 1.35;
+    color: #241a0c; background: #f5c451; border-radius: 10px; padding: 6px 10px; box-shadow: 0 4px 14px rgba(0,0,0,.5), 0 0 12px #f5c45188; z-index: 5; pointer-events: none; animation: gtipBob 1.2s ease-in-out infinite; }
+  .gtip::before { content: ''; position: absolute; top: -7px; left: 50%; transform: translateX(-50%); border: 7px solid transparent; border-top: 0; border-bottom-color: #f5c451; }
+  @keyframes gtipBob { 50% { transform: translate(-50%, 5px); } }
+  .gd-now { border: 2px solid var(--accent); border-radius: 14px; padding: 12px; background: linear-gradient(135deg, #3a2a10, #1d1608); box-shadow: 0 0 14px #f5c45144; margin-bottom: 12px; }
+  .gd-now .t { font-size: 12px; color: #f3d27a; font-weight: 800; margin-bottom: 6px; }
+  .gd-now .row { display: flex; gap: 10px; align-items: center; }
+  .gd-now .nm { font-size: 17px; font-weight: 800; }
+  .gd-now .ds { font-size: 12.5px; line-height: 1.5; margin-top: 2px; }
+  .gd-now .party { display: flex; gap: 4px; align-items: center; font-size: 11px; color: var(--sub); margin-top: 8px; }
+  .gd-now button { width: 100%; margin-top: 10px; font-weight: 800; }
+  .gd-list .st { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 10px; margin-bottom: 6px; background: #151a33; border: 1px solid #2c3260; }
+  .gd-list .n { font-size: 13px; font-weight: 800; } .gd-list .d { font-size: 11px; color: var(--sub); line-height: 1.4; }
+  .gd-list .r { margin-left: auto; font-size: 12px; font-weight: 800; white-space: nowrap; padding-left: 6px; }
+  .gd-list .done { opacity: .55; } .gd-list .done .r { color: #7fd68f; }
+  .gd-list .now { border: 2px solid var(--accent); background: #2b220c; } .gd-list .now .r { color: #f3d27a; }
+  .gd-ic { flex: none; width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-size: 22px; background: #0c0f22; border: 1px solid #2c3260; }
+  .gd-ic.lg { width: 64px; height: 64px; font-size: 32px; border-radius: 14px; }
+  .gd-learn { margin-top: 8px; padding: 6px 10px; border-radius: 8px; background: rgba(240,192,64,.1); font-size: 12.5px; color: #ffe08a; }
+  .gd-now .gd-skip { margin-top: 6px; font-weight: 500; font-size: 12px; padding: 6px; opacity: .8; }
+  .gd-tabs { margin-bottom: 10px; flex-wrap: nowrap; } .gd-tabs button { flex: 1 1 0; padding: 8px 6px; font-size: .88rem; white-space: nowrap; } .gd-tabs button small { font-weight: 500; opacity: .75; font-size: .78em; }
+  .gd-lockmsg { margin: 0 0 8px; font-size: 12px; }
+  .gd-list.later { opacity: .6; }
+  .gd-list .lock .r { color: #6a6f9a; }
   @media (prefers-reduced-motion: reduce) { .boutinfo.hint { animation: none; } }
   /* あとひと刻:ガラスの破片が下から上へ立ちのぼるオーラ(画面の左右の端) */
   #aura { position: fixed; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity .6s; }
@@ -986,6 +1012,28 @@
   #gstage button { border: 2px solid transparent; background: linear-gradient(180deg, #262b55, #171b3a) padding-box, var(--goldGrad) border-box; color: #fff3cf; box-shadow: 0 4px 10px rgba(0,0,0,.5); }   /* ガチャの結果の OK も金の縁 */
 
   /* ルールブック:短い箇条書きと、流れの図 */
+  /* ホーム画面に追加の案内 */
+  .a2hs .a2head { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; }
+  .a2hs .a2head img { border-radius: 14px; box-shadow: 0 4px 14px #0008; flex: none; }
+  .a2hs .a2head b { display: block; font-size: 1.02rem; line-height: 1.4; }
+  .a2hs .a2head small { display: block; color: var(--sub); font-size: .78rem; line-height: 1.4; margin-top: 2px; }
+  .a2hs .a2bonus { margin: 0 0 12px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(240,192,64,.45); background: rgba(240,192,64,.08); text-align: center; font-size: .92rem; }
+  .a2hs .a2bonus b { color: var(--gold); font-size: 1.05rem; }
+  .a2hs .a2bonus small { display: block; color: var(--sub); font-size: .72rem; }
+  .a2hs .a2steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .a2hs .a2steps li { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 10px; background: rgba(255,255,255,.05); font-size: .92rem; line-height: 1.6; }
+  .a2hs .a2steps li > b { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--gold); color: #1a1304; display: grid; place-items: center; font-weight: 900; }
+  .a2hs .a2steps li div b { color: #ffe08a; }
+  .a2hs .a2steps small { display: block; color: var(--sub); font-size: .75rem; }
+  .a2hs .a2ic { display: inline-grid; place-items: center; width: 30px; height: 30px; vertical-align: middle; border-radius: 8px; background: #fff; color: #0a84ff; margin: 0 2px; }
+  .a2hs .a2warn { margin: 0 0 8px; color: #ff9aa5 !important; font-size: .9rem; font-weight: 700; }
+  .a2hs .a2note { margin: 12px 0 0; color: var(--sub); font-size: .78rem; line-height: 1.6; }
+  .a2hs .a2ok { text-align: center; font-weight: 700; }
+  .a2hs .a2h { margin: 14px 0 6px; font-size: .98rem; color: var(--gold); display: flex; align-items: baseline; gap: 8px; }
+  .a2hs .a2h small { color: var(--sub); font-size: .74rem; font-weight: 400; }
+  .a2hs .a2copy { padding: 2px 10px; font-size: .74rem; vertical-align: middle; }
+  .a2hs .a2note .a2ic { width: 22px; height: 22px; border-radius: 6px; } .a2hs .a2note .a2ic svg { width: 16px; height: 16px; }
+  .a2hs .a2go { border-color: var(--gold); color: var(--gold); font-weight: 900; padding: 12px; }
   .rb { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
   .rb li { position: relative; padding: 8px 10px 8px 26px; border-radius: 10px; background: rgba(255,255,255,.04); font-size: .95rem; line-height: 1.4; }
   .rb li::before { content: '◆'; position: absolute; left: 9px; top: 9px; font-size: .6rem; color: #f0c040; }
@@ -1216,7 +1264,7 @@
 
   <section id="select" class="panel hidden">
     <div class="selL">
-    <div class="seltop"><button id="toTitle" class="back">◀ もどる</button><span></span><button class="ib" id="selFriend" aria-label="フレンド">👥</button><button class="ib" id="selRank" aria-label="ランキング">🏆</button><button class="ib" id="selTitles" aria-label="称号一覧">🎖</button></div>
+    <div class="seltop"><button id="toTitle" class="back">◀ もどる</button><span></span><button class="ib" id="selGuide" aria-label="道しるべ">🔰<i class="gtip hidden" id="guideTip">まずはここを<br>見てみよう!</i></button><button class="ib" id="selFriend" aria-label="フレンド">👥</button><button class="ib" id="selRank" aria-label="ランキング">🏆</button><button class="ib" id="selTitles" aria-label="称号一覧">🎖</button></div>
     <div class="acct" id="acct"></div>
     <h2 class="hidden">対戦相手</h2>
     <div class="levels hidden" id="modes"></div>   <!-- ソロ・対人・CPU戦はハブで選ぶ -->
@@ -5325,7 +5373,7 @@ async function finale() {
     log(`ボスラッシュ:${n} / ${S.stage.rush.length}体を倒した(最高記録 ${SOLO.rush}体)`);
   }
   // 称号用の記録(勝敗が決まった時点で数える)
-  if (!S.recorded) { S.recorded = true; accRecordMatch(S); }
+  if (!S.recorded) { S.recorded = true; accRecordMatch(S); if (S.winner === 0 && !S.spectate) a2hsAfterWin(); }
   // オンライン対人のレーティング(1試合に1回だけ)。演出を待たずに、決着した時点で保存を始める
   let rating = null;
   if (MODE === 'pvp' && PVP.rank && !S.spectate && !S.rankDone) { S.rankDone = true; rankAfterGame(S); }
@@ -5483,6 +5531,7 @@ async function captureFx(o) {
 
 async function playerBreak(hand) {
   S.breaks = (S.breaks || 0) + 1;   // 称号用
+  if (!S.spectate) { try { localStorage.setItem('kokusen.didBreak', '1'); } catch (e) { /* 保存できなくても動く */ } }   // 道しるべ「BREAK を決める」
   if (!PVP.on && !S.spectate) whRec({ t: 'b', s: 0, h: hand });
   const b = before();
   breakRally(S, 0, hand, logLater);
@@ -5594,7 +5643,7 @@ function seal(text) {
 }
 const RULES_VER = seal(RULES_SRC);
 // 画面に出す版。更新するたびに 0.01 ずつ上げる(0.10 から)
-const APP_VER = '2.14';
+const APP_VER = '2.18';
 // ----- 古い版で遊び続けさせない -----
 // 公開中の版は version.json に書く(APP_VER を上げるときに一緒に上げる)。起動時・画面に戻ったとき・5分おきに確かめ、
 // 新しい版があれば、対戦中なら決着を待ってから、閉じられない「更新してください」の画面を出す
@@ -7051,12 +7100,170 @@ function renderTitleAcc() {
 // 汎用のシート
 // SHEET.back:閉じたときに戻る画面(キャラ一覧 → キャラの詳細 → 閉じると一覧へ)。SHEET.t:開いた時刻(長押しで開いた直後に、指を離したタップで閉じないように)
 const SHEET = { back: null, t: 0 };
+// ===== 初心者の道しるべ:このステージをクリアして、キャラを仲間にしよう =====
+// 順番はオーナーが決めた道筋。ids のキャラが全員使えるようになったら、その段は済み
+const GUIDE = [
+  { ids: ['p_tokibami'], name: 'トキバミ', st: 't4', how: 'カジ・レイ・ツルの3枚で、隔絶★★★★「刻喰らいの淵」に勝つ', party: ['kaji', 'rei', 'tsuru'] },
+  { ids: ['p_xeno'], name: 'ゼノ', st: 'x5', how: 'カジを入れて、隔絶★★★★★「始まりの前」に勝つ', party: ['kaji', 'p_tokibami', 'rei'] },
+  { ids: ['k_setsuna'], name: 'セツナ', st: 'kr', how: 'スコアアタック「刻練場」で、9層を突破する' },
+  { ids: ['p_kaji_shi'], name: 'カジ【始】', st: 'k4', how: 'トキバミを入れて、錨★★★★「激戦の余波」に勝ち、続けて★★★★★「始まり」に勝つ', party: ['k_setsuna', 'p_tokibami', 'p_xeno'] },
+  { ids: ['p_awai'], name: 'アワイ', st: 'rush', how: 'ボスラッシュを突破する' },
+  { ids: ['k_hare', 'k_urei', 'k_yuragi', 'k_osore', 'k_isami', 'k_utsuro'], name: '刻練場の仲間たち', st: 'kr', how: '刻練場で、倒した数(300〜2000体)と突破した層(8層・10層)を重ねる' },
+  { ids: ['p_tsuru_ten'], name: 'ツル・天眼', st: 'r4_5', how: '刻の回廊「灯と天眼の回廊」★★★★★「天眼の果て」に勝つ' },
+  { ids: ['q_emo', 'q_rizu', 'q_kasane', 'p_xeno_adapt'], name: '降臨の仲間たち', st: 'quest', how: '降臨で、エモ・リズ・カサネ・ゼノ【適応】を仲間にする' },
+];
+const guideDone = (g) => g.ids.every((id) => { const c = charById(id); return !c || charUnlocked(c); });
+const guideNow = () => GUIDE.findIndex((g) => !guideDone(g));
+const guideName = (g) => g.name;   // 道しるべでは、ゼノ・ツル・天眼も名前を伏せない(オーナー決定)
+// ----- はじめの一歩:トキバミの前に、すぐ終わる7つ(勝つ体験と、遊び方が分かることがねらい) -----
+// これを終えると、上の GUIDE(仲間を集めよう)が別の枠として始まる。
+// skip:true の段(ログイン・ホーム画面)は「あとで」で飛ばせる。ごほうびはなし(ホーム画面から開いたときのカケラは別)
+const guideFlag = (k) => { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } };
+const guideSkips = () => { try { const v = JSON.parse(localStorage.getItem('kokusen.guideSkip') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+const clearedStars = (n) => STAGES.some((x) => !x.corridor && x.stars >= n && SOLO.cleared.includes(x.id));
+const GUIDE_START = [
+  { key: 'win1', icon: '✊', name: 'はじめての1勝', how: '錨★「港の見回り」に勝つ', learn: 'じゃんけんに勝った方の技だけが出る', go: () => guideGo('a1'),
+    done: () => SOLO.cleared.includes('a1') || clearedStars(2) },
+  { key: 'break', icon: '💥', name: 'BREAK を決める', how: 'じゃんけんに3連勝して、BREAK を出す', learn: '連勝すると、好きな技が確定で決まる', go: () => guideGo(SOLO.cleared.includes('z1') ? 'a1' : 'z1'),
+    done: () => guideFlag('kokusen.didBreak') || ((ACC.stats || {}).breaks > 0) || clearedStars(3) },
+  { key: 'three', icon: '🔱', name: '3つの陣営を知る', how: '錨・零・矢の★を、3つともクリアする', learn: '陣営ごとに、得意な手がちがう', go: () => guideGo(['a1', 'z1', 'y1'].find((id) => !SOLO.cleared.includes(id)) || 'y1'),
+    done: () => ['a1', 'z1', 'y1'].every((id) => SOLO.cleared.includes(id)) || clearedStars(3) },
+  { key: 'login', icon: '👤', name: 'アカウントを作る', how: 'ログインする(無料・メールアドレスだけ)', learn: '記録が残り、キャラが仲間になる', skip: true, go: () => { ACC.tab = 'signup'; accOpen(); },
+    done: () => !!accUid() },
+  { key: 'a2hs', icon: '📲', name: 'ホーム画面に追加する', how: 'ホーム画面のアイコンから、刻戦を開く', get learn() { return `次から1タップで開ける(${SHARD_NAME}${A2HS_BONUS}個)`; }, skip: true, go: () => openA2hs(),   // 下で決める値を使うので、読むときに作る
+    done: () => A2HS.standalone() || guideFlag('kokusen.a2hsDone') || !(navigator.maxTouchPoints > 0) },
+  { key: 'star2', icon: '⭐', name: '★★に勝つ', how: '★★のステージを、1つクリアする', learn: '相手が強くなっても、読めば勝てる', go: () => guideGo('a2'),
+    done: () => clearedStars(2) },
+  { key: 'boss', icon: '👑', name: 'はじめてのボス', how: '★★★のボスを、1体たおす', learn: 'ボスには癖がある。見抜いて勝つ', go: () => guideGo('a3'),
+    done: () => clearedStars(3) },
+];
+const startDone = (x) => x.done() || (x.skip && guideSkips().includes(x.key));
+const startNow = () => GUIDE_START.findIndex((x) => !startDone(x));
+// ページは2つ(はじめの一歩/仲間を集めよう)。開いたときは、いつも「はじめの一歩」。上のタブで切り替えられる
+function openGuide(tab) {
+  try { localStorage.setItem('kokusen.guideSeen', '1'); } catch (e) { /* 保存できなくても動く */ }
+  $('guideTip').classList.add('hidden');
+  if (A2HS.standalone()) { try { localStorage.setItem('kokusen.a2hsDone', '1'); } catch (e) { /* 保存できなくても動く */ } }
+  const ic = (id, sz) => { const c = charById(id); return c ? iconHtml({ ...c, secret: null }, sz) : ''; };   // アイコンも伏せない
+  const sn = startNow(), n = guideNow(), st = GUIDE_START[sn], g = sn < 0 ? GUIDE[n] : null;
+  const sCount = GUIDE_START.filter(startDone).length, gCount = GUIDE.filter(guideDone).length;
+  const page = tab || 'start';   // 開いたときは、いつも「はじめの一歩」から(オーナー決定)
+  const tabs = `<div class="rtabs gd-tabs"><button data-gt="start" class="${page === 'start' ? 'on' : ''}">はじめの一歩 <small>${sCount}/${GUIDE_START.length}</small></button><button data-gt="team" class="${page === 'team' ? 'on' : ''}">仲間を集めよう <small>${gCount}/${GUIDE.length}</small></button></div>`;
+  let body;
+  if (page === 'start') {
+    const now = st ? `<div class="gd-now"><div class="t">🔰 次の目標 ${sn + 1}/${GUIDE_START.length}</div>
+      <div class="row"><span class="gd-ic lg">${st.icon}</span><div><div class="nm">${st.name}</div><div class="ds">${st.how}</div></div></div>
+      <div class="gd-learn">💡 ${st.learn}</div>
+      <button id="guideGo">${st.key === 'login' ? 'アカウントを作る ▶' : st.key === 'a2hs' ? '追加のしかたを見る ▶' : 'このステージへ ▶'}</button>
+      ${st.skip ? '<button id="guideSkip" class="gd-skip">あとで(飛ばす)</button>' : ''}</div>`
+      : '<div class="gd-now"><div class="t">🔰 はじめの一歩</div><div class="nm">達成!</div><div class="ds">次は、仲間を集めよう。</div><button id="guideNext">仲間を集めよう ▶</button></div>';
+    const sList = GUIDE_START.map((x, i) => { const d = startDone(x), skipped = !x.done() && d;
+      return `<div class="st ${d ? 'done' : i === sn ? 'now' : 'lock'}"><span class="gd-ic">${x.icon}</span><div><div class="n">${x.name}</div><div class="d">${x.how}</div></div><div class="r">${skipped ? 'あとで' : d ? '✓ 済み' : i === sn ? 'いまここ' : 'まだ'}</div></div>`; }).join('');
+    body = `${now}<div class="gd-list">${sList}</div>`;
+  } else {
+    const now = sn >= 0 ? '<p class="sub gd-lockmsg">「はじめの一歩」を終えると、ここが次の目標になります。</p>'
+      : g ? `<div class="gd-now"><div class="t">🔰 次の目標 ${n + 1}/${GUIDE.length}</div>
+      <div class="row">${ic(g.ids[0], 'lg')}<div><div class="nm">${guideName(g)}を仲間にしよう</div><div class="ds">${g.how}</div></div></div>
+      ${g.party ? `<div class="party">おすすめ:${g.party.map((id) => ic(id, 'sm')).join('')}</div>` : ''}
+      <button id="guideGo">このステージへ ▶</button></div>`
+      : '<div class="gd-now"><div class="t">🔰 道しるべ</div><div class="nm">すべて達成!</div><div class="ds">あとは対人で、自分だけのデッキを磨こう。</div></div>';
+    const gList = GUIDE.map((x, i) => `<div class="st ${guideDone(x) ? 'done' : sn < 0 && i === n ? 'now' : 'lock'}">${ic(x.ids[0], 'md')}<div><div class="n">${guideName(x)}</div><div class="d">${x.how}</div></div><div class="r">${guideDone(x) ? '✓ 済み' : sn < 0 && i === n ? 'いまここ' : 'まだ'}</div></div>`).join('');
+    body = `${now}<div class="gd-list${sn >= 0 ? ' later' : ''}">${gList}</div>`;
+  }
+  openSheet('🔰 道しるべ', `${tabs}${page === 'team' && !ACC.profile ? '<p class="sub" style="margin:0 0 8px">キャラが仲間になるのは、ログインしているときだけです。</p>' : ''}${body}`);
+  $('sheetBody').querySelectorAll('[data-gt]').forEach((bt) => { bt.onclick = () => { Sound.click(); openGuide(bt.dataset.gt); }; });
+  if ($('guideNext')) $('guideNext').onclick = () => { Sound.click(); openGuide('team'); };
+  if ($('guideGo')) $('guideGo').onclick = () => { $('sheet').classList.add('hidden'); if (page === 'start' && st) st.go(); else guideGo(g.st); };
+  if ($('guideSkip')) $('guideSkip').onclick = () => { try { localStorage.setItem('kokusen.guideSkip', JSON.stringify([...new Set([...guideSkips(), st.key])])); } catch (e) { /* 保存できなければ飛ばせない */ } Sound.click(); openGuide('start'); };
+}
+// 道しるべの「このステージへ」:そのステージを選んで、キャラ選択まで進む
+function guideGo(st) {
+  if (st === 'quest') { showGroupHub('quest'); return; }
+  if (st === 'kr') { openSolo('kr'); goPickNow(); return; }
+  const x = STAGES.find((y) => y.id === st); if (!x) return;
+  openSolo(x.corridor ? 'advance' : 'basic', stageGroup(x));
+  SOLO.stage = st; try { localStorage.setItem('kokusen.stage', st); } catch (e) { /* 保存できなくても動く */ }
+  renderStages(); goPickNow();
+}
 function openSheet(title, html) {
   SHEET.back = null; SHEET.t = Date.now();
   $('sheetTitle').textContent = title;
   $('sheetBody').innerHTML = html;
   $('sheet').classList.remove('hidden');
   $('sheet').querySelector('.box').scrollTop = 0;
+}
+// ----- ホーム画面に追加:もう一度遊びに来やすくする案内 -----
+// iPhone と Android の手順を1つの画面に並べる。X・LINE などアプリの中のブラウザでは追加できないので、「ブラウザで開く」も案内する。
+// ホーム画面から開いたかどうかは A2HS.standalone() で分かる
+const A2HS_BONUS = 100;   // ホーム画面から開いたときのカケラ(1アカウント1回。渡すのはサーバーの関数)
+const A2HS = {
+  prompt: null,   // Android の「追加しますか?」を出すための控え(beforeinstallprompt)
+  standalone: () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } },
+};
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); A2HS.prompt = e; });
+if (A2HS.standalone()) { try { localStorage.setItem('kokusen.a2hsDone', '1'); } catch (e) { /* 保存できなくても動く */ } }
+// 自動で出すのは、最初の1勝のあとの1回だけ(スマホで、まだホーム画面から開いていない人に)。
+// 試合の画面や、ほかのお知らせ(称号・報酬など)が閉じるのを待ってから出す。設定の画面からは、いつでも開ける
+const A2HS_SEEN = 'kokusen.a2hsSeen';
+function a2hsAfterWin() {
+  if (A2HS.timer || A2HS.standalone() || !(navigator.maxTouchPoints > 0)) return;
+  try { if (localStorage.getItem(A2HS_SEEN)) return; } catch (e) { return; }   // 覚えておけない端末では、毎回出てしまうので出さない
+  let tries = 0;
+  A2HS.timer = setInterval(() => {
+    const busy = ['battle', 'sheet', 'accModal', 'gstage'].some((id) => $(id) && !$(id).classList.contains('hidden')) || document.body.classList.contains('in-battle');
+    if (++tries > 400) { clearInterval(A2HS.timer); A2HS.timer = null; return; }   // 10分たっても出せなければ、次の勝ちのときに
+    if (busy) return;
+    clearInterval(A2HS.timer); A2HS.timer = null;
+    try { localStorage.setItem(A2HS_SEEN, '1'); } catch (e) { return; }
+    openA2hs();
+  }, 1500);
+}
+// ホーム画面から開いたら、カケラを1回だけ受け取る(渡すのはサーバーの a2hs_claim。SQLの25回目)
+const A2HS_GOT = 'kokusen.a2hsGot';
+async function a2hsClaim() {
+  const uid = accUid();
+  if (!uid || A2HS.claiming || !A2HS.standalone() || !walletOn()) return;
+  try { if (localStorage.getItem(A2HS_GOT) === uid) return; } catch (e) { /* 読めなければサーバーに聞く(二度は渡らない) */ }
+  A2HS.claiming = true;
+  try {
+    const r = await sbFetch('/rest/v1/rpc/a2hs_claim', { method: 'POST', body: { p_ver: APP_VER } });
+    try { localStorage.setItem(A2HS_GOT, uid); } catch (e) { /* 保存できなくても、サーバーが二度は渡さない */ }
+    if (!r || !(r.given > 0)) return;   // もうもらっている
+    walletSet(r);
+    try { renderTitleAcc(); renderAcct(); } catch (e) { /* 画面がまだなくてもよい */ }
+    const show = () => openSheet('📲 ホーム画面に追加', `<p class="sub">ホーム画面からの起動、ありがとうございます。<br>${SHARD_IC}${SHARD_NAME}を<b style="color:var(--gold)">${r.given}個</b>プレゼント!(所持 ${r.shards})</p>`);
+    if (S && !$('battle').classList.contains('hidden')) log(`ホーム画面から起動:${SHARD_NAME} +${r.given}(所持 ${r.shards})`); else show();
+  } catch (e) { /* 関数がまだない(SQLの25回目の前)・古い版・通信の失敗:次に開いたときにもう一度 */ }
+  finally { A2HS.claiming = false; }
+}
+const A2HS_IC = {
+  share: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M8 6.5 12 3l4 3.5"/><path d="M7 10H5.5A1.5 1.5 0 0 0 4 11.5v8A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 18.500 10H17"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/></svg>',
+  dots: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+  compass: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.500 8.500-2 5-5 2 2-5z"/></svg>',
+};
+// 1つの画面に「iPhoneの人は」「Androidの人は」を並べる(機種で出し分けない。オーナーの決定)
+function openA2hs() {
+  const ic = (k) => `<span class="a2ic">${A2HS_IC[k]}</span>`;
+  const step = (n, html) => `<li><b>${n}</b><div>${html}</div></li>`;
+  const guest = !accUid();
+  const body = A2HS.standalone() ? '<p class="a2ok">✅ もうホーム画面から開いています。</p>' : `
+    <h4 class="a2h">iPhoneの人は<small>Safari で開いて</small></h4><ol class="a2steps">
+    ${step(1, `画面の下の <b>共有ボタン</b> ${ic('share')} を押す`)}
+    ${step(2, `<b>「ホーム画面に追加」</b> ${ic('plus')} を選ぶ<small>見当たらないときは、一覧を下にスクロール</small>`)}
+    ${step(3, '右上の <b>「追加」</b> を押す')}</ol>
+    <h4 class="a2h">Androidの人は<small>Chrome で開いて</small></h4>${A2HS.prompt ? '<div class="row" style="margin-top:0"><button id="a2Go" class="a2go">ホーム画面に追加する</button></div>' : `<ol class="a2steps">
+    ${step(1, `右上の <b>メニュー</b> ${ic('dots')} を押す`)}
+    ${step(2, '<b>「ホーム画面に追加」</b>を選ぶ<small>「アプリをインストール」と出ることもあります</small>')}</ol>`}
+    <p class="a2note">※ X や LINE の中で開いているときは、追加できません。先に ${ic('dots')} や ${ic('compass')} から<b>「ブラウザで開く」</b>を選んでください。 <button id="a2Copy" class="a2copy">URLをコピー</button></p>`;
+  openSheet('📲 ホーム画面に追加', `<div class="a2hs">
+    <div class="a2head"><img src="icons/app/icon-192.png" alt="" width="64" height="64"><div><b>1タップで、すぐ刻戦。</b><small>アプリのように全画面で遊べます(無料・インストールなし)</small></div></div>
+    <p class="a2bonus">ホーム画面から開くと ${SHARD_IC}${SHARD_NAME} <b>×${A2HS_BONUS}</b><small>(ログインが必要・1回だけ)</small></p>
+    ${body}
+    ${guest && !A2HS.standalone() ? '<p class="a2note">※ 先に<b>ログイン</b>しておくと、ホーム画面のアプリでも記録がそのまま続きます(ログインなしの記録は引き継がれません)。</p>' : ''}
+  </div>`);
+  if ($('a2Copy')) $('a2Copy').onclick = () => { try { navigator.clipboard.writeText(HOME_URL); $('a2Copy').textContent = 'コピーしました'; } catch (e) { $('a2Copy').textContent = HOME_URL; } };
+  if ($('a2Go')) $('a2Go').onclick = async () => { const p = A2HS.prompt; if (!p) return; A2HS.prompt = null; try { p.prompt(); await p.userChoice; } catch (e) { /* 断られても何もしない */ } $('sheet').classList.add('hidden'); };
 }
 // 設定
 function openSettings() {
@@ -7069,7 +7276,9 @@ function openSettings() {
     <div class="srow"><div>効果音の音量</div><input type="range" id="sSeVol" min="0" max="100" value="${Math.round(FX.seVol * 100)}" aria-label="効果音の音量"></div>
     <div class="srow"><div>演出パターン<small>${FX_PATTERNS[FX.pattern].note}</small></div><div class="seg seg4">${Object.entries(FX_PATTERNS).map(([k, v]) => `<button data-pt="${k}" class="${FX.pattern === k ? 'on' : ''}">${v.name}</button>`).join('')}</div></div>
     <div class="srow"><div>先バレ<small>手を出した瞬間に赤く光ったら、じゃんけん勝ち確定</small></div>${sw('sSaki', FX.sakibare)}</div>
+    <div class="srow"><div>ホーム画面に追加<small>アイコンから1タップで開ける</small></div><button id="sA2hs">見る</button></div>
     <div class="srow" style="border:0"><div>クレジット</div><button id="sCredit">見る</button></div>`);
+  $('sA2hs').onclick = () => { Sound.click(); openA2hs(); };
   document.querySelectorAll('#sheetBody [data-pt]').forEach((b) => { b.onclick = () => { FX.pattern = b.dataset.pt; try { localStorage.setItem('kokusen.pattern', FX.pattern); } catch (e) { /* 保存できなくても動く */ } openSettings(); }; });
   $('sSaki').onclick = () => { FX.sakibare = !FX.sakibare; saveOpt('kokusen.sakibare', FX.sakibare); openSettings(); };
   $('sBgm').onclick = () => { FX.bgm = !FX.bgm; saveOpt('kokusen.bgm', FX.bgm); applyOpts(); openSettings(); };
@@ -7156,15 +7365,18 @@ const RULEBOOK = {
     <table class="rbt">${['prey', 'rewind', 'sight', 'rage', 'bias', 'hunt', 'bait'].map((k) => `<tr><td>${PERSONA_INFO[k][0]}</td><td>${PERSONA_INFO[k][1]}</td></tr>`).join('')}</table>
     <p class="rbnote">ソロではHPが減っていくことも、100ラリー判定もない</p>`,
   '対人': `<table class="rbt">
-      <tr><td>フリー</td><td>自動で相手を探す</td></tr>
+      <tr><td>フリー戦</td><td>「対戦相手を探す」で自動で相手を探す</td></tr>
+      <tr><td>レート戦</td><td>ログインして、レートが動く</td></tr>
       <tr><td>プラベ</td><td>合言葉で友だちと</td></tr>
-      <tr><td>ランク</td><td>ログインして、レートが動く</td></tr>
     </table>
+    <ul class="rb sm">
+      <li>フリー戦で相手が見つからないときは、<b>CPUが相手をすることがあります</b></li>
+    </ul>
     <h3>パーティ</h3>
     <ul class="rb sm">
+      <li>すべて<b>アドバンス</b>(どのキャラも使える)</li>
       <li>★4以上は<b>1体まで</b></li>
       <li>同じ人物は<b>1体まで</b></li>
-      <li>ベーシックは<b>アドバンス専用キャラなし</b>(ガチャ・降臨のキャラ)</li>
     </ul>
     <h3>放置・切断</h3>
     <ul class="rb sm">
@@ -7722,6 +7934,7 @@ async function walletLoad() {
   if (!shardOnAcc()) { WAL.ready = false; return; }
   try { walletSet(await sbFetch('/rest/v1/rpc/wallet_me', { method: 'POST', body: {} })); WAL.ready = true; }
   catch (e) { if (isMissingFn(e)) WAL.ready = false; }
+  setTimeout(a2hsClaim, 1200);   // ホーム画面から開いていれば、1回だけのプレゼント
   try { renderTitleAcc(); renderAcct(); renderMailBadge(); } catch (e) { /* 画面がまだなくてもよい */ }
 }
 function shardCount() {
@@ -9479,6 +9692,8 @@ function init() {
   $('tMail').onclick = () => { Sound.click(); openMail(); };
   $('tFriend').onclick = () => { Sound.click(); openFriends(); };
   $('selFriend').onclick = () => { Sound.click(); openFriends(); };
+  $('selGuide').onclick = () => { Sound.click(); openGuide(); };
+  try { if (!localStorage.getItem('kokusen.guideSeen')) $('guideTip').classList.remove('hidden'); } catch (e) { /* 読めなければ出さない */ }
   $('tTitles').onclick = openTitles;
   $('tDaily').onclick = () => openDaily();
   $('tGacha').onclick = () => openGacha();
