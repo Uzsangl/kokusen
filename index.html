@@ -475,6 +475,22 @@
   /* 暗転は、浮かんでいるダメージの数字などよりも手前に出す */
   #blackout { position: absolute; inset: 0; background: #000; display: none; z-index: 3; }
   #cutin { z-index: 6; }
+  /* メビウスの「消滅」:顔のまわりの5つの輪(溜め)と、5回目の決め */
+  .erring { position: relative; display: inline-flex; }
+  .erring svg { position: absolute; left: 50%; top: 50%; width: 170%; height: 170%; transform: translate(-50%, -50%); pointer-events: none; overflow: visible; }
+  .erring .seg { fill: none; stroke: rgba(200, 180, 255, .22); stroke-width: 3.4; stroke-linecap: round; }
+  .erring .seg.on { stroke: #c084fc; filter: drop-shadow(0 0 3px #a855f7); }
+  .erring .seg.new { animation: segIn .8s ease-out; }
+  .erring.last .seg.on { stroke: #ff3355; filter: drop-shadow(0 0 4px #ff2a3d); }
+  .erring.last svg { animation: ringPulse .9s ease-in-out infinite; }
+  @keyframes segIn { 0% { stroke: #fff; stroke-width: 8; } 100% { stroke-width: 3.4; } }
+  @keyframes ringPulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.18); } }
+  .eraseRing { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; border: 6px solid #c084fc; box-shadow: 0 0 30px #a855f7, inset 0 0 30px #a855f7; z-index: 5; animation: eraseRing 1.7s cubic-bezier(.6, 0, .3, 1) forwards; }
+  @keyframes eraseRing { 0% { transform: scale(1); } 15% { transform: scale(.7); } 70% { transform: scale(30); opacity: 1; } 100% { transform: scale(38); opacity: 0; } }
+  .erased { animation: erased 1.2s ease-in forwards; }
+  @keyframes erased { to { opacity: 0; filter: blur(10px) brightness(3); transform: scale(.9); } }
+  .eraseWhite { position: absolute; inset: 0; background: #fff; z-index: 5; opacity: 0; animation: eraseWhite .5s ease-out forwards; transition: opacity .8s; }
+  @keyframes eraseWhite { to { opacity: 1; } }
   #blackout.on { display: block; }
   #blackout.on::after {
     content: ''; position: absolute; left: 0; right: 0; top: var(--line-y, 50%); height: 2px; margin: -1px auto 0;
@@ -2267,10 +2283,11 @@ function wanedAct(S, c, hand) {
 }
 // 特性「消滅」(メビウス):相手の全員を消し去る(負け確定)
 function eraseTeam(S, side, log) {
-  const t = S.teams[side], last = t.cards.length - 1;
-  t.cards.forEach((c, i) => { c.hp = 0; c.revived = true; if (i !== last) c.result = 'lose'; });
-  t.idx = last; t.breakReady = false;
-  S.events.push({ type: 'mod', side, text: '消滅', good: false });
+  const t = S.teams[side], cur = active(t);
+  t.cards.splice(t.idx, 1); t.cards.push(cur);   // 場のカードを最後に回す(画面には今のカードが出たまま終わる)
+  t.cards.forEach((c, i) => { c.hp = 0; c.revived = true; if (c !== cur) c.result = 'lose'; });
+  t.idx = t.cards.length - 1; t.breakReady = false;
+  S.events.push({ type: 'erase', side });
   log(`　${t.label}の全員が消し去られた`);
 }
 // 特性「輪」(メビウス):戻ってきたとき、相手のレイが倒れ、カジがカジ【刻破】に変わる
@@ -3094,6 +3111,7 @@ function rallyCore(S, hand0, hand1, log) {
     const ew = active(wt), er = traitOf(ew, 'erase');
     if (er && ew.hp > 0 && (side === 0 ? hand0 : hand1) === er.hand) {
       ew.eraseN = (ew.eraseN || 0) + 1; trig(ew, 'erase');
+      S.events.push({ type: 'eraseTick', side, n: ew.eraseN, max: er.n });
       log(`　${nameOf(ew)}の「${er.name}」:${ew.eraseN}/${er.n}`);
       if (ew.eraseN >= er.n) eraseTeam(S, 1 - side, log);
     }
@@ -4027,6 +4045,16 @@ const Sound = (() => {
       tone(165, 1.2, { type: 'sine', vol: 0.15, to: 124, at, attack: 0.04 });
       noise(0.35, { type: 'lowpass', freq: 300, to: 60, vol: 0.4, at });
     },
+    // メビウスの「消滅」:輪が1つ埋まる音(n は埋まった数。上がっていく)
+    ringTick(n) { tone(523 * Math.pow(1.19, n), 0.7, { type: 'sine', vol: 0.25 }); tone(1046 * Math.pow(1.19, n), 0.5, { type: 'triangle', vol: 0.08, at: 0.02 }); if (n >= 4) tone(55, 1.0, { type: 'sine', vol: 0.5, to: 40 }); },
+    // 消滅の決め:輪が閉じて、吸い込まれ、最後に音が消えて高い音だけ残る
+    erase() {
+      [0, 1, 2, 3, 4].forEach((i) => tone(660 * Math.pow(1.122, i), 0.5, { type: 'sine', vol: 0.18, at: i * 0.09 }));
+      noise(1.1, { type: 'highpass', freq: 800, to: 9000, vol: 0.2, rise: true, at: 0.3 });
+      tone(110, 1.5, { type: 'sawtooth', vol: 0.12, to: 40, at: 0.3 });
+      tone(55, 1.7, { type: 'sine', vol: 0.7, to: 26, at: 0.4 });
+      tone(2093, 2.2, { type: 'sine', vol: 0.07, at: 2.4, attack: 0.4 });
+    },
     // BREAK突入:いったん沈み込み、告知音で跳ね上がる
     breakIn() {
       tone(130, 1.1, { vol: 0.85, to: 26 });
@@ -4825,13 +4853,23 @@ function statGauge(label, now, base, max) {
 }
 
 // 勝負の枠の中:場のカードの名前・HP・ゲージ・能力値・状態
+// 消滅の輪:n 個に分けた輪のうち、k 個が埋まっている。nw は今埋まった番号(光らせる)
+function eraseRingSvg(k, n, nw) {
+  const R = 20, C = 23, gap = 10, step = 360 / n, pt = (a) => [C + R * Math.cos((a - 90) * Math.PI / 180), C + R * Math.sin((a - 90) * Math.PI / 180)];
+  let h = '';
+  for (let i = 0; i < n; i++) { const [x1, y1] = pt(i * step + gap / 2), [x2, y2] = pt((i + 1) * step - gap / 2); h += `<path class="seg${i < k ? ' on' : ''}${i === nw - 1 ? ' new' : ''}" d="M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}"/>`; }
+  return `<svg viewBox="0 0 46 46" aria-hidden="true">${h}</svg>`;
+}
 function stageSide(el, t, f) {
   const bar = (f.hp / f.max) * 100;
   // 同じカードなら、前の長さから今の長さへゲージを動かす(減っていく様子が見える)
   const from = el.dataset.card === f.ch.id ? Number(el.dataset.bar) : bar;
   el.dataset.card = f.ch.id; el.dataset.bar = bar;
   const st = statusList(t, f);
-  el.innerHTML = `<div class="who">${iconHtml(f.ch, 'sm', f.form)}${nameOf(f)}<span class="turn">場${f.turn + 1}ラリー目</span></div>
+  const er = traitOf(f, 'erase'), en = f.eraseN || 0, enNew = er && el.dataset.er != null && en > Number(el.dataset.er) ? en : 0;
+  if (er) el.dataset.er = en; else delete el.dataset.er;
+  const ico = er ? `<span class="erring${en >= er.n - 1 ? ' last' : ''}">${iconHtml(f.ch, 'sm', f.form)}${eraseRingSvg(en, er.n, enNew)}</span>` : iconHtml(f.ch, 'sm', f.form);   // 消滅:顔のまわりの輪
+  el.innerHTML = `<div class="who">${ico}${nameOf(f)}<span class="turn">場${f.turn + 1}ラリー目</span></div>
     <div class="s-hp">HP <b>${f.hp}</b> / ${f.max}</div>
     <div class="bar"><div class="hpbar ${bar <= 34 ? 'low' : ''}" style="width:${from}%"></div></div>
     <div class="gauges">${statGauge('ATK', shownAtk(t, f), f.atk, ATK_GAUGE_MAX)}${statGauge('DFS', baseDfs(f), f.dfs, DFS_MAX)}</div>
@@ -5361,9 +5399,34 @@ async function transformFx(o) {
   }
 }
 
+// メビウスの「消滅」の決め:輪が閉じて画面を包み、こちらの全員が光の粒になってほどけ、音が消えて真っ白に
+async function eraseFx(o) {
+  const e = o.events.find((x) => x.type === 'erase');
+  if (!e) return;
+  const mob = o.cards[1 - e.side], fx = $('fx');
+  freeze(true); Bgm.duck('mute');
+  const ic = document.querySelector('#hpCpu .erring') || $('hpCpu'), c = center(ic);
+  const ring = document.createElement('div'); ring.className = 'eraseRing'; ring.style.left = c.x + 'px'; ring.style.top = c.y + 'px';
+  fx.appendChild(ring); Sound.erase();
+  await sleep(1000);
+  const gone = [$('hpYou'), $('you')].filter(Boolean);
+  gone.forEach((el) => { const p = center(el); Particles.burst(p.x, p.y, 160, ['#ffffff', '#c9b8ff', '#8b6cff', '#e9d5ff'], 7); el.classList.add('erased'); });
+  await sleep(1300);
+  const wh = document.createElement('div'); wh.className = 'eraseWhite'; fx.appendChild(wh);
+  await sleep(1100);
+  ring.remove(); wh.style.opacity = '0'; setTimeout(() => wh.remove(), 900);
+  await cutin('消滅', `${S.teams[e.side].label}の全員が、輪の外へ消えた`, 'evil', 2200, mob.ch, true);
+  gone.forEach((el) => el.classList.remove('erased'));
+  freeze(false);
+}
+
 // ★5の場面転換:精神離脱体がHP1になったとき、刻が巻き戻されたとき
 async function stageFx(o) {
   for (const e of o.events) {
+    if (e.type === 'eraseTick') {   // 消滅の溜め:輪が1つ埋まる。あと1つになったら知らせる
+      Sound.ringTick(e.n);
+      if (e.n === e.max - 1) { flash('#3a0010'); shake(false); await cutin('輪が、閉じかけている', `あと1回、グーで負けると全員が消える`, 'evil', 1500, active(S.teams[e.side]).ch, true); }
+    }
     if (e.type === 'detach') {   // 解放キャラ・ゼノの特性「離脱」
       flash('#3a0010'); shake(true); Sound.breakIn();
       await cutin('精神離脱', `${e.side === 0 ? 'こちら' : '相手'}のゼノが、肉体を捨てて場に残る`, 'evil', 1300);
@@ -5746,6 +5809,7 @@ async function normalRally(hand, cpuHand, why) {
     setResult(vs + (side === 0 ? '勝ち!' : '負け…'));
     await strike(side, side === 0 ? hand : cpuHand, b.cards[side].actions[side === 0 ? hand : cpuHand], o, false);
   }
+  if (o.events.some((e) => e.type === 'erase')) { await eraseFx(o); render(); flushLog(); return finale(); }   // 消滅:倒れた演出は出さずに、そのまま負け
   await aftermath(o);
   storyCutCheck();
   if (S.over) return finale();
