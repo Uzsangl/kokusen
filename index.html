@@ -3567,6 +3567,7 @@ const CPU_LINES = {
   // ゼノ(正体は伏せたまま、言葉の端にだけ滲ませる)
   xeno_body:   L(['その手は、覚えている', '懐かしい手だ'], ['急ぐな。結末は知っている', '……来い'], ['失くしたものは、もう数えない'], ['この空は、まだ青いのか', '……腹が減る、という感覚を忘れていた']),
   xeno_spirit: L(['……'], ['……'], ['……'], ['……']),   // 精神離脱体は何も語らない
+  s4_mob: L(['その手も、もう見たよ', '輪の中では、全部くり返し'], ['ずっと夏のままでいいのに', 'あわてなくていいよ'], ['ほら、また最初から'], ['終わらないって、やさしいでしょ']),   // メビウス(仮)
   b_kaji_shi:  L(['止めるまでもない。見えてる', 'その一瞬は、もう通った'], ['始まりは、静かだな', '……来い。全部受ける'], ['ここが、始まりだ'], ['姉さん、見てるか', '腕が、熱い']),
 };
 // 雑魚は性格ごとに共通
@@ -3599,7 +3600,7 @@ function speak(c, mood) {
   if (id === 'tokibami' || id === 'p_tokibami' || id === 'c4_toki') return who(pickOne(TOKIBAMI_VOICE));
   // 精神離脱体は、プレイヤー用ゼノでは肉体と同じカードのまま形が変わる
   const key = (id === 'p_xeno' || id === 'p_xeno_adapt') && c.form ? 'xeno_spirit' : LINE_ALIAS[id] || id;
-  const set = CPU_LINES[key] || PERSONA_LINES[personaOf(c)];
+  const set = CPU_LINES[key] || PERSONA_LINES[personaOf(c)] || PERSONA_LINES.sight;   // セリフのない性格(精神離脱体の abyss など)は天眼のセリフ
   const pool = Math.random() < 0.2 ? set.idle : set[mood] || set.calm;
   let t = pickOne(pool);
   const others = pool.concat(set.calm, set.idle).filter((x) => x !== c.lastLine);
