@@ -237,6 +237,7 @@
   @keyframes hintPulse { 50% { opacity: .55; } }
   /* 初心者の道しるべ:はじめての人に「まずはここ」と吹き出しで知らせる */
   #selGuide { position: relative; }
+  .story-scene { font-size: 15px; line-height: 1.8; margin: 6px 0 14px; }
   .gtip { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-style: normal; font-size: 12px; font-weight: 800; line-height: 1.35;
     color: #241a0c; background: #f5c451; border-radius: 10px; padding: 6px 10px; box-shadow: 0 4px 14px rgba(0,0,0,.5), 0 0 12px #f5c45188; z-index: 5; pointer-events: none; animation: gtipBob 1.2s ease-in-out infinite; }
   .gtip::before { content: ''; position: absolute; top: -7px; left: 50%; transform: translateX(-50%); border: 7px solid transparent; border-top: 0; border-bottom-color: #f5c451; }
@@ -583,6 +584,8 @@
   /* 陣営・回廊を選んだあとのステージ:横長のボタンを縦に並べる(左に★、まん中に敵、右に名前) */
   .stages.vlist { grid-template-columns: 1fr !important; gap: 8px; }
   .stages.vlist .corr-h { display: none; }
+  #storyStages.vlist .corr-h { display: block; }   /* 物語(仮)は道ごとの見出しを出す */
+  #storyStages .corr-h.gh { display: none; }
   .stages.vlist button { grid-column: 1 / -1 !important; display: grid; grid-template-columns: 96px auto 1fr; align-items: center; gap: 10px; min-height: 78px; padding: 4px 14px; font-size: .95rem; text-align: left; border-radius: 16px; }
   .stages.vlist button { position: relative; }
   .stages.vlist button.cleared::after { content: '✓'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 1.1rem; }   /* クリア済みの印はボタンの右の端に */
@@ -1255,6 +1258,7 @@
       <button data-sf="advance">アドバンス<small>刻の回廊(すべてのキャラが使える)</small></button>
       <button data-sf="kr">スコアアタック<small>刻練場で何体倒せるか</small></button>
       <button data-sf="quest">降臨<small>期間限定のボス・キャラが手に入る</small></button>
+      <button data-sf="story" class="hidden">物語 二〜四章(仮)<small>マスターだけ・テスト用</small></button>
     </div>
   </section>
 
@@ -1287,6 +1291,7 @@
       <div class="stages" id="stages"></div>
       <div class="stages corr-list hidden" id="corrStages"></div>
       <div class="stages corr-list hidden" id="questStages"></div>
+      <div class="stages corr-list vlist hidden" id="storyStages"></div>
       <div class="stages hidden" id="krStages"></div>
       <p class="sub" id="stageNote"></p>
     </div>
@@ -1985,6 +1990,21 @@ Object.assign(ENEMIES, {
       { key: 'lastPierce', name: '見切り', desc: '残りHPが25%以下のとき、相手のDFSを0として攻撃する', below: 0.25 }] },
 });
 
+// ----- 物語 二〜四章(仮・マスターだけ):元のキャラの技のまま、HP・ATKを強くした相手。数値は仮 -----
+const pFoe = (id, name, hp, atkX, o) => { const c = [...CHARACTERS, ...SPECIAL_CHARS, ...GACHA_CHARS].find((x) => x.id === id);
+  return { name, faction: c.faction, hp, atk: Math.round(c.atk * atkX / 10) * 10, dfs: c.dfs, phys: c.phys, boss: true, actions: c.actions, ...(c.traits ? { traits: c.traits } : c.trait ? { trait: c.trait } : {}), ...o }; };
+const zFoe = (id, name) => ({ ...ENEMIES[id], name });   // 一章の雑魚がゼノになった姿(数値はステージの倍率で強くする)
+Object.assign(ENEMIES, {
+  s2_kasumi: pFoe('kasumi', 'カスミ', 45000, 1.3), s2_moto: pFoe('moto', 'モト・破戒', 50000, 1.3), s2_hajime: pFoe('hajime', 'ハジメ・揺', 50000, 1.4),
+  s2_tsuru: pFoe('p_tsuru_ten', 'ツル・天眼', 90000, 1.3), s2_uro: pFoe('uro', 'ウロ・叛', 150000, 1.5), s2_rei: pFoe('rei', 'レイ・素顔', 120000, 1.5),
+  sz_mask: zFoe('z_mask', 'ゼノ(零の仮面兵)'), sz_wind: zFoe('z_wind', 'ゼノ(零の雑魚)'), sz_sand: zFoe('z_sand', 'ゼノ(零の雑魚)'),
+  sz_guard: zFoe('a_guard', 'ゼノ(錨の雑魚)'), sz_lamp: zFoe('a_lamp', 'ゼノ(錨の雑魚)'), sz_chain: zFoe('a_chain', 'ゼノ(錨の雑魚)'),
+  s3_kake: pFoe('kasumi', 'ゼノ【欠月】', 200000, 1.7, { faction: '始' }), s3_saka: pFoe('shio', 'ゼノ【逆潮】', 200000, 1.7, { faction: '始' }),
+  s3_musu: pFoe('moyai', 'ゼノ【結目】', 220000, 1.7, { faction: '始' }), s3_tsuru: pFoe('p_tsuru_ten', 'ツル・極眼', 300000, 1.8, { faction: '隔絶' }),
+  s4_kake: pFoe('kasumi', 'ゼノ【欠月】', 260000, 1.9, { faction: '始' }), s4_saka: pFoe('shio', 'ゼノ【逆潮】', 260000, 1.9, { faction: '始' }),
+  s4_musu: pFoe('moyai', 'ゼノ【結目】', 280000, 1.9, { faction: '始' }), s4_tm: pFoe('tsuru', 'ツル(メビウス)', 350000, 2.0, { faction: '隔絶' }),
+  s4_mob: pFoe('p_tsuru_ten', 'メビウス', 500000, 2.2, { faction: '隔絶' }),
+});
 // ----- 刻の回廊の★2(ガチャのハズレ3体)・★3(ガチャの★3を強化した1体) -----
 const gFoe = (id, hp, atk, phys) => { const c = GACHA_CHARS.find((x) => x.id === id); return { name: c.name, faction: c.faction, hp, atk, dfs: c.dfs, phys: phys || c.phys, actions: c.actions, ...(c.trait ? { trait: c.trait } : {}), ...(c.traits ? { traits: c.traits } : {}) }; };
 Object.assign(ENEMIES, {
@@ -2047,6 +2067,36 @@ const STAGES = [
   { id: 'mx5', quest: 'kasane', coop: true, qfmt: 'advance', faction: '始', stars: 5, name: 'ゼノ【適応】', foes: ['xa_body', 'xa_spirit'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', bossBgm: 'majo', bossAura: 'red', reward: [1000, 30] },
   // 刻の回廊★5「巻き戻らぬ刻」に勝つと、50%(サーバーでくじ)で続けて挑める。ソロのゼノ【適応】(数値は共闘と同じ)。一覧には出さない
   { id: 'xs5', chainFrom: 'r1_5', chainOnly: true, chainLabel: '続けてゼノ【適応】に挑む', faction: '始', stars: 5, name: 'ゼノ【適応】', foes: ['xa_body', 'xa_spirit'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', bossAura: 'red' },
+  // ===== 物語 二〜四章(仮・マスターだけ)。story=章、ph=道の見出し、need=入れるキャラ、ban=入れられないキャラ、clearHp=ボスをここまで削ると物語が進む =====
+  { id: 's2a1', story: 2, ph: '道1 残党', faction: '残党', stars: 1, name: '禁を破る者', foes: ['z_mask', 'z_wind', 'z_sand'], level: 2, hp: 1.3, atk: 1.15, intro: '禁じられたはずの遡行が、また使われている。「奪ってるんじゃない。取り返してるだけだ」' },
+  { id: 's2a2', story: 2, faction: '残党', stars: 2, name: '止まれ', foes: ['z_sand', 'z_mask', 'z_wind'], level: 3, hp: 1.8, atk: 1.25, intro: 'カジが、初めて禁を破る。止まれ。\nレイ「使ったな。……私もだ」' },
+  { id: 's2a3', story: 2, faction: '残党', stars: 3, name: '霞の番', foes: ['s2_kasumi'], level: 4, read: 0.35, hp: 1, atk: 1, intro: 'カスミ「数えてくれるの、あの人だけだから」' },
+  { id: 's2b1', story: 2, ph: '道2 村', faction: '村', stars: 1, name: '昨日が二度来た村', foes: ['a_lamp', 'a_guard', 'a_chain'], level: 2, hp: 1.3, atk: 1.15, intro: '抜け落ちに呑まれかけた村。村人を助けるモヤイとシオの姿がある' },
+  { id: 's2b2', story: 2, faction: '村', stars: 2, name: '戻りかけの文字', foes: ['z_wind', 'z_sand', 'z_mask'], level: 3, hp: 1.8, atk: 1.25, intro: '寺へ続く道。石板の文字が、戻りはじめている' },
+  { id: 's2b3', story: 2, faction: '村', stars: 3, name: '白紙の石板', foes: ['s2_moto'], level: 4, read: 0.35, hp: 1, atk: 1, intro: 'モト「元に戻すだけだ。……そのつもりだった」', outro: '寺が荒れ、守られていた記録が外へ散らばっていく' },
+  { id: 's2c1', story: 2, ph: '道3 寺', faction: '寺', stars: 1, name: '荒れた寺', foes: ['z_mask', 'z_sand', 'z_wind'], level: 2, hp: 1.3, atk: 1.15, intro: '散らばった記録。その中の1冊を、ツルが拾い上げる' },
+  { id: 's2c2', story: 2, faction: '寺', stars: 2, name: '落ちていく患者', foes: ['a_guard', 'a_chain', 'a_lamp'], level: 3, hp: 1.8, atk: 1.25, intro: '救えなかった患者が、また抜け落ちていく。ハジメが遡行に手を伸ばす' },
+  { id: 's2c3', story: 2, faction: '寺', stars: 3, name: 'ほどけた包帯', foes: ['s2_hajime'], level: 4, read: 0.35, hp: 1, atk: 1, intro: 'トマリが止めに入る。戦って、引き戻す' },
+  { id: 's2_4', story: 2, ph: '終盤', faction: '零', stars: 4, name: '見届け役', foes: ['s2_tsuru'], level: 4, read: 0.35, hp: 1, atk: 1, bgm: 'toki', intro: '仲裁役の顔をしたツルとの手合わせ', outro: 'ツル「うん。決まってたとおり」' },
+  { id: 's2_5', story: 2, faction: '零', stars: 5, name: '数え終わらぬ者', foes: ['s2_uro'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'ウロ「数が合わない。消えたのなら、声はしない」', outro: 'レイが勝ち、負けを負けのまま残す。そして、仮面を外す' },
+  { id: 's2_6', story: 2, faction: '零', stars: 5, name: '迎えに行く', foes: ['s2_rei'], chainFrom: 's2_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'カジ「連れて行ってくれ。書き換えるためじゃない。迎えに行く」', outro: 'レイ「……それなら、負けにならない」。剣の鎖に、蒼紫の紐が結ばれる(仲間:カジ【迎】・レイ・素顔 ※仮では増えない)' },
+  { id: 's3a1', story: 3, ph: '道1 ウロ', faction: 'ウロ', stars: 1, name: '白い髪の夜', foes: ['sz_mask', 'sz_wind', 'sz_sand'], level: 3, hp: 2.5, atk: 1.4, intro: '港の外に、白い髪の名もないゼノたちが立っている' },
+  { id: 's3a2', story: 3, faction: 'ウロ', stars: 2, name: '声の正体', foes: ['sz_sand', 'sz_mask', 'sz_wind'], level: 3, hp: 3.2, atk: 1.5, intro: 'ウロは知る。聞こえていた声に、だまされていたことを' },
+  { id: 's3a4', story: 3, faction: 'ウロ', stars: 4, name: '欠けた月', foes: ['s3_kake'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'ゼノ【欠月】が、ウロの前に立つ', outro: '勝った――はずだった。刻が、戦う前まで巻き戻る。2度目は守れなかった。ウロはカスミをかばって倒れる' },
+  { id: 's3b1', story: 3, ph: '道2 ハジメ', faction: 'ハジメ', stars: 1, name: 'さかのぼる潮', foes: ['sz_guard', 'sz_lamp', 'sz_chain'], level: 3, hp: 2.5, atk: 1.4, intro: '治療所が狙われている' },
+  { id: 's3b2', story: 3, faction: 'ハジメ', stars: 2, name: '傷は傷', foes: ['sz_chain', 'sz_guard', 'sz_lamp'], level: 3, hp: 3.2, atk: 1.5, intro: 'ハジメは、敵の傷にも手を伸ばす' },
+  { id: 's3b4', story: 3, faction: 'ハジメ', stars: 4, name: '痛む前に', foes: ['s3_saka'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'ゼノ【逆潮】「痛む前に、戻そう」', outro: '勝った――はずだった。刻が巻き戻り、2度目は守れなかった' },
+  { id: 's3c1', story: 3, ph: '道3 トマリ', faction: 'トマリ', stars: 1, name: '結び目', foes: ['sz_lamp', 'sz_chain', 'sz_guard'], level: 3, hp: 2.5, atk: 1.4, intro: '港の門へ、ゼノたちが押し寄せる' },
+  { id: 's3c2', story: 3, faction: 'トマリ', stars: 2, name: '見おぼえのある結び方', foes: ['sz_guard', 'sz_lamp', 'sz_chain'], level: 3, hp: 3.2, atk: 1.5, intro: 'トマリは、相手の結び方に見おぼえがあった' },
+  { id: 's3c4', story: 3, faction: 'トマリ', stars: 4, name: '泊の門', foes: ['s3_musu'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'トマリ「行け。ここはわしが泊める」', outro: '勝った――はずだった。刻が巻き戻り、2度目は守れなかった' },
+  { id: 's3_5', story: 3, ph: '終盤', faction: '始', stars: 5, name: '最後の記録', foes: ['xeno_body', 'xeno_spirit'], level: 4, read: 1, hp: 1.3, atk: 1.2, bgm: 'xeno', intro: 'ミオは、最後まで記録を続ける', outro: 'ミオ「あなたは、カジさんです」' },
+  { id: 's3_6', story: 3, faction: '隔絶', stars: 5, name: 'もう決まってるよ', foes: ['s3_tsuru'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', clearHp: 0.3, intro: '空間未生成地帯。ナギの体を抱えて、ツルが待っていた。「遅いよ。もう見たから」', outro: 'ツルは、ナギの体を連れて去った。「もう決まってるよ」' },
+  { id: 's4a', story: 4, ph: '3つの道', faction: 'モヤイ', stars: 4, name: '結び直す', foes: ['s4_musu'], level: 4, read: 0.6, hp: 1, atk: 1, need: ['moyai'], clearHp: 0.3, intro: 'モヤイが、自分のゼノと向き合う', outro: 'モヤイ「結び目はな、ほどけるから結び目なんだ」。ゼノ【結目】は消えた' },
+  { id: 's4b', story: 4, faction: 'シオ', stars: 4, name: '今の体を治す', foes: ['s4_saka'], level: 4, read: 0.6, hp: 1, atk: 1, need: ['shio'], clearHp: 0.3, intro: 'シオが、自分のゼノと向き合う', outro: 'シオ「痛みごと、今の体を治すの」。ゼノ【逆潮】は消えた' },
+  { id: 's4c', story: 4, faction: 'カスミ', stars: 4, name: '欠けたままで', foes: ['s4_kake'], level: 4, read: 0.6, hp: 1, atk: 1, need: ['kasumi'], clearHp: 0.3, intro: 'カスミが、自分のゼノと向き合う', outro: 'カスミ「欠けたままでいい」。ゼノ【欠月】は消えた' },
+  { id: 's4_4', story: 4, ph: '終盤', faction: '始', stars: 4, name: '斬れなかった者', foes: ['xeno_body', 'xeno_spirit'], level: 4, read: 1, hp: 1.6, atk: 1.3, bgm: 'xeno', need: ['kaji'], ban: ['rei'], intro: '40年後のカジとの一騎打ち。レイは手を出さない', outro: '「……俺は、斬れなかった。おまえは——」(仲間:カジ【今】 ※仮では増えない)' },
+  { id: 's4_5', story: 4, faction: '隔絶', stars: 5, name: 'あたしの席', foes: ['s4_tm'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', intro: 'ナギの体に入ったツル。「止めて、戻す」で引きはがそうとする' },
+  { id: 's4_6', story: 4, faction: '隔絶', stars: 5, name: '今を守って', foes: ['s4_mob'], chainFrom: 's4_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', need: ['kaji', 'rei'], intro: 'ツルが、ナギの顔と声で誘う。「輪の中なら、終わらない夏がある」', outro: 'レイがカジをかばって倒れる。カジ【刻破】。「止まれ。……一瞬でいい」\nナギ「ありがとう。……守ってくれたね、今を」\n——「……見えるか。抜け落ちのない朝だ」' },
 ];
 // ステージの敵を、倍率を掛けた能力値で作る(元のデータは書き換えない)
 // ----- 刻練場(百刻スコアアタック) -----
@@ -3068,6 +3118,8 @@ const PERSONA_OF = {
   c2_3a: 'rage', c2_3b: 'rage', c2_3c: 'prey', c2_4a: 'guard', c2_4b: 'guard', c2_4c: 'rage',
   c3_mata: 'rewind', c3_ai: 'rewind', c3_ebira: 'rage', c3_iso: 'guard',
   c4_toki: 'prey', c4_kagami: 'sight', c4_nagare: 'rage', c4_tomoshi: 'guard',
+  s2_kasumi: 'rewind', s2_moto: 'prey', s2_hajime: 'guard', s2_tsuru: 'sight', s2_uro: 'rewind', s2_rei: 'rewind', s3_kake: 'rewind', s3_saka: 'guard', s3_musu: 'guard', s3_tsuru: 'sight',
+  s4_kake: 'rewind', s4_saka: 'guard', s4_musu: 'guard', s4_tm: 'sight', s4_mob: 'abyss',
   c5_xeno_body: 'rage', c5_xeno_spirit: 'abyss', xa_body: 'rage', xa_spirit: 'abyss', c5_mask: 'sight', c5_nagare: 'rage', c5_tsuru: 'sight', c5_tsuru1: 'sight',
 };
 // カジ【始】は残りHPで性格が変わる(激昂 → 天眼 → 捕食)。性格は裏の数値なので画面には出さない
@@ -3464,13 +3516,18 @@ const $ = (id) => document.getElementById(id);
 const ICON_IDS = new Set(['kaji', 'tomari', 'mio', 'moyai', 'shio', 'rei', 'hajime', 'uro', 'moto', 'kasumi',
   'tsuru', 'haya', 'yajiri', 'hane', 'tokibami', 'kasane', 'xa_body', 'xa_spirit', 'xeno_body', 'xeno_spirit', 'kaji_shi', 'tsuru2', 'yugake', 'awai', 'k_hare', 'k_urei', 'k_yuragi', 'k_setsuna', 'k_isami', 'k_osore', 'k_utsuro',
   'rei_open', 'emo', 'rizu', 'justice', 'g_a1', 'g_a2', 'g_a3a', 'g_a3b', 'g_a3c', 'g_a4', 'g_z1', 'g_z2', 'g_z3a', 'g_z3b', 'g_z3c', 'g_z4', 'g_z5', 'g_y1', 'g_y2', 'g_y3a', 'g_y3b', 'g_y3c', 'g_y4',
-  'a_guard', 'a_chain', 'a_lamp', 'z_mask', 'z_wind', 'z_sand', 'y_runner', 'y_archer', 'y_seer']);
+  'a_guard', 'a_chain', 'a_lamp', 'z_mask', 'z_wind', 'z_sand', 'y_runner', 'y_archer', 'y_seer', 'moto_hakai', 'hajime_yuragi', 'rei_sugao', 'uro_han', 'tsuru_kyokugan', 'zeno_musubime', 'zeno_sakashio', 'zeno_kakezuki', 'mobius', 'tsuru_mobius']);
 const ICON_ALIAS = { p_xeno_adapt: 'xa_body', q_kasane: 'kasane', qb_kasane: 'kasane', q_emo: 'emo', qb_emo: 'emo', q_rizu: 'rizu', qb_rizu: 'rizu', qz_justice: 'justice', p_tsuru_ten: 'tsuru2', p_awai: 'awai', b_tomari: 'tomari', b_rei: 'rei', b_tsuru: 'tsuru', p_tokibami: 'tokibami', p_xeno: 'xeno_body', b_kaji: 'kaji', b_kaji_shi: 'kaji_shi', p_kaji_shi: 'kaji_shi',
   // 刻の回廊の敵は、元のキャラのアイコン
   c2_1a: 'g_a1', c2_1b: 'g_z1', c2_1c: 'g_y1', c2_2a: 'g_z1', c2_2b: 'g_z2', c2_2c: 'g_a2', c2_3a: 'g_y1', c2_3b: 'g_y2', c2_3c: 'g_z2', c2_4a: 'g_a1', c2_4b: 'g_a2', c2_4c: 'g_y2',
   c3_mata: 'g_z3b', c3_ai: 'g_z3c', c3_ebira: 'g_y3c', c3_iso: 'g_a3b',
   c4_toki: 'tokibami', c4_kagami: 'g_z4', c4_nagare: 'g_y4', c4_tomoshi: 'g_a4',
-  c5_xeno_body: 'xeno_body', c5_xeno_spirit: 'xeno_spirit', c5_mask: 'g_z5', c5_nagare: 'g_y4', c5_tsuru: 'tsuru2', c5_tsuru1: 'tsuru' };   // 天眼の果ての第2形態は、目隠しを外したツル(icons/tsuru2.webp)
+  c5_xeno_body: 'xeno_body', c5_xeno_spirit: 'xeno_spirit', c5_mask: 'g_z5', c5_nagare: 'g_y4', c5_tsuru: 'tsuru2', c5_tsuru1: 'tsuru' };
+// 物語 二〜四章(仮)の相手の絵
+Object.assign(ICON_ALIAS, { s2_kasumi: 'kasumi', s2_moto: 'moto_hakai', s2_hajime: 'hajime_yuragi', s2_tsuru: 'tsuru2', s2_uro: 'uro_han', s2_rei: 'rei_sugao',
+  sz_mask: 'z_mask', sz_wind: 'z_wind', sz_sand: 'z_sand', sz_guard: 'a_guard', sz_lamp: 'a_lamp', sz_chain: 'a_chain',
+  s3_kake: 'zeno_kakezuki', s3_saka: 'zeno_sakashio', s3_musu: 'zeno_musubime', s3_tsuru: 'tsuru_kyokugan',
+  s4_kake: 'zeno_kakezuki', s4_saka: 'zeno_sakashio', s4_musu: 'zeno_musubime', s4_tm: 'tsuru_mobius', s4_mob: 'mobius' });   // 天眼の果ての第2形態は、目隠しを外したツル(icons/tsuru2.webp)
 // 絵を差し替えたアイコンは、番号を上げてブラウザに古い絵を使わせない
 const ICON_REV = { g_z5: 2, rei: 2 };
 // 変身したあとの絵(バトル中だけ):レイは仮面が割れたら素顔の絵
@@ -5436,6 +5493,7 @@ async function finale() {
       }
     }
     await chainRoll();   // 刻の回廊★5「巻き戻らぬ刻」:50%で、続けてゼノ【適応】に挑める
+    storyOutro();   // 物語(仮):勝ったあとの場面の一言
     if (S.stage && S.stage.chainOnly && S.chainGot && S.chainGot.length) await questUnlockFx(S.chainGot);   // ソロのゼノ【適応】:50%で仲間になる
   } else if (S.winner === 1) {
     Sound.defeat(); Particles.shower(COLORS.violet, 80);
@@ -5502,6 +5560,7 @@ async function normalRally(hand, cpuHand, why) {
     await strike(side, side === 0 ? hand : cpuHand, b.cards[side].actions[side === 0 ? hand : cpuHand], o, false);
   }
   await aftermath(o);
+  storyCutCheck();
   if (S.over) return finale();
   await stageFx(o);
   await climaxFx();
@@ -5547,6 +5606,7 @@ async function playerBreak(hand) {
   if (o.cards[1].hp <= 0) accAddStat('breakKills');   // 称号「刻を割る者」用
   await captureFx(o);
   await aftermath(o);
+  storyCutCheck();
   if (S.over) return finale();
   await stageFx(o);
   await climaxFx();
@@ -5572,6 +5632,7 @@ async function cpuBreak(forced) {
   setResult(`${S.teams[1].label}の${BREAK_NAME}! ${HANDS[h].icon} が確定で通った`);
   await strike(1, h, b.cards[1].actions[h], o, true);
   await aftermath(o);
+  storyCutCheck();
   if (S.over) return finale();
   await stageFx(o);
   await climaxFx();
@@ -6745,7 +6806,7 @@ async function accSignOut() {
 // 称号の一覧(50個)を決めるまでは、画面に出さず、解放もしない
 const TITLES_ON = true;
 const TITLE_TIERS = { 1: '#38bdf8', 2: '#4ade80', 3: '#f5c451', 4: '#b57bff', 5: '#ff2a3d' };
-const SOLO_STAGES = () => STAGES.filter((x) => !x.rush && !x.kr && !x.corridor && !x.quest && !x.chainOnly && !['k4', 'k5'].includes(x.id)).map((x) => x.id);   // 「刻の覇者」は最初の11ステージ
+const SOLO_STAGES = () => STAGES.filter((x) => !x.rush && !x.kr && !x.corridor && !x.quest && !x.chainOnly && !x.story && !['k4', 'k5'].includes(x.id)).map((x) => x.id);   // 「刻の覇者」は最初の11ステージ
 const hasClear = (c, ...ids) => ids.every((id) => c.cleared.includes(id));
 // c:{ cleared, wins, rating, stats }。stats は progress 表に保存している数え上げ
 const st = (c, k) => c.stats[k] || 0;
@@ -6946,25 +7007,27 @@ function mountTop(panel) {
 function pageTitle(panel) {
   if (panel.id === 'hub') return ['タイトルへ', 'メニュー'];   // ◀ でタイトルへ
   if (panel.id === 'soloHub') return 'ソロ';
-  const FMT = { basic: 'ベーシック', advance: 'アドバンス', quest: '降臨' };
+  const FMT = { basic: 'ベーシック', advance: 'アドバンス', quest: '降臨', story: '物語(仮)' };
   if (panel.id === 'groupHub') return ['ソロ', FMT[groupFmt] || 'ソロ'];
   if (MODE === 'pvp' || BOT.on) return '対人';
   if (MODE === 'cpu') return 'CPU戦';
   if (krSel()) return ['ソロ', 'スコアアタック'];
   const g = SOLO.group;
   if (g == null) return 'ソロ';
+  if (storySel()) return ['物語(仮)', `第${g}章`];
   if (questSel()) return ['降臨', g === 'rizu' ? 'リズ降臨' : g === 'kasane' ? '共闘降臨' : 'エモ降臨'];
   return typeof g === 'number' ? ['アドバンス', CORRIDORS[g]] : ['ベーシック', g];
 }
 // ソロの入り口:ベーシック・アドバンス・スコアアタック・降臨
 function showSoloHub() {
   soloHubTags();
+  { const b = document.querySelector('#soloHub [data-sf="story"]'); if (b) b.classList.toggle('hidden', !IS_MASTER); }   // 物語 二〜四章(仮)はマスターだけ
   $('hub').classList.add('hidden'); $('select').classList.add('hidden'); $('groupHub').classList.add('hidden'); $('soloHub').classList.remove('hidden');
   window.scrollTo(0, 0);
   mountTop($('soloHub'));
 }
 // ベーシックは陣営(錨・零・矢・隔絶=★4以上と連戦)、アドバンスは回廊ごとに分けて選ぶ
-const stageGroup = (st) => (st.quest ? st.quest : st.corridor ? st.corridor : ['錨', '零', '矢'].includes(st.faction) ? st.faction : '隔絶');   // カジの★4・★5(錨)は錨に入る
+const stageGroup = (st) => (st.story ? String(st.story) : st.quest ? st.quest : st.corridor ? st.corridor : ['錨', '零', '矢'].includes(st.faction) ? st.faction : '隔絶');   // カジの★4・★5(錨)は錨に入る
 // メニューのボタンの後ろにうっすら出すキャラ([アイコン, 目の高さ(画像の上から0〜1)])
 const FACES = {
   hubSolo: [['kaji_shi', 0.5]], hubPvp: [['rei_open', 0.4]], hubGacha: [['g_z5', 0.44]],
@@ -6998,6 +7061,7 @@ function addFace(b, key) {
 const SOLO_GROUPS = {
   basic: [['錨', '★〜★★★・カジの★★★★・★★★★★'], ['零', '★〜★★★のステージ'], ['矢', '★〜★★★のステージ'], ['隔絶', '刻喰らいの淵・始まりの前・ボスラッシュ']],
   advance: Object.entries(CORRIDORS).map(([k, v]) => [+k, v, '★★〜★★★★★']),
+  story: [['2', '第二章 零の紛争', '12ステージ(仮)'], ['3', '第三章 遺された者', '11ステージ(仮)'], ['4', '第四章 完結', '6ステージ(仮)']],
   quest: [['emo', 'エモ降臨', 'アドバンスで組む・★★★〜★★★★★'], ['rizu', 'リズ降臨', 'ベーシックで組む・★★★〜★★★★★'], ['kasane', '共闘降臨', '3人マルチ・1人1体ずつ出し合う']],
 };
 let groupFmt = 'basic';
@@ -7007,7 +7071,7 @@ function showGroupHub(f) {
   $('groupHub').classList.remove('hidden');
   $('groupHub').classList.toggle('gq', f === 'quest');
   window.scrollTo(0, 0);
-  const named = f === 'advance' || f === 'quest';   // 回廊・降臨は名前と説明、陣営は陣営の名前と説明
+  const named = f === 'advance' || f === 'quest' || f === 'story';   // 回廊・降臨は名前と説明、陣営は陣営の名前と説明
   $('groupBtns').innerHTML = SOLO_GROUPS[f].map((g) => `<button data-g="${g[0]}">${named ? g[1] : g[0]}<small>${named ? g[2] : g[1]}</small></button>`).join('');
   $('groupBtns').querySelectorAll('button').forEach((b) => addFace(b, 'g:' + b.dataset.g));
   groupTags();
@@ -7037,12 +7101,12 @@ function openSolo(f, group) {
   SOLO.group = group == null ? null : group;
   if (group != null) {   // その陣営・回廊・降臨の最初のステージを選んでおく
     const cur = STAGES.find((x) => x.id === SOLO.stage);
-    const fit = (x) => !x.kr && !x.chainOnly && (f === 'quest' ? !!x.quest : !x.quest && !!x.corridor === (f === 'advance')) && stageGroup(x) === group;
+    const fit = (x) => !x.kr && !x.chainOnly && (f === 'story' ? !!x.story : f === 'quest' ? !!x.quest : !x.quest && !!x.corridor === (f === 'advance')) && stageGroup(x) === group;
     if (!cur || !fit(cur)) SOLO.stage = STAGES.find(fit).id;
   }
   if (f === 'kr') SOLO.stage = 'kr';
   else if (f === 'quest') { if (!questSel()) SOLO.stage = group === 'rizu' ? 'qr3' : 'qe3'; }
-  else { FORMAT = f; try { localStorage.setItem('kokusen.format', FORMAT); } catch (e) { /* 保存できなくても動く */ } if (group == null && (krSel() || questSel() || (f === 'advance') !== soloCorr())) SOLO.stage = f === 'advance' ? 'r1_2' : 'a1'; }
+  else if (f !== 'story') { FORMAT = f; try { localStorage.setItem('kokusen.format', FORMAT); } catch (e) { /* 保存できなくても動く */ } if (group == null && (krSel() || questSel() || (f === 'advance') !== soloCorr())) SOLO.stage = f === 'advance' ? 'r1_2' : 'a1'; }
   try { localStorage.setItem('kokusen.stage', SOLO.stage); } catch (e) { /* 保存できなくても動く */ }
   $('soloHub').classList.add('hidden'); $('groupHub').classList.add('hidden');
   openMode('solo');
@@ -7090,7 +7154,7 @@ function renderTitleAcc() {
     return;
   }
   const fav = favChar(p);
-  const stages = STAGES.filter((x) => !x.rush && !x.kr && !x.chainOnly);
+  const stages = STAGES.filter((x) => !x.rush && !x.kr && !x.chainOnly && !x.story);
   el.innerHTML = `${fav ? iconHtml(fav, 'lg') : '<span style="font-size:28px">👤</span>'}<div><div class="nm-top">${lvTag(p.exp)}${titleTag(p.title)}</div><div class="nm">${escHtml(p.name)}</div>
     <div><span class="rate">レート${p.rating}</span> <span style="font-size:.8rem;color:var(--sub)">(${p.wins}勝${p.losses}敗)</span></div>
     <div class="meta">クリア ${stages.filter((x) => SOLO.cleared.includes(x.id)).length} / ${stages.length}ステージ${titleReady() ? ` ・ 称号 ${myTitles().length} / ${TITLES.length}` : ''} ・ ${SHARD_IC}${SHARD_NAME} ${shardCount()}</div>${stamChip()}</div>
@@ -7600,7 +7664,8 @@ function soloFixStage() {
   const adv = FORMAT === 'advance';
   $('questStages').classList.toggle('hidden', !questSel());
   $('krStages').classList.toggle('hidden', !krSel());
-  if (krSel() || questSel()) { $('stages').classList.add('hidden'); $('corrStages').classList.add('hidden'); return; }   // スコアアタックは一覧を出さない
+  $('storyStages').classList.toggle('hidden', !storySel());
+  if (krSel() || questSel() || storySel()) { $('stages').classList.add('hidden'); $('corrStages').classList.add('hidden'); return; }   // スコアアタックは一覧を出さない
   if (adv !== soloCorr()) SOLO.stage = adv ? 'r1_2' : 'a1';
   $('stages').classList.toggle('hidden', adv);
   $('corrStages').classList.toggle('hidden', !adv);
@@ -7610,6 +7675,8 @@ function stageNoteHtml(st) {
   const foes = stageFoes(st);
   const shown = foes.filter((f) => !f.hiddenUntilActive || xenoKnown());   // ★5は、倒すまで1体に見せる
   const from = st.chainFrom && STAGES.find((x) => x.id === st.chainFrom);
+  const rule = (st.need ? `入れるキャラ:${st.need.map((id) => charById(id).name).join('・')}。` : '') + (st.ban ? `入れられないキャラ:${st.ban.map((id) => charById(id).name).join('・')}。` : '') + (st.clearHp ? `ボスの残りHPを${Math.round(st.clearHp * 100)}%まで削ると、物語が進む。` : '');
+  if (st.story) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」(仮) 敵:${shown.map(dispName).join('・')}。${rule}${st.intro ? `<br>${escHtml(st.intro).replace(/\n/g, '<br>')}` : ''}`;
   return st.quest
     ? `降臨「${st.name}」${'★'.repeat(st.stars)} ${questWhen()}。1階で門下生3体(顔ぶれは戦うまで分からない)、2階でボスの${st.foes.map((id) => ENEMIES[id]).pop().name}。${FORMATS[st.qfmt]}で組む。初回${SHARD_IC}${st.reward[0]}個・2回目から${st.reward[1]}個。クリアするたび${(st.drop * 100).toFixed(1).replace(/\.0$/, '')}%の確率で${st.foes.map((id) => ENEMIES[id]).pop().name}が手に入る。`
     : from
@@ -7629,7 +7696,8 @@ function renderStages() {
   ['stages', 'corrStages'].forEach((id) => $(id).classList.toggle('vlist', SOLO.group != null));   // 陣営・回廊を選んだときは縦の一覧
   ['questStages', 'krStages'].forEach((id) => $(id).classList.add('vlist'));   // スコアアタック・降臨も縦の一覧
   $('questStages').classList.toggle('two', SOLO.group == null);   // 降臨を全部出すときだけ2列
-  [...$('stages').children, ...$('corrStages').children, ...$('questStages').children, ...$('krStages').children].forEach((b) => {
+  [...$('stages').children, ...$('corrStages').children, ...$('questStages').children, ...$('krStages').children, ...$('storyStages').children].forEach((b) => {
+    if (b.dataset.sg) b.classList.toggle('gh', b.dataset.sg !== SOLO.group);   // 物語の道の見出し
     if (b.dataset.cor) b.classList.toggle('gh', SOLO.group != null && +b.dataset.cor !== SOLO.group);   // 回廊の見出し
     if (!b.dataset.id) return;
     { const s0 = STAGES.find((x) => x.id === b.dataset.id); b.classList.toggle('gh', SOLO.group != null && !s0.kr && stageGroup(s0) !== SOLO.group); }   // 回廊の見出し
@@ -7640,7 +7708,7 @@ function renderStages() {
     const fs = s.kr ? [] : stageFoes(s).filter((f) => !f.hiddenUntilActive);
     const star = s.feature ? fs.find((f) => f.id === s.feature) : fs.filter((f) => f.boss).pop() || fs[fs.length - 1];
     const boss = `<span class="foes">${star ? iconHtml(star, 'md') : ''}</span>`;
-    const head = s.kr ? '刻練場' : s.corridor || s.quest || (SOLO.group != null && !s.rush) ? starStack(s.stars) : `${s.faction} ${'★'.repeat(s.stars)}`;   // 陣営を選んだあとは★だけ   // 回廊は見出しに名前があるので★だけ
+    const head = s.kr ? '刻練場' : s.corridor || s.quest || s.story || (SOLO.group != null && !s.rush) ? starStack(s.stars) : `${s.faction} ${'★'.repeat(s.stars)}`;   // 陣営を選んだあとは★だけ   // 回廊は見出しに名前があるので★だけ
     const sc = STAM.on && stageStamina(s);
     b.innerHTML = `<b>${head}</b>${boss}${s.name}<span class="sinfo" data-info="${s.id}" role="button" aria-label="説明">i</span>`;
     b.classList.toggle('chain', !!s.chainFrom);
@@ -7715,6 +7783,7 @@ function questWhen() {   // 開催中なら残り、閉じていれば次の開�
 // 札・リボン用の短い開催表示
 const questShort = () => { const n = jstNow(), h = n.getUTCHours(), m = n.getUTCMinutes(); if (QUEST_HOURS.includes(h)) { const left = (questEnd(h) - h) * 60 - m; return { on: true, t: `開催中 あと${left >= 60 ? `${Math.floor(left / 60)}時間` : ''}${left % 60 ? `${left % 60}分` : ''}` }; } const nx = QUEST_HOURS.find((x) => x > h); return { on: false, t: `次 ${nx != null ? nx : QUEST_HOURS[0]}:00〜` }; };
 const questSel = () => { const st = typeof SOLO !== 'undefined' && STAGES.find((x) => x.id === SOLO.stage); return !!(st && st.quest); };
+const storySel = () => { const st = typeof SOLO !== 'undefined' && STAGES.find((x) => x.id === SOLO.stage); return !!(st && st.story); };   // 物語 二〜四章(仮・マスターだけ)
 const krSel = () => { const st = typeof SOLO !== 'undefined' && STAGES.find((x) => x.id === SOLO.stage); return !!(st && st.kr); };   // 刻練場を選んでいるか
 const highLimit = () => MODE !== 'solo' || krSel();   // 降臨は★4以上の制限なし   // 刻練場は★4以上1体まで
 // その枚数制限で、このキャラをもう入れられないか
@@ -7725,7 +7794,7 @@ const FORMATS = { basic: 'ベーシック', advance: 'アドバンス' };
 let FORMAT = 'basic';
 try { const f = localStorage.getItem('kokusen.format'); if (FORMATS[f]) FORMAT = f; } catch (e) { /* 読めなければベーシック */ }
 const soloCorr = () => { const st = STAGES.find((x) => x.id === SOLO.stage); return !!(st && st.corridor); };
-const fmtNow = () => (MODE === 'solo' ? (questSel() ? STAGES.find((x) => x.id === SOLO.stage).qfmt : soloCorr() || krSel() ? 'advance' : 'basic') : MODE === 'cpu' || MODE === 'pvp' ? 'advance' : FORMAT);   // CPU戦・対人はアドバンスだけ   // 刻練場はアドバンスで組む
+const fmtNow = () => (MODE === 'solo' ? (storySel() ? 'advance' : questSel() ? STAGES.find((x) => x.id === SOLO.stage).qfmt : soloCorr() || krSel() ? 'advance' : 'basic') : MODE === 'cpu' || MODE === 'pvp' ? 'advance' : FORMAT);   // CPU戦・対人はアドバンスだけ   // 刻練場はアドバンスで組む
 const inFormat = (ch, fmt = fmtNow()) => fmt === 'advance' || (!ch.gacha && !ch.adv);
 // そのパーティがルールに合っているか(区分け・★5は1枚まで・同じ人物は1枚)。合っていなければ理由
 function teamNg(ids, fmt = fmtNow()) {
@@ -7867,7 +7936,8 @@ async function chainRoll() {
 function stageStamina(st) {
   if (!st || st.kr) return null;
   if (st.rush) return { cost: 25, exp: 2000 };
-  if (st.chainOnly) return { cost: 0, exp: 2000 };   // 続けて挑むゼノ【適応】:スタミナは使わない
+  if (st.chainOnly) return { cost: 0, exp: 2000 };
+  if (st.story) return null;   // 物語(仮)はスタミナなし   // 続けて挑むゼノ【適応】:スタミナは使わない
   if (st.id === 'x5') return { cost: 25, exp: 1000 };    // ベーシックのゼノ「始まりの前」
   if (st.id === 'r4_5') return { cost: 25, exp: 3000 };  // 刻の回廊「天眼の果て」
   if (st.coop) return { cost: 25, exp: 2000 };   // 共闘降臨(表記は★4。消費と経験値は★5と同じ)
@@ -9187,6 +9257,7 @@ function start() {
   if (MODE === 'solo') {
     const st = STAGES.find((x) => x.id === SOLO.stage);
     if (st.chainFrom || !corrOpen(st)) return;   // 直後にしか挑めないステージ・前の段が未クリアの回廊は、ここからは始めない
+    if (st.story) return storyStart(mine, st);
     return startSolo(mine, st);
   }
   if (BOT.on) return startMatch(mine, BOT.team, BOT.name, { level: 4, bot: BOT });
@@ -9196,6 +9267,25 @@ function start() {
   return startMatch(mine, foes, 'CPU');
 }
 // opt:level はCPUの深さ、read はボスが読みに頼る割合、stage はソロのステージ、noDecay は刻の抜け落ちを止める
+// 物語(仮):入れるキャラ・入れられないキャラを確かめ、場面の一言を見せてから始める。終わったら場面の一言
+const sameCh = (c, id) => c.id === id || c.sameAs === id;
+function storyStart(mine, st) {
+  const miss = (st.need || []).filter((id) => !mine.some((c) => sameCh(c, id))), ng = (st.ban || []).filter((id) => mine.some((c) => sameCh(c, id)));
+  if (miss.length || ng.length) { openSheet('パーティ', `<p class="sub">${miss.length ? `このステージは、${miss.map((id) => charById(id).name).join('・')}を入れてください。` : ''}${ng.length ? `このステージには、${ng.map((id) => charById(id).name).join('・')}を入れられません。` : ''}</p>`); return; }
+  if (!st.intro) return startSolo(mine, st);
+  openSheet(`第${st.story}章「${st.name}」`, `<p class="story-scene">${escHtml(st.intro).replace(/\n/g, '<br>')}</p><button id="storyGo" class="btn-next">戦う ▶</button>`);
+  $('storyGo').onclick = () => { $('sheet').classList.add('hidden'); startSolo(mine, st); };
+}
+function storyOutro() {
+  if (!S || !S.stage || !S.stage.story || S.winner !== 0 || !S.stage.outro) return;
+  openSheet(`第${S.stage.story}章「${S.stage.name}」`, `<p class="story-scene">${escHtml(S.stage.outro).replace(/\n/g, '<br>')}</p>`);
+}
+// ボスの残りHPを決めた割合まで削ったら、そこで物語が進む(勝ちあつかい)
+function storyCutCheck() {
+  const st = S && S.stage; if (!st || !st.clearHp || S.over) return;
+  const t = S.teams[1], boss = t.cards[t.cards.length - 1];
+  if (t.idx === t.cards.length - 1 && boss.hp > 0 && boss.hp <= boss.max * st.clearHp) { S.over = true; S.winner = 0; S.storyCut = true; log(`— ${dispName(boss.ch)}を追いつめた。物語が進む —`); }
+}
 const startSolo = (mine, st, seed) => {
   if (st.quest && !questOpen() && !(st.coop && IS_MASTER)) { openSheet('降臨', `<p class="sub">降臨は時間外です。${questWhen()}</p>`); renderStages(); return; }
   const sc = stageStamina(st), sn = stamNow();
@@ -9603,7 +9693,8 @@ function init() {
     const next = S && S.stage && chainOf(S);
     if (!next || !S.over || S.winner !== 0) return;
     clearTimeout(tickTimer);
-    startSolo(S.teams[0].cards.map((c) => c.ch), next);
+    const m2 = S.teams[0].cards.map((c) => c.ch);
+    if (next.story) storyStart(m2, next); else startSolo(m2, next);
   };
   $('retry').onclick = () => {
     clearTimeout(tickTimer);
@@ -9642,7 +9733,8 @@ function init() {
     if (st.corridor) b.classList.add('corr');
     b.onclick = () => { SOLO.stage = st.id; try { localStorage.setItem('kokusen.stage', st.id); } catch (e) { /* 保存できなくても動く */ } renderStages(); goPickNow(); };
     if (st.quest && st.stars === 3) { const h = document.createElement('p'); h.className = 'corr-h'; h.textContent = `${st.name}(${FORMATS[st.qfmt]})`; $('questStages').appendChild(h); }
-    $(st.quest ? 'questStages' : st.corridor ? 'corrStages' : 'stages').appendChild(b);
+    if (st.story && st.ph) { const h = document.createElement('p'); h.className = 'corr-h'; h.dataset.sg = String(st.story); h.textContent = st.ph; $('storyStages').appendChild(h); }
+    $(st.story ? 'storyStages' : st.quest ? 'questStages' : st.corridor ? 'corrStages' : 'stages').appendChild(b);
   });
   renderStages();
   try { const v = JSON.parse(localStorage.getItem('kokusen.vol') || 'null'); if (v) { FX.bgmVol = +v.b >= 0 ? +v.b : 1; FX.seVol = +v.s >= 0 ? +v.s : 1; } } catch (e) { /* 保存できなくても動く */ }
@@ -9662,7 +9754,7 @@ function init() {
   $('hubSolo').onclick = () => { Sound.click(); showSoloHub(); };
   ['hubSolo', 'hubPvp', 'hubGacha'].forEach((id) => addFace($(id), id));
   document.querySelectorAll('#soloHub [data-sf]').forEach((b) => addFace(b, 'sf:' + b.dataset.sf));
-  document.querySelectorAll('#soloHub [data-sf]').forEach((b) => { b.onclick = () => { Sound.click(); if (['basic', 'advance', 'quest'].includes(b.dataset.sf)) showGroupHub(b.dataset.sf); else openSolo(b.dataset.sf); }; });
+  document.querySelectorAll('#soloHub [data-sf]').forEach((b) => { b.onclick = () => { Sound.click(); if (['basic', 'advance', 'quest', 'story'].includes(b.dataset.sf)) showGroupHub(b.dataset.sf); else openSolo(b.dataset.sf); }; });
   $('hubPvp').onclick = () => { Sound.click(); openMode('pvp'); };
   $('hubCpu').onclick = () => { Sound.click(); openMode('cpu'); };
   $('hubGacha').onclick = () => openGacha();
