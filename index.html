@@ -253,6 +253,13 @@
   .gd-list .r { margin-left: auto; font-size: 12px; font-weight: 800; white-space: nowrap; padding-left: 6px; }
   .gd-list .done { opacity: .55; } .gd-list .done .r { color: #7fd68f; }
   .gd-list .now { border: 2px solid var(--accent); background: #2b220c; } .gd-list .now .r { color: #f3d27a; }
+  .gd-ic { flex: none; width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-size: 22px; background: #0c0f22; border: 1px solid #2c3260; }
+  .gd-ic.lg { width: 64px; height: 64px; font-size: 32px; border-radius: 14px; }
+  .gd-learn { margin-top: 8px; padding: 6px 10px; border-radius: 8px; background: rgba(240,192,64,.1); font-size: 12.5px; color: #ffe08a; }
+  .gd-now .gd-skip { margin-top: 6px; font-weight: 500; font-size: 12px; padding: 6px; opacity: .8; }
+  .gd-tabs { margin-bottom: 10px; flex-wrap: nowrap; } .gd-tabs button { flex: 1 1 0; padding: 8px 6px; font-size: .88rem; white-space: nowrap; } .gd-tabs button small { font-weight: 500; opacity: .75; font-size: .78em; }
+  .gd-lockmsg { margin: 0 0 8px; font-size: 12px; }
+  .gd-list.later { opacity: .6; }
   .gd-list .lock .r { color: #6a6f9a; }
   @media (prefers-reduced-motion: reduce) { .boutinfo.hint { animation: none; } }
   /* あとひと刻:ガラスの破片が下から上へ立ちのぼるオーラ(画面の左右の端) */
@@ -5524,6 +5531,7 @@ async function captureFx(o) {
 
 async function playerBreak(hand) {
   S.breaks = (S.breaks || 0) + 1;   // 称号用
+  if (!S.spectate) { try { localStorage.setItem('kokusen.didBreak', '1'); } catch (e) { /* 保存できなくても動く */ } }   // 道しるべ「BREAK を決める」
   if (!PVP.on && !S.spectate) whRec({ t: 'b', s: 0, h: hand });
   const b = before();
   breakRally(S, 0, hand, logLater);
@@ -5635,7 +5643,7 @@ function seal(text) {
 }
 const RULES_VER = seal(RULES_SRC);
 // 画面に出す版。更新するたびに 0.01 ずつ上げる(0.10 から)
-const APP_VER = '2.16';
+const APP_VER = '2.17';
 // ----- 古い版で遊び続けさせない -----
 // 公開中の版は version.json に書く(APP_VER を上げるときに一緒に上げる)。起動時・画面に戻ったとき・5分おきに確かめ、
 // 新しい版があれば、対戦中なら決着を待ってから、閉じられない「更新してください」の画面を出す
@@ -7107,19 +7115,66 @@ const GUIDE = [
 const guideDone = (g) => g.ids.every((id) => { const c = charById(id); return !c || charUnlocked(c); });
 const guideNow = () => GUIDE.findIndex((g) => !guideDone(g));
 const guideName = (g) => g.name;   // 道しるべでは、ゼノ・ツル・天眼も名前を伏せない(オーナー決定)
-function openGuide() {
+// ----- はじめの一歩:トキバミの前に、すぐ終わる7つ(勝つ体験と、遊び方が分かることがねらい) -----
+// これを終えると、上の GUIDE(仲間を集めよう)が別の枠として始まる。
+// skip:true の段(ログイン・ホーム画面)は「あとで」で飛ばせる。ごほうびはなし(ホーム画面から開いたときのカケラは別)
+const guideFlag = (k) => { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } };
+const guideSkips = () => { try { const v = JSON.parse(localStorage.getItem('kokusen.guideSkip') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+const clearedStars = (n) => STAGES.some((x) => !x.corridor && x.stars >= n && SOLO.cleared.includes(x.id));
+const GUIDE_START = [
+  { key: 'win1', icon: '✊', name: 'はじめての1勝', how: '錨★「港の見回り」に勝つ', learn: 'じゃんけんに勝った方の技だけが出る', go: () => guideGo('a1'),
+    done: () => SOLO.cleared.includes('a1') || clearedStars(2) },
+  { key: 'break', icon: '💥', name: 'BREAK を決める', how: 'じゃんけんに3連勝して、BREAK を出す', learn: '連勝すると、好きな技が確定で決まる', go: () => guideGo(SOLO.cleared.includes('z1') ? 'a1' : 'z1'),
+    done: () => guideFlag('kokusen.didBreak') || ((ACC.stats || {}).breaks > 0) || clearedStars(3) },
+  { key: 'three', icon: '🔱', name: '3つの陣営を知る', how: '錨・零・矢の★を、3つともクリアする', learn: '陣営ごとに、得意な手がちがう', go: () => guideGo(['a1', 'z1', 'y1'].find((id) => !SOLO.cleared.includes(id)) || 'y1'),
+    done: () => ['a1', 'z1', 'y1'].every((id) => SOLO.cleared.includes(id)) || clearedStars(3) },
+  { key: 'login', icon: '👤', name: 'アカウントを作る', how: 'ログインする(無料・メールアドレスだけ)', learn: '記録が残り、キャラが仲間になる', skip: true, go: () => { ACC.tab = 'signup'; accOpen(); },
+    done: () => !!accUid() },
+  { key: 'a2hs', icon: '📲', name: 'ホーム画面に追加する', how: 'ホーム画面のアイコンから、刻戦を開く', get learn() { return `次から1タップで開ける(${SHARD_NAME}${A2HS_BONUS}個)`; }, skip: true, go: () => openA2hs(),   // 下で決める値を使うので、読むときに作る
+    done: () => A2HS.standalone() || guideFlag('kokusen.a2hsDone') || !(navigator.maxTouchPoints > 0) },
+  { key: 'star2', icon: '⭐', name: '★★に勝つ', how: '★★のステージを、1つクリアする', learn: '相手が強くなっても、読めば勝てる', go: () => guideGo('a2'),
+    done: () => clearedStars(2) },
+  { key: 'boss', icon: '👑', name: 'はじめてのボス', how: '★★★のボスを、1体たおす', learn: 'ボスには癖がある。見抜いて勝つ', go: () => guideGo('a3'),
+    done: () => clearedStars(3) },
+];
+const startDone = (x) => x.done() || (x.skip && guideSkips().includes(x.key));
+const startNow = () => GUIDE_START.findIndex((x) => !startDone(x));
+// ページは2つ(はじめの一歩/仲間を集めよう)。開いたときは、いま進めているほうを出す。上のタブで切り替えられる
+function openGuide(tab) {
   try { localStorage.setItem('kokusen.guideSeen', '1'); } catch (e) { /* 保存できなくても動く */ }
   $('guideTip').classList.add('hidden');
-  const n = guideNow(), ic = (id, sz) => { const c = charById(id); return c ? iconHtml({ ...c, secret: null }, sz) : ''; };   // アイコンも伏せない
-  const g = GUIDE[n];
-  const now = g ? `<div class="gd-now"><div class="t">🔰 次の目標 ${n + 1}/${GUIDE.length}</div>
-    <div class="row">${ic(g.ids[0], 'lg')}<div><div class="nm">${guideName(g)}を仲間にしよう</div><div class="ds">${g.how}</div></div></div>
-    ${g.party ? `<div class="party">おすすめ:${g.party.map((id) => ic(id, 'sm')).join('')}</div>` : ''}
-    <button id="guideGo">このステージへ ▶</button></div>`
-    : '<div class="gd-now"><div class="t">🔰 道しるべ</div><div class="nm">すべて達成!</div><div class="ds">あとは対人で、自分だけのデッキを磨こう。</div></div>';
-  const list = GUIDE.map((x, i) => `<div class="st ${guideDone(x) ? 'done' : i === n ? 'now' : 'lock'}">${ic(x.ids[0], 'md')}<div><div class="n">${guideName(x)}</div><div class="d">${x.how}</div></div><div class="r">${guideDone(x) ? '✓ 済み' : i === n ? 'いまここ' : 'まだ'}</div></div>`).join('');
-  openSheet('🔰 道しるべ', `<p class="sub">このステージをクリアして、キャラを仲間にしよう。上から順に進むのがおすすめ。${ACC.profile ? '' : '<br>(キャラが仲間になるのは、ログインしているときだけです)'}</p>${now}<div class="gd-list">${list}</div>`);
-  if (g && $('guideGo')) $('guideGo').onclick = () => { $('sheet').classList.add('hidden'); guideGo(g.st); };
+  if (A2HS.standalone()) { try { localStorage.setItem('kokusen.a2hsDone', '1'); } catch (e) { /* 保存できなくても動く */ } }
+  const ic = (id, sz) => { const c = charById(id); return c ? iconHtml({ ...c, secret: null }, sz) : ''; };   // アイコンも伏せない
+  const sn = startNow(), n = guideNow(), st = GUIDE_START[sn], g = sn < 0 ? GUIDE[n] : null;
+  const sCount = GUIDE_START.filter(startDone).length, gCount = GUIDE.filter(guideDone).length;
+  const page = tab || (sn >= 0 ? 'start' : 'team');
+  const tabs = `<div class="rtabs gd-tabs"><button data-gt="start" class="${page === 'start' ? 'on' : ''}">はじめの一歩 <small>${sCount}/${GUIDE_START.length}</small></button><button data-gt="team" class="${page === 'team' ? 'on' : ''}">仲間を集めよう <small>${gCount}/${GUIDE.length}</small></button></div>`;
+  let body;
+  if (page === 'start') {
+    const now = st ? `<div class="gd-now"><div class="t">🔰 次の目標 ${sn + 1}/${GUIDE_START.length}</div>
+      <div class="row"><span class="gd-ic lg">${st.icon}</span><div><div class="nm">${st.name}</div><div class="ds">${st.how}</div></div></div>
+      <div class="gd-learn">💡 ${st.learn}</div>
+      <button id="guideGo">${st.key === 'login' ? 'アカウントを作る ▶' : st.key === 'a2hs' ? '追加のしかたを見る ▶' : 'このステージへ ▶'}</button>
+      ${st.skip ? '<button id="guideSkip" class="gd-skip">あとで(飛ばす)</button>' : ''}</div>`
+      : '<div class="gd-now"><div class="t">🔰 はじめの一歩</div><div class="nm">達成!</div><div class="ds">次は、仲間を集めよう。</div><button id="guideNext">仲間を集めよう ▶</button></div>';
+    const sList = GUIDE_START.map((x, i) => { const d = startDone(x), skipped = !x.done() && d;
+      return `<div class="st ${d ? 'done' : i === sn ? 'now' : 'lock'}"><span class="gd-ic">${x.icon}</span><div><div class="n">${x.name}</div><div class="d">${x.how}</div></div><div class="r">${skipped ? 'あとで' : d ? '✓ 済み' : i === sn ? 'いまここ' : 'まだ'}</div></div>`; }).join('');
+    body = `${now}<div class="gd-list">${sList}</div>`;
+  } else {
+    const now = sn >= 0 ? '<p class="sub gd-lockmsg">「はじめの一歩」を終えると、ここが次の目標になります。</p>'
+      : g ? `<div class="gd-now"><div class="t">🔰 次の目標 ${n + 1}/${GUIDE.length}</div>
+      <div class="row">${ic(g.ids[0], 'lg')}<div><div class="nm">${guideName(g)}を仲間にしよう</div><div class="ds">${g.how}</div></div></div>
+      ${g.party ? `<div class="party">おすすめ:${g.party.map((id) => ic(id, 'sm')).join('')}</div>` : ''}
+      <button id="guideGo">このステージへ ▶</button></div>`
+      : '<div class="gd-now"><div class="t">🔰 道しるべ</div><div class="nm">すべて達成!</div><div class="ds">あとは対人で、自分だけのデッキを磨こう。</div></div>';
+    const gList = GUIDE.map((x, i) => `<div class="st ${guideDone(x) ? 'done' : sn < 0 && i === n ? 'now' : 'lock'}">${ic(x.ids[0], 'md')}<div><div class="n">${guideName(x)}</div><div class="d">${x.how}</div></div><div class="r">${guideDone(x) ? '✓ 済み' : sn < 0 && i === n ? 'いまここ' : 'まだ'}</div></div>`).join('');
+    body = `${now}<div class="gd-list${sn >= 0 ? ' later' : ''}">${gList}</div>`;
+  }
+  openSheet('🔰 道しるべ', `${tabs}${page === 'team' && !ACC.profile ? '<p class="sub" style="margin:0 0 8px">キャラが仲間になるのは、ログインしているときだけです。</p>' : ''}${body}`);
+  $('sheetBody').querySelectorAll('[data-gt]').forEach((bt) => { bt.onclick = () => { Sound.click(); openGuide(bt.dataset.gt); }; });
+  if ($('guideNext')) $('guideNext').onclick = () => { Sound.click(); openGuide('team'); };
+  if ($('guideGo')) $('guideGo').onclick = () => { $('sheet').classList.add('hidden'); if (page === 'start' && st) st.go(); else guideGo(g.st); };
+  if ($('guideSkip')) $('guideSkip').onclick = () => { try { localStorage.setItem('kokusen.guideSkip', JSON.stringify([...new Set([...guideSkips(), st.key])])); } catch (e) { /* 保存できなければ飛ばせない */ } Sound.click(); openGuide('start'); };
 }
 // 道しるべの「このステージへ」:そのステージを選んで、キャラ選択まで進む
 function guideGo(st) {
@@ -7146,6 +7201,7 @@ const A2HS = {
   standalone: () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } },
 };
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); A2HS.prompt = e; });
+if (A2HS.standalone()) { try { localStorage.setItem('kokusen.a2hsDone', '1'); } catch (e) { /* 保存できなくても動く */ } }
 // 自動で出すのは、最初の1勝のあとの1回だけ(スマホで、まだホーム画面から開いていない人に)。
 // 試合の画面や、ほかのお知らせ(称号・報酬など)が閉じるのを待ってから出す。設定の画面からは、いつでも開ける
 const A2HS_SEEN = 'kokusen.a2hsSeen';
