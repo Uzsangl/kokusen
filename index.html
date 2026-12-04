@@ -3255,6 +3255,9 @@ function breakRallyCore(S, side, hand, log) {
   if (grow && me.hp > 0) { trig(me, 'breakGrow'); me.growAtk = (me.growAtk || 0) + grow.add; log(`　${nameOf(me)}の「${grow.name}」:ATK+${grow.add}(合計+${me.growAtk})`); }
   // 特性「三刻の重ね」:BREAKで停止・跳躍・遡行を1回ずつ当てると、「時の外側」が消える
   const foe = active(S.teams[1 - side]);
+  // ウロ・叛の「叛の息」:BREAKしたら回復する
+  const bh = traitOf(me, 'breakHeal');
+  if (bh && me.hp > 0 && me.hp < me.max && me.noHeal <= 0) { const got = healOrEbb(S, me, side, bh.heal, log); if (got) { trig(me, 'breakHeal'); log(`　${nameOf(me)}の「${bh.name}」:${got}回復`); } }
   // メビウスの「輪の宣告」:BREAKしたら、場の相手に輪を刻む(このラリーの終わりに1減るので+1)
   const rm = traitOf(me, 'ringMark');
   if (rm && me.hp > 0 && foe && foe.hp > 0 && !(foe.ringN > 0)) { foe.ringN = rm.n + 1; trig(me, 'ringMark'); S.events.push({ type: 'mod', side: 1 - side, text: '輪', good: false }); log(`　${nameOf(me)}の「${rm.name}」:${nameOf(foe)}に輪を刻んだ(${rm.n}ラリー以内に当て返さないと倒れる)`); }
@@ -3832,7 +3835,7 @@ const ICON_ALIAS = { p_xeno_adapt: 'xa_body', q_kasane: 'kasane', qb_kasane: 'ka
   c4_toki: 'tokibami', c4_kagami: 'g_z4', c4_nagare: 'g_y4', c4_tomoshi: 'g_a4',
   c5_xeno_body: 'xeno_body', c5_xeno_spirit: 'xeno_spirit', c5_mask: 'g_z5', c5_nagare: 'g_y4', c5_tsuru: 'tsuru2', c5_tsuru1: 'tsuru' };
 // 物語 二〜四章(仮)の相手の絵
-Object.assign(ICON_ALIAS, { st_zeno_kake: 'zeno_kakezuki', st_zeno_saka: 'zeno_sakashio', st_zeno_musu: 'zeno_musubime', st_tsuru_kyoku: 'tsuru_kyokugan', st_tsuru_mob: 'tsuru_mobius', st_mobius: 'mobius', st_kaji_mukae: 'kaji_mukae', st_rei_sugao: 'rei_sugao', st_kaji_ima: 'kaji_ima', st_kaji_kokuha: 'kaji_kokuha', st_haya: 'haya',
+Object.assign(ICON_ALIAS, { st_moto_hakai: 'moto_hakai', st_hajime_yura: 'hajime_yuragi', st_uro_han: 'uro_han', st_zeno_kake: 'zeno_kakezuki', st_zeno_saka: 'zeno_sakashio', st_zeno_musu: 'zeno_musubime', st_tsuru_kyoku: 'tsuru_kyokugan', st_tsuru_mob: 'tsuru_mobius', st_mobius: 'mobius', st_kaji_mukae: 'kaji_mukae', st_rei_sugao: 'rei_sugao', st_kaji_ima: 'kaji_ima', st_kaji_kokuha: 'kaji_kokuha', st_haya: 'haya',
   s2_kasumi: 'kasumi', s2_moto: 'moto_hakai', s2_hajime: 'hajime_yuragi', s2_tsuru: 'tsuru2', s2_uro: 'uro_han', s2_rei: 'rei_sugao',
   sz_mask: 'z_mask', sz_wind: 'z_wind', sz_sand: 'z_sand', sz_guard: 'a_guard', sz_lamp: 'a_lamp', sz_chain: 'a_chain',
   s3_kake: 'zeno_kakezuki', s3_saka: 'zeno_sakashio', s3_musu: 'zeno_musubime', s3_tsuru: 'tsuru_kyokugan',
@@ -8172,7 +8175,8 @@ function teamNg(ids, fmt = fmtNow()) {
   if (MODE === 'pvp' && cs.some((c) => c.storyOnly)) return '物語(仮)のキャラは、対人では使えません';
   if (cs.some((c) => !inFormat(c, fmt))) return `${FORMATS[fmt]}では使えないキャラが入っています`;
   if (highLimit() && cs.filter((c) => rarityOf(c) >= 4).length > HIGH_MAX) return '★4以上は1パーティに1枚までです';
-  if (cs.some((c) => cs.some((o) => o !== c && (((o.sameAs === c.id || c.sameAs === o.id) && !sameOk(c, o)) || clashOf(c, o))))) return '同じ人物が入っています';
+  if (cs.some((c) => cs.some((o) => o !== c && (o.sameAs === c.id || c.sameAs === o.id) && !sameOk(c, o)))) return '同じ人物が入っています';
+  for (const c of cs) { const o = cs.find((x) => x !== c && clashOf(c, x)); if (o) return `${c.name}は、${o.name}と同じパーティに入れられません`; }
   return '';
 }
 // CPUのパーティ:おまかせ / 自分で選ぶ。キャラ選択では、どちらのパーティを選んでいるか(pickSide)を切り替える
@@ -8234,6 +8238,25 @@ const STORY_CHARS = [
       rock:     { name: '継ぎ射止め', rate: RATE.huge, up: { rate: RATE.max, when: 'rallyUntil', v: 4, text: '4ラリー目までは極大' } },
       scissors: { name: '二の矢・継', rate: RATE.big, atkUp: 1500 },
       paper:    { name: '矢返し・継', rate: RATE.normal, mods: [foeDfs(1000, 3)] } } },
+  // ----- 二章の新しい仲間(零)。元のキャラの上位互換にならないよう、どこかを削ってどこかを伸ばす -----
+  // モト・破戒(★3):守りと回復を捨てて、BREAKで場をひっくり返す
+  { ...sChar('moto', 'st_moto_hakai', 'モト・破戒', 'st_hakai', 1, 1), rarity: 3, role: 'BREAKで白紙', hp: 12000, atk: 2800, dfs: 1400, phys: 1.0, trait: null,
+    traits: [{ key: 'unbreak', name: '破戒', desc: `${BREAK_NAME}で受けるダメージ半減`, cut: 0.5 },
+      { key: 'breakReset', name: '白紙に戻す', desc: `自分が${BREAK_NAME}したとき、場の相手の強化と弱体をすべて消し、ステータスを最初に戻す(陣営ボーナスは残る)` }],
+    actions: { ...pAct('moto'), paper: { name: '原点回帰', rate: RATE.normal, cleanse: 1 } } },
+  // ハジメ・揺(★3):大きな回復と攻撃を削って、じわじわ粘る
+  { ...sChar('hajime', 'st_hajime_yura', 'ハジメ・揺', 'st_yuragi', 1, 1), rarity: 3, role: '粘り', hp: 13000, atk: 1500, dfs: 1400, phys: 1.0, trait: null,
+    traits: [{ key: 'regen', name: '揺り戻し', desc: 'ラリーが終わるたびにHP800回復', heal: 800 },
+      { key: 'lowGuard', name: 'ほどけない包帯', desc: '残りHPが半分以下のとき、受けるダメージ−25%', below: 0.5, cut: 0.25 }],
+    actions: { ...pAct('hajime'), paper: { name: '無傷', rate: RATE.normal, heal: 1000, cure: 1 } } },
+  // ウロ・叛(★4):古傷をなくして、数え線と時蝕で粘る。レイとは同じパーティに入れない
+  { ...sChar('uro', 'st_uro_han', 'ウロ・叛', 'st_han', 1, 1), clash: ['rei'], rarity: 4, role: '数え線', hp: 13000, atk: 3500, dfs: 1500, phys: 1.0, trait: null,
+    traits: [{ key: 'countLine', name: '数え線', desc: '相手が同じ手を出すたびに、その手の技で受けるダメージが減る(2回目から1回につき−6%、最大−60%)', v: 0.06, cap: 0.6 },
+      { key: 'breakHeal', name: '叛の息', desc: `自分が${BREAK_NAME}したとき、HP2000回復`, heal: 2000 }],
+    actions: {
+      rock:     { name: '数え終わり', rate: RATE.huge, up: { rate: RATE.max, when: 'foeMost', v: 'scissors', text: '相手が一番多く出した手に勝ったとき極大' } },
+      scissors: { name: '膿み先',     rate: RATE.normal, poison: 5 },
+      paper:    { name: '古傷返し',   rate: RATE.normal, poison: 5, mods: [foeDfs(1000, 3)] } } },
   // ----- 三章・四章の新しい仲間(隔絶) -----
   // ゼノ【欠月】(★3):出てきたとき、対面の強化をすべて消す
   { ...sChar('kasumi', 'st_zeno_kake', 'ゼノ【欠月】', 'st_kakezuki', 1, 1), faction: '隔絶', group: '隔絶', sameAs: null, rarity: 3, role: '強化消し', hp: 10000, atk: 2400, dfs: 1300, phys: 1.0, trait: null,
