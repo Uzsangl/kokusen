@@ -577,6 +577,7 @@
   #groupHub .hubbig button { max-height: none; }   /* 陣営・回廊・降臨の選択:ボタンが少なくても線まで埋める */
   #soloHub .hubbig button, #groupHub .hubbig button { min-height: 72px; } #soloHub .hubbig, #groupHub .hubbig { gap: 10px; }   /* 画面の名前のバナーのぶん、4つ並びでも広告の線に収める */
   #groupHub.gq .hubbig { justify-content: flex-start; }   /* 降臨(エモ降臨・リズ降臨)だけ:細くして上に詰める(下は空いてよい) */
+  #groupHub .hubbig button.glock { opacity: .5; }   /* 鍵のかかった章・決戦 */
   #groupHub.gq .hubbig button { flex: 0 0 auto; min-height: 110px; max-height: none; }
   /* ボタンの後ろに、キャラの目元をうっすら(--eye は画像の上からの目の高さ。ボタンのまん中に目が来る) */
   .hasface { position: relative; overflow: hidden; isolation: isolate; }
@@ -1264,11 +1265,11 @@
 
   <section id="soloHub" class="panel hidden">
     <div class="hubbig">
-      <button data-sf="basic">ベーシック<small>錨・零・矢のステージ(アドバンス専用キャラなし)</small></button>
+      <button data-sf="basic">ベーシック<small>ストーリーモード</small></button>
       <button data-sf="advance">アドバンス<small>刻の回廊(すべてのキャラが使える)</small></button>
       <button data-sf="kr">スコアアタック<small>刻練場で何体倒せるか</small></button>
       <button data-sf="quest">降臨<small>期間限定のボス・キャラが手に入る</small></button>
-      <button data-sf="story" class="hidden">物語 二〜四章(仮)<small>マスターだけ・テスト用</small></button>
+      <button data-sf="story" class="hidden">物語 三・四章(仮)<small>マスターだけ・テスト用</small></button>
     </div>
   </section>
 
@@ -7412,27 +7413,27 @@ function mountTop(panel) {
 function pageTitle(panel) {
   if (panel.id === 'hub') return ['タイトルへ', 'メニュー'];   // ◀ でタイトルへ
   if (panel.id === 'soloHub') return 'ソロ';
-  const FMT = { basic: 'ベーシック', advance: 'アドバンス', quest: '降臨', story: '物語(仮)' };
-  if (panel.id === 'groupHub') return ['ソロ', FMT[groupFmt] || 'ソロ'];
+  const FMT = { basic: 'ベーシック', advance: 'アドバンス', quest: '降臨', story: '物語(仮)', chapters: 'ストーリー', ch2: '第二章' };
+  if (panel.id === 'groupHub') return groupFmt === 'basic' ? ['ストーリー', '第一章'] : groupFmt === 'ch2' ? ['ストーリー', '第二章'] : ['ソロ', FMT[groupFmt] || 'ソロ'];
   if (MODE === 'pvp' || BOT.on) return '対人';
   if (MODE === 'cpu') return 'CPU戦';
   if (krSel()) return ['ソロ', 'スコアアタック'];
   const g = SOLO.group;
   if (g == null) return 'ソロ';
-  if (storySel()) return ['物語(仮)', `第${g}章`];
+  if (storySel()) return String(g).startsWith('2:') ? ['第二章', (SOLO_GROUPS.ch2.find((x) => x[0] === g) || [, g])[1]] : ['物語(仮)', `第${g}章`];
   if (questSel()) return ['降臨', g === 'rizu' ? 'リズ降臨' : g === 'kasane' ? '共闘降臨' : 'エモ降臨'];
   return typeof g === 'number' ? ['アドバンス', CORRIDORS[g]] : ['ベーシック', g];
 }
 // ソロの入り口:ベーシック・アドバンス・スコアアタック・降臨
 function showSoloHub() {
   soloHubTags();
-  { const b = document.querySelector('#soloHub [data-sf="story"]'); if (b) b.classList.toggle('hidden', !IS_MASTER); }   // 物語 二〜四章(仮)はマスターだけ
+  { const b = document.querySelector('#soloHub [data-sf="story"]'); if (b) b.classList.toggle('hidden', !IS_MASTER); }   // 物語 三・四章(仮)はマスターだけ
   $('hub').classList.add('hidden'); $('select').classList.add('hidden'); $('groupHub').classList.add('hidden'); $('soloHub').classList.remove('hidden');
   window.scrollTo(0, 0);
   mountTop($('soloHub'));
 }
 // ベーシックは陣営(錨・零・矢・隔絶=★4以上と連戦)、アドバンスは回廊ごとに分けて選ぶ
-const stageGroup = (st) => (st.story ? String(st.story) : st.quest ? st.quest : st.corridor ? st.corridor : ['錨', '零', '矢'].includes(st.faction) ? st.faction : '隔絶');   // カジの★4・★5(錨)は錨に入る
+const stageGroup = (st) => (st.story === 2 ? '2:' + (['残党', '村', '寺'].includes(st.faction) ? st.faction : '決戦') : st.story ? String(st.story) : st.quest ? st.quest : st.corridor ? st.corridor : ['錨', '零', '矢'].includes(st.faction) ? st.faction : '隔絶');   // カジの★4・★5(錨)は錨に入る
 // メニューのボタンの後ろにうっすら出すキャラ([アイコン, 目の高さ(画像の上から0〜1)])
 const FACES = {
   hubSolo: [['kaji_shi', 0.5]], hubPvp: [['rei_open', 0.4]], hubGacha: [['g_z5', 0.44]],
@@ -7464,12 +7465,21 @@ function addFace(b, key) {
   b.prepend(w); b.classList.add('hasface');
 }
 const SOLO_GROUPS = {
+  // ベーシック=ストーリーモード:章を選ぶ → 一章は陣営、二章は道(残党・村・寺)と決戦
+  chapters: [['1', '第一章', '錨・零・矢・隔絶'], ['2', '第二章 零の紛争', '残党・村・寺・決戦'], ['3', '第三章', 'まだ開いていません'], ['4', '第四章 最終章', 'まだ開いていません']],
+  ch2: [['2:残党', '道1 残党', '★〜★★★'], ['2:村', '道2 村', '★〜★★★'], ['2:寺', '道3 寺', '★〜★★★'], ['2:決戦', '決戦', '★★★★〜・ボスラッシュ2']],
   basic: [['錨', '★〜★★★・カジの★★★★・★★★★★'], ['零', '★〜★★★のステージ'], ['矢', '★〜★★★のステージ'], ['隔絶', '刻喰らいの淵・始まりの前・ボスラッシュ']],
   advance: Object.entries(CORRIDORS).map(([k, v]) => [+k, v, '★★〜★★★★★']),
-  story: [['2', '第二章 零の紛争', '12ステージ(仮)'], ['3', '第三章 遺された者', '11ステージ(仮)'], ['4', '第四章 完結', '6ステージ(仮)']],
+  story: [['3', '第三章 遺された者', '11ステージ(仮)'], ['4', '第四章 完結', '6ステージ(仮)']],
   quest: [['emo', 'エモ降臨', 'アドバンスで組む・★★★〜★★★★★'], ['rizu', 'リズ降臨', 'ベーシックで組む・★★★〜★★★★★'], ['kasane', '共闘降臨', '3人マルチ・1人1体ずつ出し合う']],
 };
 let groupFmt = 'basic';
+// 章の鍵。二章:一章の★5(ゼノ)を倒すと開く(いまはマスターだけ)。三章・四章:まだ開いていない
+const CH2_PUBLIC = false;   // 二章をみんなに出すときは true
+const chapterOpen = (g) => g === '1' || (g === '2' && (CH2_PUBLIC || IS_MASTER) && SOLO.cleared.includes('x5'));
+const chapterLockText = (g) => g === '2' ? (CH2_PUBLIC || IS_MASTER ? '第一章の★★★★★「始まりの前」でゼノを倒すと挑める' : '準備中') : 'まだ開いていません';
+// 二章の決戦:残党・村・寺の★〜★★★をすべてクリアすると挑める(見届け役の after と同じ)
+const groupOpen = (g) => g !== '2:決戦' || corrOpen(STAGES.find((x) => x.id === 's2_4'));
 function showGroupHub(f) {
   groupFmt = f;
   ['hub', 'soloHub', 'select'].forEach((id) => $(id).classList.add('hidden'));
@@ -7477,10 +7487,15 @@ function showGroupHub(f) {
   $('groupHub').classList.toggle('gq', f === 'quest');
   window.scrollTo(0, 0);
   const named = f === 'advance' || f === 'quest' || f === 'story';   // 回廊・降臨は名前と説明、陣営は陣営の名前と説明
-  $('groupBtns').innerHTML = SOLO_GROUPS[f].map((g) => `<button data-g="${g[0]}">${named ? g[1] : g[0]}<small>${named ? g[2] : g[1]}</small></button>`).join('');
+  const named2 = named || f === 'chapters' || f === 'ch2';
+  const lockOf = (g) => (f === 'chapters' ? !chapterOpen(g) : f === 'ch2' ? !groupOpen(g) : false);
+  $('groupBtns').innerHTML = SOLO_GROUPS[f].map((g) => `<button data-g="${g[0]}"${lockOf(g[0]) ? ' class="glock"' : ''}>${lockOf(g[0]) ? '🔒 ' : ''}${named2 ? g[1] : g[0]}<small>${f === 'chapters' && lockOf(g[0]) && g[0] === '2' ? chapterLockText('2') : named2 ? g[2] : g[1]}</small></button>`).join('');
   $('groupBtns').querySelectorAll('button').forEach((b) => addFace(b, 'g:' + b.dataset.g));
   groupTags();
-  $('groupBtns').querySelectorAll('button').forEach((b) => { b.onclick = () => { Sound.click(); if (f === 'quest' && b.dataset.g === 'kasane') { coopOpen(); return; } openSolo(f, f === 'advance' ? +b.dataset.g : b.dataset.g); }; });
+  $('groupBtns').querySelectorAll('button').forEach((b) => { b.onclick = () => { Sound.click(); if (f === 'quest' && b.dataset.g === 'kasane') { coopOpen(); return; }
+    if (f === 'chapters') { const g = b.dataset.g; if (!chapterOpen(g)) { openSheet('ストーリー', `<p class="sub">${chapterLockText(g)}。</p>`); return; } showGroupHub(g === '1' ? 'basic' : 'ch2'); return; }
+    if (f === 'ch2') { if (!groupOpen(b.dataset.g)) { openSheet('決戦', '<p class="sub">残党・村・寺の★〜★★★をすべてクリアすると挑める。</p>'); return; } openSolo('story', b.dataset.g); return; }
+    openSolo(f, f === 'advance' ? +b.dataset.g : b.dataset.g); }; });
   mountTop($('groupHub'));
 }
 // 降臨の選択のボタンに、左上の札と右上のリボン(開催の様子)を付ける
@@ -7529,7 +7544,7 @@ function openMode(m) {
   renderMode(); setStep('menu');
 }
 function backToHub() {
-  if (MODE === 'solo' && !$('select').classList.contains('hidden')) { if (SOLO.group != null && !krSel()) showGroupHub(questSel() ? 'quest' : soloCorr() ? 'advance' : 'basic'); else showSoloHub(); return; }   // ソロのメニューからは、陣営・回廊の選択か、ソロの入り口へ
+  if (MODE === 'solo' && !$('select').classList.contains('hidden')) { if (SOLO.group != null && !krSel()) showGroupHub(questSel() ? 'quest' : storySel() ? (String(SOLO.group).startsWith('2:') ? 'ch2' : 'story') : soloCorr() ? 'advance' : 'basic'); else showSoloHub(); return; }   // ソロのメニューからは、陣営・回廊の選択か、ソロの入り口へ
   $('soloHub').classList.add('hidden');
   if (PVP.spec) specStop(); else if (PVP.on && PVP.phase !== 'idle') pvpLeave();
   rankCancel(); rndCancel();
@@ -10269,7 +10284,7 @@ function init() {
     if (st.corridor) b.classList.add('corr');
     b.onclick = () => { SOLO.stage = st.id; try { localStorage.setItem('kokusen.stage', st.id); } catch (e) { /* 保存できなくても動く */ } renderStages(); goPickNow(); };
     if (st.quest && st.stars === 3) { const h = document.createElement('p'); h.className = 'corr-h'; h.textContent = `${st.name}(${FORMATS[st.qfmt]})`; $('questStages').appendChild(h); }
-    if (st.story && st.ph) { const h = document.createElement('p'); h.className = 'corr-h'; h.dataset.sg = String(st.story); h.textContent = st.ph; $('storyStages').appendChild(h); }
+    if (st.story && st.ph) { const h = document.createElement('p'); h.className = 'corr-h'; h.dataset.sg = stageGroup(st); h.textContent = st.ph; $('storyStages').appendChild(h); }
     $(st.story ? 'storyStages' : st.quest ? 'questStages' : st.corridor ? 'corrStages' : 'stages').appendChild(b);
   });
   renderStages();
@@ -10283,14 +10298,14 @@ function init() {
   $('tPlay').onclick = () => { Sound.wake(); Bgm.unlock && Bgm.unlock(); showTitle(false); setTimeout(() => { if ($('sheet').classList.contains('hidden')) coopAd(); }, 400); };   // 刻むを押したら、共闘降臨の案内(1日1回。デイリーが開いていれば出さない)
   $('toTitle').onclick = () => {   // ハブ → タイトル、ソロの入り口 → ハブ、メニュー → ハブ(ソロはソロの入り口)
     if (!$('hub').classList.contains('hidden')) showTitle(true);
-    else if (!$('groupHub').classList.contains('hidden')) showSoloHub();
+    else if (!$('groupHub').classList.contains('hidden')) { if (groupFmt === 'basic' || groupFmt === 'ch2') showGroupHub('chapters'); else showSoloHub(); }
     else if (!$('soloHub').classList.contains('hidden')) { $('soloHub').classList.add('hidden'); $('hub').classList.remove('hidden'); window.scrollTo(0, 0); renderHub(); }
     else backToHub();
   };
   $('hubSolo').onclick = () => { Sound.click(); showSoloHub(); };
   ['hubSolo', 'hubPvp', 'hubGacha'].forEach((id) => addFace($(id), id));
   document.querySelectorAll('#soloHub [data-sf]').forEach((b) => addFace(b, 'sf:' + b.dataset.sf));
-  document.querySelectorAll('#soloHub [data-sf]').forEach((b) => { b.onclick = () => { Sound.click(); if (['basic', 'advance', 'quest', 'story'].includes(b.dataset.sf)) showGroupHub(b.dataset.sf); else openSolo(b.dataset.sf); }; });
+  document.querySelectorAll('#soloHub [data-sf]').forEach((b) => { b.onclick = () => { Sound.click(); if (['basic', 'advance', 'quest', 'story'].includes(b.dataset.sf)) showGroupHub(b.dataset.sf === 'basic' ? 'chapters' : b.dataset.sf); else openSolo(b.dataset.sf); }; });
   $('hubPvp').onclick = () => { Sound.click(); openMode('pvp'); };
   $('hubCpu').onclick = () => { Sound.click(); openMode('cpu'); };
   $('hubGacha').onclick = () => openGacha();
