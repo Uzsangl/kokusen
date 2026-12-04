@@ -8108,14 +8108,14 @@ const STORY_CHARS = [
   { ...sChar('kaji', 'st_kaji_mukae', 'カジ【迎】', 'st_mukae', 1, 1), rarity: 4, role: 'コントロール', hp: 11000, atk: 2800, dfs: 4000, phys: 1.1, trait: null,
     alsoFac: { faction: '零', with: 'rei' },
     traits: [...MUKAE_KIT.traits, { key: 'bond', name: '迎えの縁', desc: 'パーティにレイ(素顔も)がいると、零の陣営としても数える(零の陣営ボーナスも発動する)' }], actions: MUKAE_KIT.actions },
-  // レイ・素顔(★4):仮面はもうないので変身しない。アワイで強化したレイより少し弱いくらいを、1枚でこなす
-  { ...sChar('rei', 'st_rei_sugao', 'レイ・素顔', 'st_sugao', 1, 1), sameOk: ['rei'], rarity: 4, role: '素顔', hp: 15000, atk: 6000, dfs: 2200, phys: 1.0, trait: null,
-    traits: [{ key: 'breakAmp', name: '素顔の刻', desc: `${BREAK_NAME}で与えるダメージ2倍`, mul: 2 },
-      { key: 'outside', name: '仮面のない守り', desc: '受けるダメージ−25%', cut: 0.25 }],
+  // レイ・素顔(★3):仮面はもうないので変身しない。BREAKが強く、少し硬い
+  { ...sChar('rei', 'st_rei_sugao', 'レイ・素顔', 'st_sugao', 1, 1), sameOk: ['rei'], rarity: 3, role: '素顔', hp: 9500, atk: 2700, dfs: 1500, phys: 1.0, trait: null,
+    traits: [{ key: 'breakAmp', name: '素顔の刻', desc: `${BREAK_NAME}で与えるダメージ1.5倍`, mul: 1.5 },
+      { key: 'outside', name: '仮面のない守り', desc: '受けるダメージ−15%', cut: 0.15 }],
     actions: {
-      rock:     { name: '白紙',         rate: RATE.huge, up: { rate: RATE.max, when: 'rallyFrom', v: 7, text: '7ラリー目以降は極大' } },
-      scissors: { name: '先消し',       rate: RATE.big, seal: 1, mods: [foeAtk(1000, 2)] },
-      paper:    { name: '無かったこと', rate: RATE.normal, heal: 1000, keep: 1, cleanse: 1 } } },
+      rock:     { name: '白紙',         rate: RATE.big, up: { rate: RATE.huge, when: 'rallyFrom', v: 7, text: '7ラリー目以降は特大' } },
+      scissors: { name: '先消し',       rate: RATE.normal, seal: 1, mods: [foeAtk(600, 2)] },
+      paper:    { name: '無かったこと', rate: RATE.normal, heal: 700, keep: 1, cleanse: 1 } } },
   // カジ【今】(★4):逆転。追いつめられてからが本番
   { ...sChar('kaji', 'st_kaji_ima', 'カジ【今】', 'st_ima', 1, 1), rarity: 4, role: '逆転', hp: 9000, atk: 3300, dfs: 1200, phys: 1.2, trait: null,
     traits: [{ key: 'lastStand', name: '今を守る', desc: '残りHPが30%以下のとき、ATK+3000、技がすべて1段階強くなる', below: 0.3, add: 3000 },
