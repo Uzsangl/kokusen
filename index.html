@@ -283,6 +283,13 @@
   #aura.red i { background: linear-gradient(160deg, #c2182b, #7a0012 50%, #2a0005); box-shadow: 0 0 8px #8b0014cc, 0 0 16px #3a000899; }
   #aura.red i.spark { background: #ff3b4e; box-shadow: 0 0 6px #b3001b, 0 0 12px #5c000d; }
   @keyframes auraSurgeRed { 0% { opacity: 1; box-shadow: inset 36px 0 50px -12px #a3001a, inset -36px 0 50px -12px #a3001a, inset 0 -60px 80px -24px #6e000e; } 100% { opacity: .7; } }
+  #aura.navy::before { height: 55vh; background: radial-gradient(70% 100% at 50% 100%, #24387a99, #0e1a4466 45%, transparent 75%); animation-duration: 2.2s; }
+  #aura.navy::after { box-shadow: inset 22px 0 40px -12px #3a54a8cc, inset -22px 0 40px -12px #3a54a8cc, inset 0 -40px 70px -24px #1a2a66ee; animation-duration: 1.7s; }
+  #aura.navy.surge::after { animation: auraSurgeNavy .9s ease-out; }
+  #aura.navy .flame { background: linear-gradient(to top, #1e3070cc, #3a54a866 40%, transparent); filter: blur(14px); }
+  #aura.navy i { background: linear-gradient(160deg, #c8d6ff, #6f88d8 45%, #23366f); box-shadow: 0 0 8px #5a74c8cc, 0 0 16px #1a2a6699; }
+  #aura.navy i.spark { background: #b9c9ff; box-shadow: 0 0 6px #6f88d8, 0 0 12px #23366f; }
+  @keyframes auraSurgeNavy { 0% { opacity: 1; box-shadow: inset 36px 0 50px -12px #5a74c8, inset -36px 0 50px -12px #5a74c8, inset 0 -60px 80px -24px #23366f; } 100% { opacity: .7; } }
   @keyframes auraEdge { from { opacity: .55; } to { opacity: 1; } }
   @keyframes auraSurge { 0% { opacity: 1; box-shadow: inset 30px 0 40px -12px #ffe9a8, inset -30px 0 40px -12px #ffe9a8, inset 0 -50px 70px -24px #ff9d2e; } 100% { opacity: .7; } }
   @keyframes auraFlame { 0%, 100% { transform: scaleY(.85) scaleX(1); opacity: .7; } 50% { transform: scaleY(1.1) scaleX(1.2); opacity: 1; } }
@@ -2166,18 +2173,18 @@ const STAGES = [
   // ===== 物語 二〜四章(仮・マスターだけ)。story=章、ph=道の見出し、need=入れるキャラ、ban=入れられないキャラ、clearHp=ボスをここまで削ると物語が進む =====
   { id: 's2a1', story: 2, ph: '道1 残党', faction: '残党', stars: 1, name: '禁を破る者', foes: ['z_mask', 'z_wind', 'z_sand'], level: 2, hp: 1.3, atk: 1.15, intro: '禁じられたはずの遡行が、また使われている。「奪ってるんじゃない。取り返してるだけだ」' },
   { id: 's2a2', story: 2, faction: '残党', stars: 2, name: '止まれ', foes: ['z_sand', 'z_mask', 'z_wind'], level: 3, hp: 1.8, atk: 1.25, intro: 'カジが、初めて禁を破る。止まれ。\nレイ「使ったな。……私もだ」' },
-  { id: 's2a3', story: 2, faction: '残党', stars: 3, name: '霞の番', foes: ['s2_kasumi'], level: 4, read: 0.35, hp: 1, atk: 1, intro: 'カスミ「数えてくれるの、あの人だけだから」' },
+  { id: 's2a3', story: 2, faction: '残党', stars: 3, name: '霞の番', foes: ['s2_kasumi'], level: 4, read: 0.35, hp: 1, atk: 1, bgm: 'cirque', intro: 'カスミ「数えてくれるの、あの人だけだから」' },
   { id: 's2b1', story: 2, ph: '道2 村', faction: '村', stars: 1, name: '昨日が二度来た村', foes: ['a_lamp', 'a_guard', 'a_chain'], level: 2, hp: 1.3, atk: 1.15, intro: '抜け落ちに呑まれかけた村。村人を助けるモヤイとシオの姿がある' },
   { id: 's2b2', story: 2, faction: '村', stars: 2, name: '戻りかけの文字', foes: ['z_wind', 'z_sand', 'z_mask'], level: 3, hp: 1.8, atk: 1.25, intro: '寺へ続く道。石板の文字が、戻りはじめている' },
-  { id: 's2b3', story: 2, faction: '村', stars: 3, name: '白紙の石板', foes: ['s2_moto'], level: 4, read: 0.35, hp: 1, atk: 1, intro: 'モト「元に戻すだけだ。……そのつもりだった」', outro: '寺が荒れ、守られていた記録が外へ散らばっていく' },
+  { id: 's2b3', story: 2, faction: '村', stars: 3, name: '白紙の石板', foes: ['s2_moto'], level: 4, read: 0.35, hp: 1, atk: 1, bgm: 'cirque', intro: 'モト「元に戻すだけだ。……そのつもりだった」', outro: '寺が荒れ、守られていた記録が外へ散らばっていく' },
   { id: 's2c1', story: 2, ph: '道3 寺', faction: '寺', stars: 1, name: '荒れた寺', foes: ['z_mask', 'z_sand', 'z_wind'], level: 2, hp: 1.3, atk: 1.15, intro: '散らばった記録。その中の1冊を、ツルが拾い上げる' },
   { id: 's2c2', story: 2, faction: '寺', stars: 2, name: '落ちていく患者', foes: ['a_guard', 'a_chain', 'a_lamp'], level: 3, hp: 1.8, atk: 1.25, intro: '救えなかった患者が、また抜け落ちていく。ハジメが遡行に手を伸ばす' },
-  { id: 's2c3', story: 2, faction: '寺', stars: 3, name: 'ほどけた包帯', foes: ['s2_hajime'], level: 4, read: 0.35, hp: 1, atk: 1, intro: 'トマリが止めに入る。戦って、引き戻す' },
-  { id: 's2_4', story: 2, ph: '終盤', faction: '零', stars: 4, name: '見届け役', foes: ['s2_tsuru'], level: 4, read: 0.35, hp: 1, atk: 1, bgm: 'toki', intro: '仲裁役の顔をしたツルとの手合わせ', outro: 'ツル「うん。決まってたとおり」' },
+  { id: 's2c3', story: 2, faction: '寺', stars: 3, name: 'ほどけた包帯', foes: ['s2_hajime'], level: 4, read: 0.35, hp: 1, atk: 1, bgm: 'cirque', intro: 'トマリが止めに入る。戦って、引き戻す' },
+  { id: 's2_4', story: 2, ph: '終盤', faction: '零', stars: 4, name: '見届け役', foes: ['s2_tsuru'], level: 4, read: 0.35, hp: 1, atk: 1, bgm: 'majo', intro: '仲裁役の顔をしたツルとの手合わせ', outro: 'ツル「うん。決まってたとおり」' },
   // ★4クエスト:カジ【迎】。勝つと、続けて「迎えに行く」(レイ・素顔)に挑める
   { id: 's2_q4', story: 2, faction: '錨', stars: 4, name: '迎えの支度', foes: ['s2_mukae'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'レイ「連れて行けるか、見せて」', outro: 'カジ「……迎えに行く。必ず」' },
-  { id: 's2_5', story: 2, faction: '零', stars: 5, name: '数え終わらぬ者', foes: ['s2_zako', 's2_uro'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'ウロ「数が合わない。消えたのなら、声はしない」', outro: 'レイが勝ち、負けを負けのまま残す。そして、仮面を外す' , joins: ['st_han'] },
-  { id: 's2_6', story: 2, faction: '零', stars: 5, name: '迎えに行く', foes: ['s2_rei'], chainFrom: 's2_q4', chainLabel: '続けてレイ・素顔に挑む', viaJoin: true, joins: ['st_mukae'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'カジ「連れて行ってくれ。書き換えるためじゃない。迎えに行く」', fastJoin: { within: 30, ids: ['st_sugao'] }, outro: 'レイ「……それなら、負けにならない」。剣の鎖に、蒼紫の紐が結ばれる' },
+  { id: 's2_5', story: 2, faction: '零', stars: 5, name: '数え終わらぬ者', foes: ['s2_zako', 's2_uro'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', climaxOk: true, foeAura: { id: 's2_uro', theme: 'navy' }, intro: 'ウロ「数が合わない。消えたのなら、声はしない」', outro: 'レイが勝ち、負けを負けのまま残す。そして、仮面を外す' , joins: ['st_han'] },
+  { id: 's2_6', story: 2, faction: '零', stars: 5, name: '迎えに行く', foes: ['s2_rei'], chainFrom: 's2_q4', chainLabel: '続けてレイ・素顔に挑む', viaJoin: true, climaxOk: true, joins: ['st_mukae'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'カジ「連れて行ってくれ。書き換えるためじゃない。迎えに行く」', fastJoin: { within: 30, ids: ['st_sugao'] }, outro: 'レイ「……それなら、負けにならない」。剣の鎖に、蒼紫の紐が結ばれる' },
   // 二章のボスラッシュ:二章のボスを続けて倒す(1体倒すごとに、こちらは全回復して1番手から)。突破するとモト・破戒が仲間になる
   { id: 's2_rush', story: 2, ph: '連戦', faction: '連戦', stars: 0, name: 'ボスラッシュ2', rush: ['s2a3', 's2b3', 's2c3', 's2_4', 's2_q4', 's2_6', 's2_5'], rushHp: 0.2, level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'xeno', joins: ['st_hakai'] },
   { id: 's3a1', story: 3, ph: '道1 ウロ', faction: 'ウロ', stars: 1, name: '白い髪の夜', foes: ['sz_mask', 'sz_wind', 'sz_sand'], level: 3, hp: 2.5, atk: 1.4, intro: '港の外に、白い髪の名もないゼノたちが立っている' },
@@ -4420,9 +4427,9 @@ const Aura = (() => {
   }
   let tick = 0;
   return {
-    // theme:'gold'(あとひと刻)/ 'red'(★5ツル戦の初めから)。すでに流れていれば色だけ変える
+    // theme:'gold'(あとひと刻)/ 'red'(★5ツル戦の初めから)/ 'navy'(二章ウロ・叛が出てきたら)。すでに流れていれば色だけ変える
     start(theme = 'gold') {
-      $('aura').classList.toggle('red', theme === 'red');
+      $('aura').classList.toggle('red', theme === 'red'); $('aura').classList.toggle('navy', theme === 'navy');
       if (timer || FX.short || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
       $('aura').classList.add('on');
       $('aura').innerHTML = '<b class="flame l"></b><b class="flame r"></b>';
@@ -5766,6 +5773,8 @@ async function aftermath(o) {
     if (!c || c.hp <= 0 || c === o.cards[i]) continue;
     Sound.cue(1);
     await cutin(dispName(c.ch), `${S.teams[i].label}の次のキャラ`, i === 0 ? 'gold' : 'violet', 900, c.ch, i === 1);
+    const fa = i === 1 && S.stage && S.stage.foeAura;   // 決めた敵が出てきたら、色つきのオーラ(二章ウロ・叛:薄紺)
+    if (fa && c.ch.id === fa.id) { flash('#1a2a66'); Aura.start(S.climax ? 'gold' : fa.theme); }
   }
 }
 
