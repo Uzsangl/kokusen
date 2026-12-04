@@ -2173,7 +2173,7 @@ const STAGES = [
   { id: 's2c2', story: 2, faction: '寺', stars: 2, name: '落ちていく患者', foes: ['a_guard', 'a_chain', 'a_lamp'], level: 3, hp: 1.8, atk: 1.25, intro: '救えなかった患者が、また抜け落ちていく。ハジメが遡行に手を伸ばす' },
   { id: 's2c3', story: 2, faction: '寺', stars: 3, name: 'ほどけた包帯', foes: ['s2_hajime'], level: 4, read: 0.35, hp: 1, atk: 1, intro: 'トマリが止めに入る。戦って、引き戻す' },
   { id: 's2_4', story: 2, ph: '終盤', faction: '零', stars: 4, name: '見届け役', foes: ['s2_tsuru'], level: 4, read: 0.35, hp: 1, atk: 1, bgm: 'toki', intro: '仲裁役の顔をしたツルとの手合わせ', outro: 'ツル「うん。決まってたとおり」' },
-  // ★4クエスト:カジ【迎】。ツル(★3)を入れて勝つと、カジ【迎】が仲間になる
+  // ★4クエスト:カジ【迎】。勝つと、続けて「迎えに行く」(レイ・素顔)に挑める
   { id: 's2_q4', story: 2, faction: '錨', stars: 4, name: '迎えの支度', foes: ['s2_mukae'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'レイ「連れて行けるか、見せて」', outro: 'カジ「……迎えに行く。必ず」' },
   { id: 's2_5', story: 2, faction: '零', stars: 5, name: '数え終わらぬ者', foes: ['s2_zako', 's2_uro'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'ウロ「数が合わない。消えたのなら、声はしない」', outro: 'レイが勝ち、負けを負けのまま残す。そして、仮面を外す' , joins: ['st_han'] },
   { id: 's2_6', story: 2, faction: '零', stars: 5, name: '迎えに行く', foes: ['s2_rei'], chainFrom: 's2_q4', chainLabel: '続けてレイ・素顔に挑む', viaJoin: true, joins: ['st_mukae'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'カジ「連れて行ってくれ。書き換えるためじゃない。迎えに行く」', fastJoin: { within: 30, ids: ['st_sugao'] }, outro: 'レイ「……それなら、負けにならない」。剣の鎖に、蒼紫の紐が結ばれる' },
@@ -2197,6 +2197,17 @@ const STAGES = [
   { id: 's4_5', story: 4, faction: '隔絶', stars: 5, name: 'あたしの席', foes: ['s4_tm'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', intro: 'ナギの体に入ったツル。「止めて、戻す」で引きはがそうとする' },
   { id: 's4_6', story: 4, faction: '隔絶', stars: 5, name: '今を守って', foes: ['s4_mob'], chainFrom: 's4_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', need: ['kaji', 'rei'], joins: ['st_kokuha', 'st_tsugiya'], intro: 'ツルが、ナギの顔と声で誘う。「輪の中なら、終わらない夏がある」', outro: 'レイがカジをかばって倒れる。カジ【刻破】。「止まれ。……一瞬でいい」\nナギ「ありがとう。……守ってくれたね、今を」\n——「……見えるか。抜け落ちのない朝だ」' },
 ];
+// 物語二章の挑める順番(after:先にクリアしておくステージ、afterText:鍵の説明)。
+// ★1〜★3をすべて → ★4「見届け役」(ツル・天眼) → ★4「迎えの支度」・★5「数え終わらぬ者」(「迎えに行く」は「迎えの支度」のあと) → すべて → ボスラッシュ2
+{
+  const ch2 = STAGES.filter((x) => x.story === 2), low = ch2.filter((x) => x.stars >= 1 && x.stars <= 3).map((x) => x.id);
+  const set = (id, after, afterText) => Object.assign(STAGES.find((x) => x.id === id), { after, afterText });
+  set('s2_4', low, '二章の★1〜★3をすべてクリアすると');
+  set('s2_q4', ['s2_4'], '「見届け役」をクリアすると');
+  set('s2_5', ['s2_4'], '「見届け役」をクリアすると');
+  set('s2_6', ['s2_q4'], '「迎えの支度」をクリアすると');
+  set('s2_rush', ch2.filter((x) => !x.rush).map((x) => x.id), '二章のほかのステージをすべてクリアすると');
+}
 // ステージの敵を、倍率を掛けた能力値で作る(元のデータは書き換えない)
 // ----- 刻練場(百刻スコアアタック) -----
 // 1層 = 4戦(1〜3戦目は敵3体、4戦目はボス1体)で10体。ボスを倒して層を終えると全回復(10層まで)。10層で100体。
@@ -5831,7 +5842,7 @@ async function finale() {
   }
   if (S.winner === 0) {
     Sound.fanfare(); Particles.shower(COLORS.rainbow, 220); flash('#ffffff');
-    if (S.stage && (S.stage.id === 'x5' || S.stage.rush)) {
+    if (S.stage && (S.stage.id === 'x5' || (S.stage.rush && !S.stage.story))) {
       const first = !SOLO.cleared.includes('x5');
       soloClear('x5');
       render();
@@ -6916,7 +6927,7 @@ function readCleared(key) {
 function writeCleared(key, list) { try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) { /* 保存できなくても動く */ } }
 // 刻の回廊:★2はいつでも、★3以降は同じ回廊のひとつ前の段をクリアしていれば挑める
 const corrPrev = (st) => st && st.corridor && st.stars > 2 ? STAGES.find((x) => x.corridor === st.corridor && x.stars === st.stars - 1) : null;
-const corrOpen = (st) => { const p = corrPrev(st); return !p || SOLO.cleared.includes(p.id) || IS_MASTER; };   // マスターは全部開いている
+const corrOpen = (st) => { if (st && st.after) return st.after.every((id) => SOLO.cleared.includes(id)); const p = corrPrev(st); return !p || SOLO.cleared.includes(p.id) || IS_MASTER; };   // マスターは全部開いている(物語の順番 after はマスターも守る)
 function soloClear(id) {
   const fresh = !SOLO.cleared.includes(id);
   if (fresh) SOLO.cleared.push(id);
@@ -8068,7 +8079,7 @@ function stageNoteHtml(st) {
   const from = st.chainFrom && STAGES.find((x) => x.id === st.chainFrom);
   const rule = (st.need ? `入れるキャラ:${st.need.map((id) => charById(id).name).join('・')}。` : '') + (st.ban ? `入れられないキャラ:${st.ban.map((id) => charById(id).name).join('・')}。` : '') + (st.joins && st.joins.length && !st.joinNeed ? `${st.viaJoin && st.chainFrom ? `${'★'.repeat(STAGES.find((x) => x.id === st.chainFrom).stars)}「${STAGES.find((x) => x.id === st.chainFrom).name}」に勝ったあと「${st.chainLabel || '続けて挑む'}」から` : ''}${st.rush ? '突破すると' : '勝つと'}、${st.joins.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinNeed ? `${st.joinNeed.map((id) => `${charById(id).name}(★${rarityOf(charById(id))})`).join('・')}を入れて勝つと、${(st.joins || []).map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.fastJoin ? `${st.fastJoin.within}ラリー以内で勝つと、${st.fastJoin.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}${st.joins && st.joins.length ? 'も' : 'が'}仲間になる。` : '') + (st.clearHp ? `ボスの残りHPを${Math.round(st.clearHp * 100)}%まで削ると、物語が進む。` : '');
   const nx = st.story && STAGES.find((x) => x.chainFrom === st.id && x.story);   // 物語:勝つと続けて挑めるステージ
-  if (st.story) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」(仮) 敵:${st.justice ? `？・？・？(ゼノの雑魚とジャスティス。顔ぶれは出てくるまで分からない)→${dispName(shown[shown.length - 1])}` : shown.map(dispName).join('・')}。${rule}${nx ? `勝つと、そのまま「${nx.name}」に続けて挑める。` : ''}${st.intro ? `<br>${escHtml(st.intro).replace(/\n/g, '<br>')}` : ''}`;
+  if (st.story) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」(仮) 敵:${st.justice ? `？・？・？(ゼノの雑魚とジャスティス。顔ぶれは出てくるまで分からない)→${dispName(shown[shown.length - 1])}` : shown.map(dispName).join('・')}。${st.after && !corrOpen(st) ? `🔒${st.afterText}挑める。` : ''}${rule}${nx ? `勝つと、そのまま「${nx.name}」に続けて挑める。` : ''}${st.intro ? `<br>${escHtml(st.intro).replace(/\n/g, '<br>')}` : ''}`;
   return st.quest
     ? `降臨「${st.name}」${'★'.repeat(st.stars)} ${questWhen()}。1階で門下生3体(顔ぶれは戦うまで分からない)、2階でボスの${st.foes.map((id) => ENEMIES[id]).pop().name}。${FORMATS[st.qfmt]}で組む。初回${SHARD_IC}${st.reward[0]}個・2回目から${st.reward[1]}個。クリアするたび${(st.drop * 100).toFixed(1).replace(/\.0$/, '')}%の確率で${st.foes.map((id) => ENEMIES[id]).pop().name}が手に入る。`
     : from
