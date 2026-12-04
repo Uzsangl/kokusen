@@ -2274,7 +2274,7 @@ const krWavesCleared = (S) => { const t = S.teams[1], dead = t.cards.filter((c) 
 function stageFoes(stage) {
   if (stage.kr) return krFoes(1, 4);   // 画面の説明用(実際の試合は startSolo で抽選する)
   // ボスラッシュ:元のステージの強さのまま並べる。read は、そのボスが読みに頼る割合
-  if (stage.rush) return stage.rush.flatMap((sid) => { const sub = STAGES.find((x) => x.id === sid); return stageFoes(sub).map((f) => ({ ...f, rush: true, read: sub.read, hp: sid === 'x5' || f.rushFull ? f.hp : Math.max(1, Math.round((sub.rushBase || f.hp) * stage.rushHp / 10) * 10) })); });   // ゼノだけは通常の強さのまま
+  if (stage.rush) return stage.rush.flatMap((sid) => { const sub = STAGES.find((x) => x.id === sid); return stageFoes(sub).map((f) => ({ ...f, rush: true, rushSt: sid, read: sub.read, hp: sid === 'x5' || f.rushFull ? f.hp : Math.max(1, Math.round((sub.rushBase || f.hp) * stage.rushHp / 10) * 10) })); });   // ゼノだけは通常の強さのまま
   // 降臨:1階の並びは毎回の抽選。J=ジャスティス、z=門下生(55% J・z・z / 45% J・z・J)
   let ids = stage.foes;
   if (stage.justice) {
@@ -4448,6 +4448,15 @@ const Aura = (() => {
     },
   };
 })();
+// 物語のボスラッシュは、いま戦っているボスの元のステージの曲(★3は Le Cirque、ツルは黒翼の魔女…)とオーラにする
+function rushStageFx(first) {
+  if (!S || !S.stage || !S.stage.rush || !S.stage.story) return;
+  const c = active(S.teams[1]), sub = c && STAGES.find((x) => x.id === c.ch.rushSt); if (!sub) return;
+  const bgm = sub.bgm || 'main';
+  if (!first && Bgm.current() !== bgm) Bgm.switchTo(bgm);
+  const fa = sub.foeAura;
+  if (fa && c.ch.id === fa.id) Aura.start(fa.theme); else if (!S.climax) Aura.stop();
+}
 // 条件を満たしたら、「あとひと刻!」のカットインと同時に曲を切り替える(1試合に1回)
 async function climaxFx() {
   if (!climaxReady()) return;
@@ -5773,6 +5782,7 @@ async function aftermath(o) {
     if (!c || c.hp <= 0 || c === o.cards[i]) continue;
     Sound.cue(1);
     await cutin(dispName(c.ch), `${S.teams[i].label}の次のキャラ`, i === 0 ? 'gold' : 'violet', 900, c.ch, i === 1);
+    if (i === 1) rushStageFx(false);
     const fa = i === 1 && S.stage && S.stage.foeAura;   // 決めた敵が出てきたら、色つきのオーラ(二章ウロ・叛:薄紺)
     if (fa && c.ch.id === fa.id) { flash('#1a2a66'); Aura.start(S.climax ? 'gold' : fa.theme); }
   }
@@ -9628,7 +9638,7 @@ let selStep = 'menu';
 function setStep(st) {
   selStep = st;
   // 対戦で流す曲を、キャラを選んでいる間に先に読み込んでおく(大きい曲は、対戦開始から読むと数秒無音になる)
-  if (st === 'pick') { const sst = MODE === 'solo' && STAGES.find((x) => x.id === SOLO.stage); Bgm.prepare(sst ? sst.bgm || 'main' : battleBgmNow()); }
+  if (st === 'pick') { const sst = MODE === 'solo' && STAGES.find((x) => x.id === SOLO.stage); Bgm.prepare(sst ? (sst.rush && sst.story ? (STAGES.find((x) => x.id === sst.rush[0]) || {}).bgm || 'main' : sst.bgm || 'main') : battleBgmNow()); }
   $('select').dataset.step = st;
   window.scrollTo(0, 0);
   renderSelect();
@@ -10207,7 +10217,7 @@ async function startMatch(mine, theirs, foeLabel, opt = {}) {
   busy = true;
   render();
   Sound.wake();
-  Bgm.play(opt.stage ? opt.stage.bgm || 'main' : battleBgmNow());   // ソロはステージの曲、CPU戦・対人は設定の曲
+  Bgm.play(opt.stage ? (opt.stage.rush && opt.stage.story ? (STAGES.find((x) => x.id === opt.stage.rush[0]) || {}).bgm || 'main' : opt.stage.bgm || 'main') : battleBgmNow());   // ソロはステージの曲、CPU戦・対人は設定の曲
   Aura.stop();
   if (opt.stage && opt.stage.bgm2) Bgm.ready(opt.stage.bgm || 'main').then(() => Bgm.prepare(opt.stage.bgm2));   // 途中で切り替える曲(天眼の果ての第2形態)は、最初の曲が鳴ってから読み込んでおく(同時に読むと最初の曲が遅れる)
   if (opt.stage && opt.stage.aura) setTimeout(() => Aura.start(opt.stage.aura), 50);   // ★5ツル戦:初めから赤いオーラ
