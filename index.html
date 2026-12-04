@@ -2794,11 +2794,11 @@ function act(S, side, hand, log, isBreak) {
   if (a.purgeAll && l.hp > 0 && !traitOf(l, 'void')) {   // レイ・素顔の「無かったこと」:相手の強化をすべて消す
     const n = purgeBuffs(l);
     if (n) { S.events.push({ type: 'mod', side: 1 - side, text: '強化消し', good: false }); log(`　${nameOf(l)}の強化を${n}つ消した`); }
-    const pg = traitOf(w, 'purgeGrow');   // 「迎えられた素顔」:カジ【迎】がいると、消した数だけATKが上がる
-    if (n && pg && wt.cards.some((c) => c.ch.id === pg.with) && (w.pgAtk || 0) < pg.cap) {
-      const add = Math.min(pg.cap - (w.pgAtk || 0), n * pg.v); w.pgAtk = (w.pgAtk || 0) + add; w.atkBonus += add; w.permAtk = (w.permAtk || 0) + add; w.permName = pg.name; trig(w, 'purgeGrow');
-      log(`　${nameOf(w)}の「${pg.name}」:ATK+${add}(合計+${w.pgAtk})`);
-    }
+  }
+  const pg = traitOf(w, 'paperGrow');   // レイ・素顔の「迎えられた素顔」:パーで勝つたびにATKが上がる
+  if (pg && hand === 'paper' && !isBreak && w.hp > 0 && (w.pgAtk || 0) < pg.cap) {
+    const add = Math.min(pg.cap - (w.pgAtk || 0), pg.v); w.pgAtk = (w.pgAtk || 0) + add; w.atkBonus += add; w.permAtk = (w.permAtk || 0) + add; w.permName = pg.name; trig(w, 'paperGrow');
+    log(`　${nameOf(w)}の「${pg.name}」:ATK+${add}(合計+${w.pgAtk})`);
   }
   const hz1 = traitOf(w, 'hazeMark');   // カジ【迎】(仲間)の「迎え火」:じゃんけんで勝つと、相手のラリー数つきの強化を1つ消す
   if (hz1 && hz1.dispelOne && !isBreak && l.hp > 0) { const i = l.mods.findIndex((m) => m.v > 0); if (i >= 0) { const m = l.mods.splice(i, 1)[0]; log(`　${nameOf(w)}の「${hz1.name}」:${nameOf(l)}の${m.stat === 'atk' ? 'ATK' : 'DFS'}+${m.v}を消した`); } }
@@ -8204,7 +8204,7 @@ const STORY_CHARS = [
   { ...sChar('rei', 'st_rei_sugao', 'レイ・素顔', 'st_sugao', 1, 1), sameOk: ['rei'], rarity: 3, role: '素顔', hp: 9500, atk: 2700, dfs: 1500, phys: 1.0, trait: null,
     traits: [{ key: 'breakAmp', name: '素顔の刻', desc: `${BREAK_NAME}で与えるダメージ1.5倍`, mul: 1.5 },
       { key: 'outside', name: '仮面のない守り', desc: '受けるダメージ−15%', cut: 0.15 },
-      { key: 'purgeGrow', name: '迎えられた素顔', desc: 'パーティにカジ【迎】がいると、自分の技で消した相手の強化1つにつき、自分のATK+300(刻紋。永続。最大+3000)', v: 300, cap: 3000, with: 'st_kaji_mukae' }],
+      { key: 'paperGrow', name: '迎えられた素顔', desc: 'パーで勝つたびに、自分のATK+300(刻紋。永続。最大+3000)', v: 300, cap: 3000 }],
     actions: {
       rock:     { name: '白紙',         rate: RATE.big, up: { rate: RATE.huge, when: 'rallyFrom', v: 7, text: '7ラリー目以降は特大' } },
       scissors: { name: '先消し',       rate: RATE.normal, seal: 1, mods: [foeAtk(600, 2)] },
