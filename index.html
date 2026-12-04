@@ -8197,9 +8197,10 @@ const STORY_CHARS = [
   // カジ【迎】(★4):コントロール。相手の流れを止めて、読み合いで迎え撃つ
   { ...sChar('kaji', 'st_kaji_mukae', 'カジ【迎】', 'st_mukae', 1, 1), rarity: 4, role: 'コントロール', hp: 11000, atk: 2800, dfs: 4000, phys: 1.1, trait: null,
     alsoFac: { faction: '零', boost: { with: 'st_rei_sugao', hp: 3500 } },
-    traits: [{ ...MUKAE_KIT.traits[0], desc: '技を当てるたびに相手のATK−300(刻印。最大−1500)。じゃんけんで勝つと、相手のラリー数つきの強化を1つ消す', dispelOne: true }, MUKAE_KIT.traits[1],
+    traits: [{ ...MUKAE_KIT.traits[0], desc: '技を当てるたびに相手のATK−300(刻印。最大−1500)。じゃんけんで勝つと、相手のラリー数つきの強化を1つ消す', dispelOne: true },
       { key: 'bond', name: '迎えの縁', desc: 'このキャラは零の陣営としても扱う(零の陣営ボーナスも発動する)。パーティにレイ・素顔がいると効果アップ:陣営ボーナスがパーティ全員の最大HP+3500になる' },
-      { key: 'soshiHimo', name: '蒼紫の紐', desc: '倒れたとき、次の番手がレイ(素顔も)なら、連勝+2で始まる', streak: 2 }], actions: MUKAE_KIT.actions },
+      { key: 'soshiHimo', name: '蒼紫の紐', desc: '倒れたとき、次の番手がレイ(素顔も)なら、連勝+2で始まる', streak: 2 }],
+    actions: { ...MUKAE_KIT.actions, rock: { ...MUKAE_KIT.actions.rock, selfPerm: { atk: 500 } } } },   // 仲間のグーは、勝つたびに自分のATKがずっと上がる
   // レイ・素顔(★3):仮面はもうないので変身しない。BREAKが強く、少し硬い
   { ...sChar('rei', 'st_rei_sugao', 'レイ・素顔', 'st_sugao', 1, 1), sameOk: ['rei'], rarity: 3, role: '素顔', hp: 9500, atk: 2700, dfs: 1500, phys: 1.0, trait: null,
     traits: [{ key: 'breakAmp', name: '素顔の刻', desc: `${BREAK_NAME}で与えるダメージ1.5倍`, mul: 1.5 },
