@@ -2182,9 +2182,9 @@ const STAGES = [
   { id: 's2c3', story: 2, faction: '寺', stars: 3, name: 'ほどけた包帯', foes: ['s2_hajime'], level: 4, read: 0.35, hp: 1, atk: 1, bgm: 'cirque', intro: 'トマリが止めに入る。戦って、引き戻す' },
   { id: 's2_4', story: 2, ph: '終盤', faction: '零', stars: 4, name: '見届け役', foes: ['s2_tsuru'], level: 4, read: 0.35, hp: 1, atk: 1, bgm: 'majo', intro: '仲裁役の顔をしたツルとの手合わせ', outro: 'ツル「うん。決まってたとおり」' },
   // ★4クエスト:カジ【迎】。勝つと、続けて「迎えに行く」(レイ・素顔)に挑める
-  { id: 's2_q4', story: 2, faction: '錨', stars: 4, name: '迎えの支度', foes: ['s2_mukae'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'レイ「連れて行けるか、見せて」', outro: 'カジ「……迎えに行く。必ず」' },
+  { id: 's2_q4', story: 2, grp: '村', ph: '連戦クエスト', faction: '錨', stars: 4, name: '迎えの支度', foes: ['s2_mukae'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'レイ「連れて行けるか、見せて」', outro: 'カジ「……迎えに行く。必ず」' },
   { id: 's2_5', story: 2, faction: '零', stars: 5, name: '数え終わらぬ者', foes: ['s2_zako', 's2_uro'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'main', foeAura: { id: 's2_uro', theme: 'navy', bgm: 'xeno' }, intro: 'ウロ「数が合わない。消えたのなら、声はしない」', outro: 'レイが勝ち、負けを負けのまま残す。そして、仮面を外す' , joins: ['st_han'] },
-  { id: 's2_6', story: 2, faction: '零', stars: 5, name: '迎えに行く', foes: ['s2_rei'], chainFrom: 's2_q4', chainLabel: '続けてレイ・素顔に挑む', viaJoin: true, climaxOk: true, joins: ['st_mukae'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'カジ「連れて行ってくれ。書き換えるためじゃない。迎えに行く」', fastJoin: { within: 30, ids: ['st_sugao'] }, outro: 'レイ「……それなら、負けにならない」。剣の鎖に、蒼紫の紐が結ばれる' },
+  { id: 's2_6', story: 2, grp: '村', faction: '零', stars: 5, name: '迎えに行く', foes: ['s2_rei'], chainFrom: 's2_q4', chainLabel: '続けてレイ・素顔に挑む', viaJoin: true, climaxOk: true, joins: ['st_mukae'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'カジ「連れて行ってくれ。書き換えるためじゃない。迎えに行く」', fastJoin: { within: 30, ids: ['st_sugao'] }, outro: 'レイ「……それなら、負けにならない」。剣の鎖に、蒼紫の紐が結ばれる' },
   // 二章のボスラッシュ:二章のボスを続けて倒す(1体倒すごとに、こちらは全回復して1番手から)。突破するとモト・破戒が仲間になる
   { id: 's2_rush', story: 2, ph: '連戦', faction: '連戦', stars: 0, name: 'ボスラッシュ2', rush: ['s2a3', 's2b3', 's2c3', 's2_4', 's2_q4', 's2_6', 's2_5'], rushHp: 0.2, level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'xeno', joins: ['st_hakai'] },
   { id: 's3a1', story: 3, ph: '道1 ウロ', faction: 'ウロ', stars: 1, name: '白い髪の夜', foes: ['sz_mask', 'sz_wind', 'sz_sand'], level: 3, hp: 2.5, atk: 1.4, intro: '港の外に、白い髪の名もないゼノたちが立っている' },
@@ -7450,7 +7450,7 @@ function showSoloHub() {
   mountTop($('soloHub'));
 }
 // ベーシックは陣営(錨・零・矢・隔絶=★4以上と連戦)、アドバンスは回廊ごとに分けて選ぶ
-const stageGroup = (st) => (st.story === 2 ? '2:' + (['残党', '村', '寺'].includes(st.faction) ? st.faction : '決戦') : st.story ? String(st.story) : st.quest ? st.quest : st.corridor ? st.corridor : ['錨', '零', '矢'].includes(st.faction) ? st.faction : '隔絶');   // カジの★4・★5(錨)は錨に入る
+const stageGroup = (st) => (st.story === 2 ? '2:' + (st.grp || (['残党', '村', '寺'].includes(st.faction) ? st.faction : '決戦')) : st.story ? String(st.story) : st.quest ? st.quest : st.corridor ? st.corridor : ['錨', '零', '矢'].includes(st.faction) ? st.faction : '隔絶');   // カジの★4・★5(錨)は錨に入る
 // メニューのボタンの後ろにうっすら出すキャラ([アイコン, 目の高さ(画像の上から0〜1)])
 const FACES = {
   hubSolo: [['kaji_shi', 0.5]], hubPvp: [['rei_open', 0.4]], hubGacha: [['g_z5', 0.44]],
@@ -7484,7 +7484,7 @@ function addFace(b, key) {
 const SOLO_GROUPS = {
   // ベーシック=ストーリーモード:章を選ぶ → 一章は陣営、二章は道(残党・村・寺)と決戦
   chapters: [['1', '第一章', '錨・零・矢・隔絶'], ['2', '第二章 零の紛争', '残党・村・寺・決戦'], ['3', '第三章', 'まだ開いていません'], ['4', '第四章 最終章', 'まだ開いていません']],
-  ch2: [['2:残党', '道1 残党', '★〜★★★'], ['2:村', '道2 村', '★〜★★★'], ['2:寺', '道3 寺', '★〜★★★'], ['2:決戦', '決戦', '★★★★〜・ボスラッシュ2']],
+  ch2: [['2:残党', '道1 残党', '★〜★★★'], ['2:村', '道2 村', '★〜★★★・連戦クエスト'], ['2:寺', '道3 寺', '★〜★★★'], ['2:決戦', '決戦', '★★★★〜・ボスラッシュ2']],
   basic: [['錨', '★〜★★★・カジの★★★★・★★★★★'], ['零', '★〜★★★のステージ'], ['矢', '★〜★★★のステージ'], ['隔絶', '刻喰らいの淵・始まりの前・ボスラッシュ']],
   advance: Object.entries(CORRIDORS).map(([k, v]) => [+k, v, '★★〜★★★★★']),
   story: [['3', '第三章 遺された者', '11ステージ(仮)'], ['4', '第四章 完結', '6ステージ(仮)']],
