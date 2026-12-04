@@ -2174,9 +2174,9 @@ const STAGES = [
   { id: 's2c3', story: 2, faction: '寺', stars: 3, name: 'ほどけた包帯', foes: ['s2_hajime'], level: 4, read: 0.35, hp: 1, atk: 1, intro: 'トマリが止めに入る。戦って、引き戻す' },
   { id: 's2_4', story: 2, ph: '終盤', faction: '零', stars: 4, name: '見届け役', foes: ['s2_tsuru'], level: 4, read: 0.35, hp: 1, atk: 1, bgm: 'toki', intro: '仲裁役の顔をしたツルとの手合わせ', outro: 'ツル「うん。決まってたとおり」' },
   // ★4クエスト:カジ【迎】。ツル(★3)を入れて勝つと、カジ【迎】が仲間になる
-  { id: 's2_q4', story: 2, faction: '錨', stars: 4, name: '迎えの支度', foes: ['s2_mukae'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'レイ「連れて行けるか、見せて」', outro: 'カジ「……迎えに行く。必ず」', joins: ['st_mukae'], joinNeed: ['tsuru'] },
-  { id: 's2_5', story: 2, faction: '零', stars: 5, name: '数え終わらぬ者', foes: ['s2_zako', 's2_uro'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'ウロ「数が合わない。消えたのなら、声はしない」', outro: 'レイが勝ち、負けを負けのまま残す。そして、仮面を外す' , joins: ['st_han'], joinNeed: ['st_rei_sugao'] },
-  { id: 's2_6', story: 2, faction: '零', stars: 5, name: '迎えに行く', foes: ['s2_rei'], chainFrom: 's2_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'カジ「連れて行ってくれ。書き換えるためじゃない。迎えに行く」', fastJoin: { within: 30, ids: ['st_sugao'] }, outro: 'レイ「……それなら、負けにならない」。剣の鎖に、蒼紫の紐が結ばれる' },
+  { id: 's2_q4', story: 2, faction: '錨', stars: 4, name: '迎えの支度', foes: ['s2_mukae'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'レイ「連れて行けるか、見せて」', outro: 'カジ「……迎えに行く。必ず」' },
+  { id: 's2_5', story: 2, faction: '零', stars: 5, name: '数え終わらぬ者', foes: ['s2_zako', 's2_uro'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'ウロ「数が合わない。消えたのなら、声はしない」', outro: 'レイが勝ち、負けを負けのまま残す。そして、仮面を外す' , joins: ['st_han'] },
+  { id: 's2_6', story: 2, faction: '零', stars: 5, name: '迎えに行く', foes: ['s2_rei'], chainFrom: 's2_q4', chainLabel: '続けてレイ・素顔に挑む', viaJoin: true, joins: ['st_mukae'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'カジ「連れて行ってくれ。書き換えるためじゃない。迎えに行く」', fastJoin: { within: 30, ids: ['st_sugao'] }, outro: 'レイ「……それなら、負けにならない」。剣の鎖に、蒼紫の紐が結ばれる' },
   // 二章のボスラッシュ:二章のボスを続けて倒す(1体倒すごとに、こちらは全回復して1番手から)。突破するとモト・破戒が仲間になる
   { id: 's2_rush', story: 2, ph: '連戦', faction: '連戦', stars: 0, name: 'ボスラッシュ2', rush: ['s2a3', 's2b3', 's2c3', 's2_4', 's2_q4', 's2_6', 's2_5'], rushHp: 0.2, level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'xeno', joins: ['st_hakai'] },
   { id: 's3a1', story: 3, ph: '道1 ウロ', faction: 'ウロ', stars: 1, name: '白い髪の夜', foes: ['sz_mask', 'sz_wind', 'sz_sand'], level: 3, hp: 2.5, atk: 1.4, intro: '港の外に、白い髪の名もないゼノたちが立っている' },
@@ -5879,7 +5879,7 @@ async function finale() {
     await chainRoll();   // 刻の回廊★5「巻き戻らぬ刻」:50%で、続けてゼノ【適応】に挑める
     if (S.stage && S.stage.story && S.winner === 0) {   // 物語(仮):仲間になる(マスターは最初から使える)。fastJoin は決めたラリー数以内で勝ったときだけ
       const fj = S.stage.fastJoin, jn = S.stage.joinNeed, jOk = !jn || jn.every((id) => S.teams[0].cards.some((c) => c.ch.id === id));   // joinNeed:そのキャラを入れて勝ったときだけ
-      const got = [...(jOk ? S.stage.joins || [] : []), ...(fj && S.rally <= fj.within ? fj.ids : [])];
+      const got = [...(jOk && (!S.stage.viaJoin || S.viaChain) ? S.stage.joins || [] : []), ...(fj && S.rally <= fj.within && (!S.stage.viaJoin || S.viaChain) ? fj.ids : [])];   // viaJoin:続けて挑んだときだけ
       if (got.length) await questUnlockFx(got);
     }   // 物語(仮):仲間になる(マスターは最初から使える)
     storyOutro();   // 物語(仮):勝ったあとの場面の一言
@@ -8066,8 +8066,9 @@ function stageNoteHtml(st) {
   const foes = stageFoes(st);
   const shown = foes.filter((f) => !f.hiddenUntilActive || xenoKnown());   // ★5は、倒すまで1体に見せる
   const from = st.chainFrom && STAGES.find((x) => x.id === st.chainFrom);
-  const rule = (st.need ? `入れるキャラ:${st.need.map((id) => charById(id).name).join('・')}。` : '') + (st.ban ? `入れられないキャラ:${st.ban.map((id) => charById(id).name).join('・')}。` : '') + (st.joins && st.joins.length && !st.joinNeed ? `${st.rush ? '突破すると' : '勝つと'}、${st.joins.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinNeed ? `${st.joinNeed.map((id) => `${charById(id).name}(★${rarityOf(charById(id))})`).join('・')}を入れて勝つと、${(st.joins || []).map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.fastJoin ? `${st.fastJoin.within}ラリー以内で勝つと、${st.fastJoin.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}${st.joins && st.joins.length ? 'も' : 'が'}仲間になる。` : '') + (st.clearHp ? `ボスの残りHPを${Math.round(st.clearHp * 100)}%まで削ると、物語が進む。` : '');
-  if (st.story) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」(仮) 敵:${st.justice ? `？・？・？(ゼノの雑魚とジャスティス。顔ぶれは出てくるまで分からない)→${dispName(shown[shown.length - 1])}` : shown.map(dispName).join('・')}。${rule}${st.intro ? `<br>${escHtml(st.intro).replace(/\n/g, '<br>')}` : ''}`;
+  const rule = (st.need ? `入れるキャラ:${st.need.map((id) => charById(id).name).join('・')}。` : '') + (st.ban ? `入れられないキャラ:${st.ban.map((id) => charById(id).name).join('・')}。` : '') + (st.joins && st.joins.length && !st.joinNeed ? `${st.viaJoin && st.chainFrom ? `${'★'.repeat(STAGES.find((x) => x.id === st.chainFrom).stars)}「${STAGES.find((x) => x.id === st.chainFrom).name}」に勝ったあと「${st.chainLabel || '続けて挑む'}」から` : ''}${st.rush ? '突破すると' : '勝つと'}、${st.joins.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinNeed ? `${st.joinNeed.map((id) => `${charById(id).name}(★${rarityOf(charById(id))})`).join('・')}を入れて勝つと、${(st.joins || []).map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.fastJoin ? `${st.fastJoin.within}ラリー以内で勝つと、${st.fastJoin.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}${st.joins && st.joins.length ? 'も' : 'が'}仲間になる。` : '') + (st.clearHp ? `ボスの残りHPを${Math.round(st.clearHp * 100)}%まで削ると、物語が進む。` : '');
+  const nx = st.story && STAGES.find((x) => x.chainFrom === st.id && x.story);   // 物語:勝つと続けて挑めるステージ
+  if (st.story) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」(仮) 敵:${st.justice ? `？・？・？(ゼノの雑魚とジャスティス。顔ぶれは出てくるまで分からない)→${dispName(shown[shown.length - 1])}` : shown.map(dispName).join('・')}。${rule}${nx ? `勝つと、そのまま「${nx.name}」に続けて挑める。` : ''}${st.intro ? `<br>${escHtml(st.intro).replace(/\n/g, '<br>')}` : ''}`;
   return st.quest
     ? `降臨「${st.name}」${'★'.repeat(st.stars)} ${questWhen()}。1階で門下生3体(顔ぶれは戦うまで分からない)、2階でボスの${st.foes.map((id) => ENEMIES[id]).pop().name}。${FORMATS[st.qfmt]}で組む。初回${SHARD_IC}${st.reward[0]}個・2回目から${st.reward[1]}個。クリアするたび${(st.drop * 100).toFixed(1).replace(/\.0$/, '')}%の確率で${st.foes.map((id) => ENEMIES[id]).pop().name}が手に入る。`
     : from
@@ -9787,13 +9788,13 @@ function start() {
 // opt:level はCPUの深さ、read はボスが読みに頼る割合、stage はソロのステージ、noDecay は刻の抜け落ちを止める
 // 物語(仮):入れるキャラ・入れられないキャラを確かめ、場面の一言を見せてから始める。終わったら場面の一言
 const sameCh = (c, id) => c.id === id || c.sameAs === id;
-function storyStart(mine, st) {
+function storyStart(mine, st, via) {
   const miss = (st.need || []).filter((id) => !mine.some((c) => sameCh(c, id))), ng = (st.ban || []).filter((id) => mine.some((c) => sameCh(c, id)));
   if (miss.length || ng.length) { openSheet('パーティ', `<p class="sub">${miss.length ? `このステージは、${miss.map((id) => charById(id).name).join('・')}を入れてください。` : ''}${ng.length ? `このステージには、${ng.map((id) => charById(id).name).join('・')}を入れられません。` : ''}</p>`); return; }
   if (st.solo1) mine = [mine.find((c) => sameCh(c, st.solo1))];   // 一騎打ち:決めたキャラ1枚だけで戦う
-  if (!st.intro) return startSolo(mine, st);
+  if (!st.intro) return startSolo(mine, st, undefined, via);
   openSheet(`第${st.story}章「${st.name}」`, `<p class="story-scene">${escHtml(st.intro).replace(/\n/g, '<br>')}</p><button id="storyGo" class="btn-next">戦う ▶</button>`);
-  $('storyGo').onclick = () => { $('sheet').classList.add('hidden'); startSolo(mine, st); };
+  $('storyGo').onclick = () => { $('sheet').classList.add('hidden'); startSolo(mine, st, undefined, via); };
 }
 function storyOutro() {
   if (!S || !S.stage || !S.stage.story || S.winner !== 0 || !S.stage.outro) return;
@@ -9805,12 +9806,12 @@ function storyCutCheck() {
   const t = S.teams[1], boss = t.cards[t.cards.length - 1];
   if (t.idx === t.cards.length - 1 && boss.hp > 0 && boss.hp <= boss.max * st.clearHp) { S.over = true; S.winner = 0; S.storyCut = true; log(`— ${dispName(boss.ch)}を追いつめた。物語が進む —`); }
 }
-const startSolo = (mine, st, seed) => {
+const startSolo = (mine, st, seed, via) => {
   if (st.quest && !questOpen() && !(st.coop && IS_MASTER)) { openSheet('降臨', `<p class="sub">降臨は時間外です。${questWhen()}</p>`); renderStages(); return; }
   const sc = stageStamina(st), sn = stamNow();
   if (sc && sn && sn.val < sc.cost) { openStamina(sc.cost); return; }   // スタミナが足りない:回復の画面へ(クリアしたときに消費する)
   const sd = st.kr ? (seed != null ? seed : Math.floor(Math.random() * 2147483647)) : 0;   // 刻練場:敵の並びを決める種
-  return startMatch(mine, st.kr ? krFoes(sd) : stageFoes(st), '敵', { level: st.level, read: st.read, stage: st, noDecay: true, krSeed: sd });
+  return startMatch(mine, st.kr ? krFoes(sd) : stageFoes(st), '敵', { level: st.level, read: st.read, stage: st, noDecay: true, krSeed: sd, viaChain: !!via });
 };
 // ソロの勝ちの報告は1回だけ(カケラ・称号・降臨の抽選・スタミナと経験値を、まとめてサーバーが返す)
 function soloRewardOnce() {
@@ -10137,6 +10138,7 @@ async function startMatch(mine, theirs, foeLabel, opt = {}) {
   S.cpuLevel = opt.level || FX.level;
   S.bossRead = opt.read || 0;
   S.stage = opt.stage || null;
+  S.viaChain = !!opt.viaChain;   // 前のステージに勝って「続けて挑む」から入った
   S.cpuBoss = MODE === 'cpu' && !opt.stage && !opt.coop && !opt.spectate && S.cpuLevel === 4 ? cpuBossTable(opt.bot ? opt.bot.kinds : FX.bossKinds) : null;
   S.botFree = !!opt.bot;   // フリー戦のボット(対人のふり)   // CPU戦のボス:選んだ3つの性格
   S.soloRun = soloRun;
@@ -10213,7 +10215,7 @@ function init() {
     if (!next || !S.over || S.winner !== 0) return;
     clearTimeout(tickTimer);
     const m2 = S.teams[0].cards.map((c) => c.ch);
-    if (next.story) storyStart(m2, next); else startSolo(m2, next);
+    if (next.story) storyStart(m2, next, true); else startSolo(m2, next, undefined, true);
   };
   $('retry').onclick = () => {
     clearTimeout(tickTimer);
