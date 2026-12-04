@@ -2033,12 +2033,12 @@ Object.assign(ENEMIES, {
   s2_mukae: { name: 'カジ【迎】', faction: '錨', hp: 70000, atk: 5000, dfs: 1800, phys: 1.1, boss: true, actions: MUKAE_KIT.actions,
     traits: [...MUKAE_KIT.traits, { key: 'holdLine', name: '迎えに行く', desc: '残りHP30000で一度だけ踏みとどまり、そこからATK+4000・DFS+4000(ずっと)', hp: 30000, atk: 4000, dfs: 4000 }] },
   // 雑魚(幹部):ウロ・叛の前に出る。手はいつも33%ずつ。勝たれるたびに腹が立つ
-  s2_zako: { name: '雑魚(幹部)', faction: '零', hp: 40000, atk: 3000, dfs: 3000, phys: 2.0, randomHands: true,
+  s2_zako: { name: '雑魚(幹部)', faction: '零', hp: 15000, atk: 3000, dfs: 6000, phys: 2.0, randomHands: true,
     traits: [{ key: 'endure', name: 'しぶとさ', desc: '一度だけ、倒れるはずの一撃をHP1で耐える' },
       { key: 'drawMark', name: 'すかし', desc: 'あいこのたびに、相手のATK−1000(刻印。永続・重複可能)', v: 1000 }],
     actions: {
-      rock:     { name: '居座り',     rate: RATE.normal, keep: 1, mods: [selfDfs(2000, 2)] },
-      scissors: { name: '横取り',     rate: RATE.normal, resetStreak: 1 },
+      rock:     { name: '居座り',     rate: RATE.max, keep: 1, mods: [selfDfs(2000, 2)] },
+      scissors: { name: '巻き上げ',   rate: RATE.normal, foeTeamMark: { stat: 'atk', v: 1000, cap: 0 } },
       paper:    { name: 'いやがらせ', rate: RATE.normal, noheal: 3, mods: [foeAtk(800, 3)] } } },
   // ウロ・叛:時蝕で削りながら、同じ手を数えて耐える
   s2_uro: pFoe('uro', 'ウロ・叛', 300000, 1.5, {
