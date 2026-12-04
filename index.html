@@ -6947,8 +6947,8 @@ function writeCleared(key, list) { try { localStorage.setItem(key, JSON.stringif
 // 刻の回廊:★2はいつでも、★3以降は同じ回廊のひとつ前の段をクリアしていれば挑める
 const corrPrev = (st) => st && st.corridor && st.stars > 2 ? STAGES.find((x) => x.corridor === st.corridor && x.stars === st.stars - 1) : null;
 // 物語:鍵が開くまで、出てくるキャラを伏せる(seeAfter があればそちらで判定)
-const storySeen = (st) => !st || !st.after || (st.seeAfter || st.after).every((id) => SOLO.cleared.includes(id));
-const corrOpen = (st) => { if (st && st.after) return st.after.every((id) => SOLO.cleared.includes(id)); const p = corrPrev(st); return !p || SOLO.cleared.includes(p.id) || IS_MASTER; };   // マスターは全部開いている(物語の順番 after はマスターも守る)
+const storySeen = (st) => !st || !st.after || IS_MASTER || (st.seeAfter || st.after).every((id) => SOLO.cleared.includes(id));
+const corrOpen = (st) => { if (st && st.after) return IS_MASTER || st.after.every((id) => SOLO.cleared.includes(id)); const p = corrPrev(st); return !p || SOLO.cleared.includes(p.id) || IS_MASTER; };   // マスターは全部開いている(物語の順番 after もマスターは開いている)
 function soloClear(id) {
   const fresh = !SOLO.cleared.includes(id);
   if (fresh) SOLO.cleared.push(id);
@@ -7437,14 +7437,14 @@ function pageTitle(panel) {
   if (krSel()) return ['ソロ', 'スコアアタック'];
   const g = SOLO.group;
   if (g == null) return 'ソロ';
-  if (storySel()) return String(g).startsWith('2:') ? ['第二章', (SOLO_GROUPS.ch2.find((x) => x[0] === g) || [, g])[1]] : ['物語(仮)', `第${g}章`];
+  if (storySel()) return String(g).startsWith('2:') ? ['第二章', (SOLO_GROUPS.ch2.find((x) => x[0] === g) || [, g])[1]] : ['ストーリー', `第${g === '3' ? '三' : '四'}章`];
   if (questSel()) return ['降臨', g === 'rizu' ? 'リズ降臨' : g === 'kasane' ? '共闘降臨' : 'エモ降臨'];
   return typeof g === 'number' ? ['アドバンス', CORRIDORS[g]] : ['ベーシック', g];
 }
 // ソロの入り口:ベーシック・アドバンス・スコアアタック・降臨
 function showSoloHub() {
   soloHubTags();
-  { const b = document.querySelector('#soloHub [data-sf="story"]'); if (b) b.classList.toggle('hidden', !IS_MASTER); }   // 物語 三・四章(仮)はマスターだけ
+  { const b = document.querySelector('#soloHub [data-sf="story"]'); if (b) b.classList.add('hidden'); }   // 物語 三・四章(仮)のボタンは使わない(マスターはストーリーモードの章から入る)
   $('hub').classList.add('hidden'); $('select').classList.add('hidden'); $('groupHub').classList.add('hidden'); $('soloHub').classList.remove('hidden');
   window.scrollTo(0, 0);
   mountTop($('soloHub'));
@@ -7493,10 +7493,10 @@ const SOLO_GROUPS = {
 let groupFmt = 'basic';
 // 章の鍵。二章:一章の★5(ゼノ)を倒すと開く(いまはマスターだけ)。三章・四章:まだ開いていない
 const CH2_PUBLIC = false;   // 二章をみんなに出すときは true
-const chapterOpen = (g) => g === '1' || (g === '2' && (CH2_PUBLIC || IS_MASTER) && SOLO.cleared.includes('x5'));
+const chapterOpen = (g) => g === '1' || IS_MASTER || (g === '2' && (CH2_PUBLIC || IS_MASTER) && SOLO.cleared.includes('x5'));
 const chapterLockText = (g) => g === '2' ? (CH2_PUBLIC || IS_MASTER ? '第一章の★★★★★「始まりの前」でゼノを倒すと挑める' : '準備中') : 'まだ開いていません';
 // 二章の決戦:残党・村・寺の★〜★★★をすべてクリアすると挑める(見届け役の after と同じ)
-const groupOpen = (g) => g !== '2:決戦' || corrOpen(STAGES.find((x) => x.id === 's2_4'));
+const groupOpen = (g) => g !== '2:決戦' || IS_MASTER || corrOpen(STAGES.find((x) => x.id === 's2_4'));
 function showGroupHub(f) {
   groupFmt = f;
   ['hub', 'soloHub', 'select'].forEach((id) => $(id).classList.add('hidden'));
@@ -7510,7 +7510,7 @@ function showGroupHub(f) {
   $('groupBtns').querySelectorAll('button').forEach((b) => addFace(b, 'g:' + b.dataset.g));
   groupTags();
   $('groupBtns').querySelectorAll('button').forEach((b) => { b.onclick = () => { Sound.click(); if (f === 'quest' && b.dataset.g === 'kasane') { coopOpen(); return; }
-    if (f === 'chapters') { const g = b.dataset.g; if (!chapterOpen(g)) { openSheet('ストーリー', `<p class="sub">${chapterLockText(g)}。</p>`); return; } showGroupHub(g === '1' ? 'basic' : 'ch2'); return; }
+    if (f === 'chapters') { const g = b.dataset.g; if (!chapterOpen(g)) { openSheet('ストーリー', `<p class="sub">${chapterLockText(g)}。</p>`); return; } if (g === '1') showGroupHub('basic'); else if (g === '2') showGroupHub('ch2'); else openSolo('story', g); return; }   // 三章・四章(マスターだけ)はそのままステージの一覧へ
     if (f === 'ch2') { if (!groupOpen(b.dataset.g)) { openSheet('決戦', '<p class="sub">残党・村・寺の★〜★★★をすべてクリアすると挑める。</p>'); return; } openSolo('story', b.dataset.g); return; }
     openSolo(f, f === 'advance' ? +b.dataset.g : b.dataset.g); }; });
   mountTop($('groupHub'));
@@ -7561,7 +7561,7 @@ function openMode(m) {
   renderMode(); setStep('menu');
 }
 function backToHub() {
-  if (MODE === 'solo' && !$('select').classList.contains('hidden')) { if (SOLO.group != null && !krSel()) showGroupHub(questSel() ? 'quest' : storySel() ? (String(SOLO.group).startsWith('2:') ? 'ch2' : 'story') : soloCorr() ? 'advance' : 'basic'); else showSoloHub(); return; }   // ソロのメニューからは、陣営・回廊の選択か、ソロの入り口へ
+  if (MODE === 'solo' && !$('select').classList.contains('hidden')) { if (SOLO.group != null && !krSel()) showGroupHub(questSel() ? 'quest' : storySel() ? (String(SOLO.group).startsWith('2:') ? 'ch2' : 'chapters') : soloCorr() ? 'advance' : 'basic'); else showSoloHub(); return; }   // ソロのメニューからは、陣営・回廊の選択か、ソロの入り口へ
   $('soloHub').classList.add('hidden');
   if (PVP.spec) specStop(); else if (PVP.on && PVP.phase !== 'idle') pvpLeave();
   rankCancel(); rndCancel();
