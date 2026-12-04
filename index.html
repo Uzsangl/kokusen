@@ -2023,7 +2023,10 @@ const SAKA_ACT = { rock: { name: '凪ぎ払い', rate: RATE.normal, heal: 1500, 
 const KNOT = { key: 'knot', name: '結び目', desc: '技はすべて連勝封じ(勝たれると、相手の次の勝ちを連勝に数えない)' };
 const HARD = { key: 'hardshell', name: '固結び', desc: 'DFSはデバフ・刻印・貫きで下がらない' };
 Object.assign(ENEMIES, {
-  s2_kasumi: pFoe('kasumi', 'カスミ', 45000, 1.3), s2_moto: pFoe('moto', 'モト・破戒', 50000, 1.3), s2_hajime: pFoe('hajime', 'ハジメ・揺', 50000, 1.4),
+  s2_kasumi: pFoe('kasumi', 'カスミ', 215000, 1.3, { traits: [{ key: 'hazeMark', name: '霞の刻・深', desc: '技を当てるたびに相手のATK−500(刻印。永続・重複可能。上限なし)', v: 500, cap: 99999 }] }), s2_moto: pFoe('moto', 'モト・破戒', 265000, 1.3, { traits: [{ key: 'enterDispel', name: '白紙化', desc: '場に出たとき、相手のラリー数つきの強化を消す' },
+    { key: 'unbreak', name: '破戒', desc: `${BREAK_NAME}で受けるダメージ半減`, cut: 0.5 },
+    { key: 'breakReset', name: '白紙に戻す', desc: `自分が${BREAK_NAME}したとき、場の相手の強化と弱体をすべて消し、ステータスを最初に戻す(陣営ボーナスは残る)` }] }), s2_hajime: pFoe('hajime', 'ハジメ・揺', 200000, 1.4, { traits: [{ key: 'regen', name: '揺り戻し', desc: 'ラリーが終わるたびにHP1500回復', heal: 1500 },
+    { key: 'lowGuard', name: 'ほどけない包帯', desc: '残りHPが半分以下のとき、受けるダメージ−25%', below: 0.5, cut: 0.25 }] }),
   // ツル・天眼:アドバンスの「天眼の果て」の第2形態のまま、HPだけ80000(オーナー決定)
   s2_tsuru: (({ hiddenUntilActive, ...o }) => ({ ...o, name: 'ツル・天眼', hp: 80000 }))(ENEMIES.c5_tsuru),
   // ★4クエストのカジ【迎】:残りHP30000で一度だけ踏みとどまり、ATK・DFS+4000
@@ -2424,7 +2427,9 @@ function damage(S, att, def, rate, isBreak) {
   // 特性「継ぎ刻」(アワイ):前の番手にアワイがいた味方の BREAK は強くなる(レイはさらに)
   let tk = 1;
   if (isBreak) { const tm = S.teams.find((t) => t.cards.includes(att)), i = tm ? tm.cards.indexOf(att) : -1, sc = i > 0 ? tm.cards.slice(0, i).find((c) => traitOf(c, 'tsugiKoku')) : null, src = sc && traitOf(sc, 'tsugiKoku'); if (src) { tk = att.ch.id === 'rei' ? src.rei : src.mul; trig(sc, 'tsugiKoku'); } }
-  return Math.round(atk * rate * att.ch.phys * (1 - dfsVs(att, def, isBreak) / 10000) * (ub ? 1 - ub.cut : 1) * (out ? 1 - Math.min(0.95, out.cut * kasaneAmp(S, def)) : 1) * tk * (def.cut && !seeOn ? 1 - def.cut : 1) * (hsOn ? hs.mul : 1));
+  const lg = traitOf(def, 'lowGuard'), lgOn = !!lg && def.hp <= def.max * lg.below && !seeOn;   // ハジメ・揺の「ほどけない包帯」
+  if (lgOn) trig(def, 'lowGuard');
+  return Math.round((lgOn ? 1 - lg.cut : 1) * atk * rate * att.ch.phys * (1 - dfsVs(att, def, isBreak) / 10000) * (ub ? 1 - ub.cut : 1) * (out ? 1 - Math.min(0.95, out.cut * kasaneAmp(S, def)) : 1) * tk * (def.cut && !seeOn ? 1 - def.cut : 1) * (hsOn ? hs.mul : 1));
 }
 
 const modText = (m, short) => (short
@@ -3181,6 +3186,13 @@ function breakRallyCore(S, side, hand, log) {
   if (grow && me.hp > 0) { trig(me, 'breakGrow'); me.growAtk = (me.growAtk || 0) + grow.add; log(`　${nameOf(me)}の「${grow.name}」:ATK+${grow.add}(合計+${me.growAtk})`); }
   // 特性「三刻の重ね」:BREAKで停止・跳躍・遡行を1回ずつ当てると、「時の外側」が消える
   const foe = active(S.teams[1 - side]);
+  // モト・破戒の「白紙に戻す」:BREAKしたら、場の相手のステータスを最初に戻す
+  const br = traitOf(me, 'breakReset');
+  if (br && me.hp > 0 && foe && foe.hp > 0 && !traitOf(foe, 'void')) {
+    Object.assign(foe, { mods: [], atkUp: 0, dfsUp: 0, dfsGain: 0, atkBonus: 0, dfsBonus: 0, teamAtk: 0, teamDfs: 0, markAtk: 0, markDfs: 0, growAtk: 0, winAtk: 0, stackAtk: 0, mood: 0, wearDfs: 0, permAtk: 0, permDfs: 0, tsuzuri: 0, brkAtk: 0 });
+    trig(me, 'breakReset'); S.events.push({ type: 'mod', side: 1 - side, text: '白紙', good: false });
+    log(`　${nameOf(me)}の「${br.name}」:${nameOf(foe)}の強化と弱体がすべて消え、ステータスが最初に戻った`);
+  }
   // ツル・極眼の「見下ろす眼」:BREAKするたびに、相手の全員のDFSがずっと下がる
   const bm = traitOf(me, 'breakMark');
   if (bm && me.hp > 0) { S.teams[1 - side].cards.forEach((c) => { if (c.result !== 'lose' && c.hp > 0 && !traitOf(c, 'void')) c.markDfs -= bm.v; }); trig(me, 'breakMark'); S.events.push({ type: 'mod', side: 1 - side, text: '全員DFS刻印', good: false }); log(`　${nameOf(me)}の「${bm.name}」:${S.teams[1 - side].label}の全員のDFS−${bm.v}(刻印。永続)`); }
