@@ -2449,6 +2449,7 @@ function describe(a, rate, short) {
   if (a.poison) parts.push(short ? `時蝕${a.poison}` : `時蝕${a.poison}ラリー`);
   if (a.cleanse) parts.push(short ? 'デバフ・時蝕解除' : '自分のデバフと時蝕を消す');
   if (a.cure) parts.push(short ? '時蝕解除' : '自分の時蝕を消す');
+  if (a.markBoth) parts.push(short ? `敵ATK・DFS−${a.markBoth}永続` : `相手のATK−${a.markBoth}・DFS−${a.markBoth}(刻印。永続・重複可能)`);
   if (a.tide) parts.push(short ? `HP${a.tide}回復・${a.tide}ダメージ` : `自分のHPを${a.tide}回復し、相手に${a.tide}ダメージ(DFS無視)`);
   if (a.wane) parts.push(short ? '欠け+1' : '相手の技をもう1つ欠けさせる');
   if (a.streak) parts.push(short ? `連勝+${a.streak}` : `自分の連勝+${a.streak}`);
@@ -2567,6 +2568,12 @@ function cardEnter(S, side, log) {
     if (ed > ea) { fo.atk += ed - ea; fo.dfs += ea - ed; (c.fired = c.fired || []).push('swapStats'); log(`　${nameOf(c)}の「憂い」:${nameOf(fo)}のATKとDFSが入れ替わった(ATK${baseAtk(fo)}・DFS${dfsOf(fo, false)})`); }
   }
   if (fo) { aweCheck(S, c, fo, log); aweCheck(S, fo, c, log); }   // 自分がオソレのとき/相手のオソレの前に出たとき
+  const ep = traitOf(c, 'enterPurge');   // ゼノ【欠月】(仲間)の「欠け月」:対面にかかっている強化をすべて消す(陣営ボーナス・控えにかかる効果・弱体は残す)
+  if (ep && fo && fo.hp > 0 && !traitOf(fo, 'void')) {
+    Object.assign(fo, { mods: fo.mods.filter((m) => m.v < 0), atkUp: 0, dfsUp: 0, dfsGain: 0, atkBonus: 0, dfsBonus: 0, teamAtk: 0, teamDfs: 0, growAtk: 0, winAtk: 0, stackAtk: 0, mood: 0, permAtk: 0, permDfs: 0, tsuzuri: 0, brkAtk: 0 });
+    trig(c, 'enterPurge'); S.events.push({ type: 'mod', side: 1 - side, text: '強化消し', good: false });
+    log(`　${nameOf(c)}の「${ep.name}」:${nameOf(fo)}の強化がすべて消えた`);
+  }
   const wn = traitOf(c, 'wane');   // ゼノ【欠月】の「欠け」:場に出たとき、相手の全員の技を1つずつ欠けさせる
   if (wn && fo) {
     S.teams[1 - side].cards.forEach((x) => { if (x.result !== 'lose' && x.hp > 0) addKake(x); });
@@ -2642,6 +2649,10 @@ function act(S, side, hand, log, isBreak) {
     if (cl && cn > 0 && d > 0) { const cut = Math.min(cl.cap, cn * cl.v); d = Math.round(d * (1 - cut)); trig(l, 'countLine'); log(`　${nameOf(l)}の「${cl.name}」:${HANDS[hand].label}は${l['cnt_' + hand]}回目。ダメージ−${Math.round(cut * 100)}%`); }
     w.atkUp = 0;
     l.dfsUp = 0;
+    const bc = traitOf(l, 'bigCut');   // ツル(メビウス)の「輪の芯」:大きな一撃を大きく減らす
+    if (bc && d >= bc.over) { const before = d; d = Math.round(d * (1 - bc.cut)); trig(l, 'bigCut'); log(`　${nameOf(l)}の「${bc.name}」:${before}のダメージを${d}に減らした`); }
+    // 輪の宣告:刻まれたカードがメビウスに当てたら、輪が消える
+    if (w.ringN > 0 && traitOf(l, 'ringMark') && d > 0) { w.ringN = 0; log(`　${nameOf(w)}の「輪」が消えた`); }
     // カジ【迎】(ボス)の「迎えに行く」:決めた残りHPで一度だけ踏みとどまる
     const hl = traitOf(l, 'holdLine');
     if (hl && !l.held && d > 0 && l.hp > hl.hp && l.hp - d < hl.hp) d = l.hp - hl.hp;
@@ -2719,6 +2730,14 @@ function act(S, side, hand, log, isBreak) {
   else if (a.heal && w.hp > 0) {   // 「時の報い」などで倒れたカードは回復しない
     const got = healOrEbb(S, w, side, a.heal, log);
     if (got != null) { S.hit.heal = got; log(`　${nameOf(w)}は${got}回復`); }
+    const st2 = traitOf(w, 'selfTide');   // ゼノ【逆潮】(仲間)の「逆流」:実際に回復した量だけ、相手に固定ダメージ
+    if (st2 && got > 0 && l.hp > 0) {
+      l.hp = Math.max(0, l.hp - got);
+      undyingCheck(S, l, false, 1 - side, log);
+      S.ticks.push({ side: 1 - side, dmg: got, label: st2.name });
+      trig(w, 'selfTide');
+      log(`　${nameOf(w)}の「${st2.name}」:${nameOf(l)}に${got}の固定ダメージ`);
+    }
     const eb = traitOf(w, 'ebb');   // ゼノ【逆潮】の「逆流」:技の回復量が、そのまま相手への固定ダメージになる(回復封じ中は出ない)
     if (eb && eb.self && l.hp > 0) {
       l.hp = Math.max(0, l.hp - a.heal);
@@ -2758,6 +2777,11 @@ function act(S, side, hand, log, isBreak) {
     l[k] = a.mark.cap ? Math.max(-a.mark.cap, l[k] - a.mark.v) : l[k] - a.mark.v;   // cap 0 は上限なし(ATKは ATK_MIN=1000 より下がらない)
     S.events.push({ type: 'mod', side: 1 - side, text: `${label}刻印`, good: false });
     log(`　${nameOf(l)}に${label}の刻印(${label}${l[k]})`);
+  }
+  if (a.markBoth && l.hp > 0 && !traitOf(l, 'void')) {   // ゼノ【欠月】の「月蝕」:ATKとDFSの両方に、消えない弱体
+    l.markAtk -= a.markBoth; l.markDfs -= a.markBoth;
+    S.events.push({ type: 'mod', side: 1 - side, text: 'ATK・DFS刻印', good: false });
+    log(`　${nameOf(l)}にATKとDFSの刻印(ATK${l.markAtk}・DFS${l.markDfs})`);
   }
   if (a.foeTeamMark) [].concat(a.foeTeamMark).forEach((fm) => {   // 相手の控えも含めた全員に、消えない弱体(ATKとDFSの両方もある)
     const k = fm.stat === 'atk' ? 'markAtk' : 'markDfs', label = fm.stat === 'atk' ? 'ATK' : 'DFS';
@@ -2892,6 +2916,14 @@ function dispel(S, side, log) {
 // ラリーの締め:時蝕 → 特性「処置」 → バフ・デバフの残りラリー数 → 抜け落ち → 倒れたカードの交代
 // winSide: このラリーのじゃんけんに勝った側(あいこは -1)
 function endRally(S, log, winSide) {
+  // 輪の宣告:刻まれたカードの残りラリーを減らし、0になったら倒れる(メビウスが場にいないなら消える)
+  S.teams.forEach((t, side) => {
+    const c = active(t), foe = active(S.teams[1 - side]);
+    if (!(c && c.ringN > 0) || c.hp <= 0) return;
+    if (!foe || foe.hp <= 0 || !traitOf(foe, 'ringMark')) { c.ringN = 0; return; }
+    c.ringN--;
+    if (c.ringN === 0) { c.hp = 0; S.events.push({ type: 'mod', side, text: '輪', good: false }); log(`　${t.label}の${nameOf(c)}は「輪」に閉じこめられて倒れた`); }
+  });
   // 降臨のリズ「論破」:毎ラリー、相手のDFSが下がっていく(永続)
   S.teams.forEach((t, side) => {
     const c = active(t), w = traitOf(c, 'wear'), f = active(S.teams[1 - side]);
@@ -3002,6 +3034,13 @@ function endRally(S, log, winSide) {
       log(`　${t.label}の${f.ch.name}の「${ps.name}」→ 次の${next.ch.name}にATK+${pa}・DFS+${pd}`);
     }
     // ハレの「日差し」:倒れたとき、次の番手は連勝が増えた状態から始まる
+    const ty = traitOf(f, 'tsugiya');   // ハヤ・継矢の「継ぐ矢」:倒れたとき、次の番手に連勝とATKを継ぐ
+    if (ko[side] && ty && next && !traitOf(next, 'void')) {
+      t.streak += ty.streak; next.atkBonus += ty.atk; trig(f, 'tsugiya');
+      relay(t, 'ty:' + f.ch.id, ty.name, `${f.ch.name}が倒れて、次の${next.ch.name}は連勝+${ty.streak}・ATK+${ty.atk}(刻紋。永続)`);
+      log(`　${t.label}の${f.ch.name}の「${ty.name}」→ 連勝+${ty.streak}・次の${next.ch.name}にATK+${ty.atk}`);
+      if (t.streak >= BREAK_STREAK) { t.streak = 0; t.breakReady = true; log(`　${t.label}が${BREAK_STREAK}連勝 → ${BREAK_NAME}!`); }
+    }
     const sp = traitOf(f, 'sunPass');
     if (ko[side] && sp && next) {
       t.streak += sp.add; trig(f, 'sunPass');
@@ -3186,6 +3225,9 @@ function breakRallyCore(S, side, hand, log) {
   if (grow && me.hp > 0) { trig(me, 'breakGrow'); me.growAtk = (me.growAtk || 0) + grow.add; log(`　${nameOf(me)}の「${grow.name}」:ATK+${grow.add}(合計+${me.growAtk})`); }
   // 特性「三刻の重ね」:BREAKで停止・跳躍・遡行を1回ずつ当てると、「時の外側」が消える
   const foe = active(S.teams[1 - side]);
+  // メビウスの「輪の宣告」:BREAKしたら、場の相手に輪を刻む(このラリーの終わりに1減るので+1)
+  const rm = traitOf(me, 'ringMark');
+  if (rm && me.hp > 0 && foe && foe.hp > 0 && !(foe.ringN > 0)) { foe.ringN = rm.n + 1; trig(me, 'ringMark'); S.events.push({ type: 'mod', side: 1 - side, text: '輪', good: false }); log(`　${nameOf(me)}の「${rm.name}」:${nameOf(foe)}に輪を刻んだ(${rm.n}ラリー以内に当て返さないと倒れる)`); }
   // モト・破戒の「白紙に戻す」:BREAKしたら、場の相手のステータスを最初に戻す
   const br = traitOf(me, 'breakReset');
   if (br && me.hp > 0 && foe && foe.hp > 0 && !traitOf(foe, 'void')) {
@@ -3760,7 +3802,7 @@ const ICON_ALIAS = { p_xeno_adapt: 'xa_body', q_kasane: 'kasane', qb_kasane: 'ka
   c4_toki: 'tokibami', c4_kagami: 'g_z4', c4_nagare: 'g_y4', c4_tomoshi: 'g_a4',
   c5_xeno_body: 'xeno_body', c5_xeno_spirit: 'xeno_spirit', c5_mask: 'g_z5', c5_nagare: 'g_y4', c5_tsuru: 'tsuru2', c5_tsuru1: 'tsuru' };
 // 物語 二〜四章(仮)の相手の絵
-Object.assign(ICON_ALIAS, { st_kaji_mukae: 'kaji_mukae', st_rei_sugao: 'rei_sugao', st_kaji_ima: 'kaji_ima', st_kaji_kokuha: 'kaji_kokuha', st_haya: 'haya',
+Object.assign(ICON_ALIAS, { st_zeno_kake: 'zeno_kakezuki', st_zeno_saka: 'zeno_sakashio', st_zeno_musu: 'zeno_musubime', st_tsuru_kyoku: 'tsuru_kyokugan', st_tsuru_mob: 'tsuru_mobius', st_mobius: 'mobius', st_kaji_mukae: 'kaji_mukae', st_rei_sugao: 'rei_sugao', st_kaji_ima: 'kaji_ima', st_kaji_kokuha: 'kaji_kokuha', st_haya: 'haya',
   s2_kasumi: 'kasumi', s2_moto: 'moto_hakai', s2_hajime: 'hajime_yuragi', s2_tsuru: 'tsuru2', s2_uro: 'uro_han', s2_rei: 'rei_sugao',
   sz_mask: 'z_mask', sz_wind: 'z_wind', sz_sand: 'z_sand', sz_guard: 'a_guard', sz_lamp: 'a_lamp', sz_chain: 'a_chain',
   s3_kake: 'zeno_kakezuki', s3_saka: 'zeno_sakashio', s3_musu: 'zeno_musubime', s3_tsuru: 'tsuru_kyokugan',
@@ -4977,6 +5019,7 @@ function statusList(t, f) {
     else add(`減速ATK−${Math.min(bo.cap, (f.turn + 1 - f.boEnd) * bo.step)}`, `全力のあとの減速:ATK−${Math.min(bo.cap, (f.turn + 1 - f.boEnd) * bo.step)}(毎ラリー−${bo.step}、最大−${bo.cap})`, 'down');
   }
   { const ob = traitOf(f, 'oddBreak'); if (ob) add((f.turn + 1) % 2 === 1 ? `刻破 ${BREAK_NAME}×${ob.mul}` : '刻破 次の次', (f.turn + 1) % 2 === 1 ? `刻破:次のラリーは奇数ラリー目。ここで${BREAK_NAME}すると与えるダメージ${ob.mul}倍` : `刻破:次のラリーは偶数ラリー目(${BREAK_NAME}は等倍)。その次が${ob.mul}倍`, (f.turn + 1) % 2 === 1 ? 'up' : 'info'); }
+  if (f.ringN > 0) add(`輪 あと${f.ringN}`, `輪の宣告:あと${f.ringN}ラリー以内にメビウスへ攻撃を当てないと倒れる`, 'down');
   if (f.winAtk) add(`一瞬ATK+${f.winAtk}`, `止まれ、一瞬:ATK+${f.winAtk}(勝つたびに+。永続)`, 'up');
   if (f.kake) add(`欠け ${kakeList(f).map((h) => HANDS[h].label).join('・')}`, `欠け:${kakeList(f).map((h) => HANDS[h].label).join('・')}で勝っても技が出ない(ゼノ【欠月】が場にいる間)`, 'down');
   { const cl = traitOf(f, 'countLine'); if (cl && HAND_KEYS.some((h) => f['cnt_' + h])) add(`数え ${HAND_KEYS.map((h) => `${HANDS[h].label}${f['cnt_' + h] || 0}`).join('・')}`, `数え線:相手が出した手の回数 ${HAND_KEYS.map((h) => `${HANDS[h].label}${f['cnt_' + h] || 0}回`).join('・')}(2回目から1回につき受けるダメージ−${Math.round(cl.v * 100)}%、最大−${Math.round(cl.cap * 100)}%)`, 'up'); }
@@ -8083,7 +8126,8 @@ const highLimit = () => MODE !== 'solo' || krSel();   // 降臨は★4以上の�
 // その枚数制限で、このキャラをもう入れられないか
 const highFull = (ch, ids) => highLimit() && rarityOf(ch) >= 4 && ids.map(charById).filter((o) => o && rarityOf(o) >= 4).length >= HIGH_MAX;
 const sameOk = (a, b) => (a.sameOk || []).includes(b.id) || (b.sameOk || []).includes(a.id);   // 同じ人物でも一緒に入れてよい組み合わせ(レイとレイ・素顔)
-const sameClash = (ch, ids) => ids.map(charById).some((o) => o && (o.sameAs === ch.id || ch.sameAs === o.id) && !sameOk(ch, o));
+const clashOf = (a, b) => (a.clash || []).some((id) => b.id === id || b.sameAs === id) || (b.clash || []).some((id) => a.id === id || a.sameAs === id);   // clash:同じパーティに入れないキャラ(ツル・極眼とツル・天眼など)
+const sameClash = (ch, ids) => ids.map(charById).some((o) => o && (((o.sameAs === ch.id || ch.sameAs === o.id) && !sameOk(ch, o)) || clashOf(ch, o)));
 // 区分け:ベーシック(ガチャキャラ以外)/ アドバンス(すべて)。ソロはベーシックだけ
 const FORMATS = { basic: 'ベーシック', advance: 'アドバンス' };
 let FORMAT = 'basic';
@@ -8098,7 +8142,7 @@ function teamNg(ids, fmt = fmtNow()) {
   if (MODE === 'pvp' && cs.some((c) => c.storyOnly)) return '物語(仮)のキャラは、対人では使えません';
   if (cs.some((c) => !inFormat(c, fmt))) return `${FORMATS[fmt]}では使えないキャラが入っています`;
   if (highLimit() && cs.filter((c) => rarityOf(c) >= 4).length > HIGH_MAX) return '★4以上は1パーティに1枚までです';
-  if (cs.some((c) => cs.some((o) => o !== c && (o.sameAs === c.id || c.sameAs === o.id) && !sameOk(c, o)))) return '同じ人物が入っています';
+  if (cs.some((c) => cs.some((o) => o !== c && (((o.sameAs === c.id || c.sameAs === o.id) && !sameOk(c, o)) || clashOf(c, o))))) return '同じ人物が入っています';
   return '';
 }
 // CPUのパーティ:おまかせ / 自分で選ぶ。キャラ選択では、どちらのパーティを選んでいるか(pickSide)を切り替える
@@ -8148,7 +8192,63 @@ const STORY_CHARS = [
       rock:     { name: '刻破り',             rate: RATE.max, breakMul: 2 },   // 刻破と噛み合えば6倍
       scissors: { name: '一瞬',               rate: RATE.big, streak: 1 },
       paper:    { name: '抜け落ちのない朝',   rate: RATE.huge } } },
-  sChar('haya', 'st_haya', 'ハヤ・継矢', 'st_tsugiya', 1.4, 1.3),
+  // ハヤ・継矢(★3):HPを削って攻撃に尖らせた。倒れても次の番手に矢を継ぐ
+  { ...sChar('haya', 'st_haya', 'ハヤ・継矢', 'st_tsugiya', 1, 1), rarity: 3, role: '短期決戦・継ぐ', hp: 5000, atk: 4300, dfs: 900, phys: 1.2, trait: null,
+    traits: [{ key: 'rush', name: '先駆け・継', desc: '場に出て1〜3ラリー目はATK+1900(あとで下がらない)', until: 3, early: 1900, from: 9999, late: 0 },
+      { key: 'tsugiya', name: '継ぐ矢', desc: '倒れたとき、次の番手は連勝+2で始まり、ATK+1500(刻紋。永続)', streak: 2, atk: 1500 }],
+    actions: {
+      rock:     { name: '継ぎ射止め', rate: RATE.huge, up: { rate: RATE.max, when: 'rallyUntil', v: 4, text: '4ラリー目までは極大' } },
+      scissors: { name: '二の矢・継', rate: RATE.big, atkUp: 1500 },
+      paper:    { name: '矢返し・継', rate: RATE.normal, mods: [foeDfs(1000, 3)] } } },
+  // ----- 三章・四章の新しい仲間(隔絶) -----
+  // ゼノ【欠月】(★3):出てきたとき、対面の強化をすべて消す
+  { ...sChar('kasumi', 'st_zeno_kake', 'ゼノ【欠月】', 'st_kakezuki', 1, 1), faction: '隔絶', group: '隔絶', sameAs: null, rarity: 3, role: '強化消し', hp: 10000, atk: 2400, dfs: 1300, phys: 1.0, trait: null,
+    traits: [{ key: 'enterPurge', name: '欠け月', desc: '場に出たとき、対面の相手にかかっている強化をすべて消す(ラリー数つきも、ずっと残るものも。陣営ボーナスと、控えにかかる効果は残る)' }],
+    actions: {
+      rock:     { name: '月蝕',   rate: RATE.big, markBoth: 800 },
+      scissors: { name: '朧',     rate: RATE.normal, poison: 3 },
+      paper:    { name: '霞隠れ', rate: RATE.normal, mods: [selfDfs(2500, 2)] } } },
+  // ゼノ【逆潮】(★3):回復した量だけ、相手に固定ダメージ
+  { ...sChar('shio', 'st_zeno_saka', 'ゼノ【逆潮】', 'st_sakashio', 1, 1), faction: '隔絶', group: '隔絶', sameAs: null, rarity: 3, role: '回復で殴る', hp: 13000, atk: 1800, dfs: 4000, phys: 1.0, trait: null,
+    traits: [{ key: 'selfTide', name: '逆流', desc: '自分が回復した量だけ、相手に固定ダメージを与える' }],
+    actions: {
+      rock:     { name: '凪ぎ払い', rate: RATE.normal, heal: 1000, noheal: 3 },
+      scissors: { name: '引き潮',   rate: RATE.normal, heal: 1000, mods: [foeAtk(500, 2)] },
+      paper:    { name: '満ち引き', rate: RATE.normal, heal: 2000 } } },
+  // ゼノ【結目】(★3):カチカチで、勝つたびに連勝封じ
+  { ...sChar('moyai', 'st_zeno_musu', 'ゼノ【結目】', 'st_musubime', 1, 1), faction: '隔絶', group: '隔絶', sameAs: null, rarity: 3, role: '耐久・連勝封じ', hp: 12000, atk: 2700, dfs: 4500, phys: 1.0, trait: null,
+    traits: [{ key: 'hardshell', name: '固結び', desc: 'DFSはデバフ・刻印・貫きで下がらない' },
+      { key: 'knot', name: '結び目', desc: 'じゃんけんに勝つたびに、相手に連勝封じ(相手の次の勝ちを連勝に数えない)' }],
+    actions: {
+      rock:     { name: '固結び',   rate: RATE.huge },
+      scissors: { name: '投げ綱',   rate: RATE.normal, mods: [foeDfs(800, 3)] },
+      paper:    { name: '繋ぎ直し', rate: RATE.normal, team: { stat: 'dfs', v: 300, cap: 1200 } } } },
+  // ツル・極眼(★5):天眼の上の姿。ツル・ツル・天眼とは同じパーティに入れない
+  { ...sChar('p_tsuru_ten', 'st_tsuru_kyoku', 'ツル・極眼', 'st_kyokugan', 1, 1), faction: '隔絶', group: '隔絶', clash: ['tsuru', 'p_tsuru_ten'], rarity: 5, role: 'BREAK連発', hp: 9500, atk: 5000, dfs: 1300, phys: 1.5, trait: null,
+    traits: [{ key: 'foresight', name: '天眼', desc: `${BREAK_NAME}の一撃はATK+1500`, add: 1500 },
+      { key: 'drawStreak', name: '極眼の拳', desc: 'グーであいこになっても、連勝+1', hand: 'rock' },
+      { key: 'breakMark', name: '見下ろす眼', desc: `${BREAK_NAME}するたびに、相手の全員のDFS−500(刻印。永続・重複可能)`, v: 500 }],
+    actions: {
+      rock:     { name: '張り詰め・天', rate: RATE.huge, up: { rate: RATE.max, when: 'inBreak', text: `${BREAK_NAME}中は極大` } },
+      scissors: { name: '先読み・天',   rate: RATE.normal },
+      paper:    { name: '引き絞り・天', rate: RATE.normal, mods: [selfAtk(1500, 3)] } } },
+  // ツル(メビウス)(★5):ツル・トマリ・ミオ・ハジメ・ウロの色を混ぜた。大きな一撃に強い
+  { ...sChar('tsuru', 'st_tsuru_mob', 'ツル(メビウス)', 'st_tmobius', 1, 1), faction: '隔絶', group: '隔絶', sameAs: null, rarity: 5, role: '輪の芯', hp: 10000, atk: 3200, dfs: 1500, phys: 1.2, trait: null,
+    traits: [{ key: 'foresight', name: '先見', desc: `${BREAK_NAME}の一撃はATK+1250`, add: 1250 },
+      { key: 'immovable', name: '不動', desc: '攻撃を受けるたびにDFS+500(場にいる間・最大+3000)', gain: 500, cap: 3000 },
+      { key: 'bigCut', name: '輪の芯', desc: '1回で10000以上になるダメージは、90%減らす', over: 10000, cut: 0.9 }],
+    actions: {
+      rock:     { name: '疼き止め',   rate: RATE.huge, poison: 3, mods: [foeAtk(600, 2)] },
+      scissors: { name: '先読み・輪', rate: RATE.normal, breakNow: 1, mods: [foeDfs(1000, 3)] },
+      paper:    { name: '澪標の繕い', rate: RATE.normal, heal: 1500, mods: [selfAtk(1500, 3)] } } },
+  // メビウス(★5):ラスボス。BREAKで「輪」を刻み、3ラリー以内に当て返せなければ倒れる
+  { ...sChar('tsuru', 'st_mobius', 'メビウス', 'st_mobius', 1, 1), faction: '隔絶', group: '隔絶', sameAs: null, rarity: 5, role: '輪の宣告', hp: 12000, atk: 3500, dfs: 1500, phys: 1.3, trait: null,
+    traits: [{ key: 'secondWind', name: '輪', desc: '一度だけ、倒れたときにHP50%で戻ってくる', hp: 0.5 },
+      { key: 'ringMark', name: '輪の宣告', desc: `${BREAK_NAME}すると、相手の場のカードに「輪」を刻む。刻まれたカードは、3ラリー以内にメビウスへ攻撃を当てないと倒れる`, n: 3 }],
+    actions: {
+      rock:     { name: '閉じる輪',     rate: RATE.big },
+      scissors: { name: '終わらない夏', rate: RATE.max, noheal: 3 },
+      paper:    { name: '巻き取り',     rate: RATE.normal, heal: 3000 } } },
 ];
 function storyCharsOn(on) {
   STORY_CHARS.forEach((c) => { const i = ALL_CHARS.indexOf(c); if (on && i < 0) ALL_CHARS.push(c); if (!on && i >= 0) ALL_CHARS.splice(i, 1); });
