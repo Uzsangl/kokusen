@@ -2002,7 +2002,8 @@ Object.assign(ENEMIES, {
 
 // ----- 物語 二〜四章(仮・マスターだけ):元のキャラの技のまま、HP・ATKを強くした相手。数値は仮 -----
 const pFoe = (id, name, hp, atkX, o) => { const c = [...CHARACTERS, ...SPECIAL_CHARS, ...GACHA_CHARS].find((x) => x.id === id);
-  return { name, faction: c.faction, hp, atk: Math.round(c.atk * atkX / 10) * 10, dfs: c.dfs, phys: c.phys, boss: true, actions: c.actions, ...(c.traits ? { traits: c.traits } : c.trait ? { trait: c.trait } : {}), ...o }; };
+  const tr = (c.traits || (c.trait ? [c.trait] : [])).filter((t) => t.key !== 'giantSlayer');   // 「相手がボス1体のとき」の特性は、ボスの側では発動しないので外す
+  return { name, faction: c.faction, hp, atk: Math.round(c.atk * atkX / 10) * 10, dfs: c.dfs, phys: c.phys, boss: true, actions: c.actions, ...(tr.length ? { traits: tr } : {}), ...o }; };
 const zFoe = (id, name) => ({ ...ENEMIES[id], name });   // 一章の雑魚がゼノになった姿(数値はステージの倍率で強くする)
 // カジ【迎】の特性と技(仲間になる姿と、★4クエストのボスで同じものを使う)
 const MUKAE_KIT = {
