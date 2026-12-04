@@ -2035,7 +2035,8 @@ Object.assign(ENEMIES, {
   // 雑魚(幹部):ウロ・叛の前に出る。手はいつも33%ずつ。勝たれるたびに腹が立つ
   s2_zako: { name: '雑魚(幹部)', faction: '零', hp: 15000, atk: 3000, dfs: 6000, phys: 2.0, randomHands: true,
     traits: [{ key: 'endure', name: 'しぶとさ', desc: '一度だけ、倒れるはずの一撃をHP1で耐える' },
-      { key: 'drawMark', name: 'すかし', desc: 'あいこのたびに、相手のATK−1000(刻印。永続・重複可能)', v: 1000 }],
+      { key: 'drawMark', name: 'すかし', desc: 'あいこのたびに、相手のATK−1000(刻印。永続・重複可能)', v: 1000 },
+      { key: 'hotDay', name: '俺今日調子いいわ', desc: '場に出て5ラリー目から、ラリーのたびにATK+1000(刻紋。永続・重複可能)', from: 5, add: 1000 }],
     actions: {
       rock:     { name: 'ドラゴンパンチ', rate: RATE.max, keep: 1, mods: [selfDfs(2000, 2)] },
       scissors: { name: '横領',     rate: RATE.normal, foeTeamMark: { stat: 'atk', v: 1000, cap: 0 } },
@@ -2616,6 +2617,8 @@ function beginRally(S, log) {
     const c = active(t), tr = traitOf(c, 'transform');
     c.turn++;
     cardEnter(S, side, log);   // 場に出たときの特性(試合の始め・交代の時点でまだなら、ここで)
+    const hd = traitOf(c, 'hotDay');   // 雑魚(幹部)の「俺今日調子いいわ」:決めたラリー目から、毎ラリーATKがずっと上がる
+    if (hd && c.hp > 0 && c.turn >= hd.from) { c.atkBonus += hd.add; c.hotAtk = (c.hotAtk || 0) + hd.add; trig(c, 'hotDay'); log(`　${nameOf(c)}の「${hd.name}」:ATK+${hd.add}(合計+${c.hotAtk})`); }
     if (c.turn === 1 && traitOf(c, 'burnout')) trig(c, 'burnout');   // ナガレの「全力」:場に出たときから効く
     if (c.turn === 1 && traitOf(c, 'rush')) trig(c, 'rush');         // 先駆けなど:場に出たときから効く
     if (c.turn === 1 && c.tsuzuri) trig(t.cards.slice(0, t.idx).find((x) => traitOf(x, 'facGuard')), 'facGuard');   // アワイの「零の綴じ」を受けた番手が出た
@@ -5602,6 +5605,7 @@ const TRAIT_FX_SKIP = new Set(['transform', 'detach', 'rewindRite', 'undying', '
 const TRAIT_EVERY = {
   immovable: (c, t) => `DFS+${t.gain}(合計+${c.dfsGain})`,
   breakGrow: (c, t) => `ATK+${t.add}(合計+${c.growAtk || 0})`,
+  hotDay: (c, t) => `ATK+${t.add}(合計+${c.hotAtk || 0})`,
   winGrow: (c, t) => `ATK+${t.add}(合計+${c.winAtk || 0}。最大+${t.cap})`,
   winStack: (c) => `次の攻撃 ATK+${c.stackAtk || 0}`,
   hazeMark: (c, t) => `相手のATK−${t.v}(刻印。最大−${t.cap})`,
