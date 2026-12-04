@@ -2041,7 +2041,8 @@ Object.assign(ENEMIES, {
     traits: [{ key: 'regen', name: '素顔の息', desc: 'ラリーが終わるたびにHP1500回復', heal: 1500 },
       { key: 'hazeMark', name: '刻む指', desc: '技を当てるたびに相手のATK−300(刻印。永続・重複可能。最大−1800)', v: 300, cap: 1800 },
       { key: 'outside', name: '仮面のない守り', desc: '受けるダメージ−30%', cut: 0.3 },
-      { key: 'lateBreak', name: '迎えの一撃', desc: `場に出て6ラリー目以降、${BREAK_NAME}の一撃だけATKが3倍`, from: 6, mul: 3 }],
+      { key: 'lateBreak', name: '迎えの一撃', desc: `場に出て6ラリー目以降、${BREAK_NAME}の一撃だけATKが3倍`, from: 6, mul: 3 },
+      { key: 'lateStreak', name: '素顔の決意', desc: '場に出て10ラリー目以降、すべての技に連勝+1が付く', from: 10, add: 1 }],
     actions: {
       rock:     { name: '白紙',         rate: RATE.huge },
       scissors: { name: '先消し',       rate: RATE.big, seal: 1, mods: [foeAtk(1000, 2)] },
@@ -2810,6 +2811,8 @@ function act(S, side, hand, log, isBreak) {
     log(`　${nameOf(l)}は時蝕を受けた(毎ラリー${l.poisonDmg}${stack ? `、重ねがけ${l.poisonStacks}回目` : ''})`);
   }
   if (a.streak && !(wt.lockN > 0)) wt.streak += a.streak;
+  const lsk = traitOf(w, 'lateStreak');   // レイ・素顔(ボス)の「素顔の決意」:場に出て決めたラリー目以降、どの技にも連勝+1
+  if (lsk && !isBreak && w.turn >= lsk.from && w.hp > 0 && !(wt.lockN > 0)) { wt.streak += lsk.add; trig(w, 'lateStreak'); log(`　${nameOf(w)}の「${lsk.name}」:連勝+${lsk.add}`); }
   if (a.streakLock) { lt.lockN = Math.max(lt.lockN || 0, a.streakLock + 1); S.events.push({ type: 'mod', side: 1 - side, text: '連勝止め', good: false }); log(`　${lt.label}は${a.streakLock}ラリーのあいだ連勝がたまらない`); }   // カジ【迎】の「引き寄せ」(このラリーの終わりに1減るので+1)
   if ((a.breakNow || (a.breakBelow && w.hp <= w.max * a.breakBelow)) && !isBreak && w.hp > 0) wt.forceBreak = true;   // breakBelow:残りHPがその割合以下のときだけ BREAK確定   // この技で勝つと、連勝の数に関係なく BREAK
   if (a.resetStreak) { lt.streak = 0; lt.keep = false; log(`　${lt.label}の連勝が0に戻された`); }
