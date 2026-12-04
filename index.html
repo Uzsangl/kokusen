@@ -2032,6 +2032,14 @@ Object.assign(ENEMIES, {
   // ★4クエストのカジ【迎】:残りHP30000で一度だけ踏みとどまり、ATK・DFS+4000
   s2_mukae: { name: 'カジ【迎】', faction: '錨', hp: 70000, atk: 5000, dfs: 1800, phys: 1.1, boss: true, actions: MUKAE_KIT.actions,
     traits: [...MUKAE_KIT.traits, { key: 'holdLine', name: '迎えに行く', desc: '残りHP30000で一度だけ踏みとどまり、そこからATK+4000・DFS+4000(ずっと)', hp: 30000, atk: 4000, dfs: 4000 }] },
+  // 雑魚(幹部):ウロ・叛の前に出る。手はいつも33%ずつ。勝たれるたびに腹が立つ
+  s2_zako: { name: '雑魚(幹部)', faction: '零', hp: 40000, atk: 3000, dfs: 3000, phys: 2.0, randomHands: true,
+    traits: [{ key: 'endure', name: 'しぶとさ', desc: '一度だけ、倒れるはずの一撃をHP1で耐える' },
+      { key: 'drawMark', name: 'すかし', desc: 'あいこのたびに、相手のATK−1000(刻印。永続・重複可能)', v: 1000 }],
+    actions: {
+      rock:     { name: '居座り',     rate: RATE.normal, keep: 1, mods: [selfDfs(2000, 2)] },
+      scissors: { name: '横取り',     rate: RATE.normal, resetStreak: 1 },
+      paper:    { name: 'いやがらせ', rate: RATE.normal, noheal: 3, mods: [foeAtk(800, 3)] } } },
   // ウロ・叛:時蝕で削りながら、同じ手を数えて耐える
   s2_uro: pFoe('uro', 'ウロ・叛', 300000, 1.5, {
     traits: [{ key: 'oldwound', name: '古傷', desc: '時蝕は重ねがけで毎ラリーのダメージが加算。時蝕中の相手を攻撃するときATK+750', add: 750 },
@@ -2166,7 +2174,7 @@ const STAGES = [
   { id: 's2_4', story: 2, ph: '終盤', faction: '零', stars: 4, name: '見届け役', foes: ['s2_tsuru'], level: 4, read: 0.35, hp: 1, atk: 1, bgm: 'toki', intro: '仲裁役の顔をしたツルとの手合わせ', outro: 'ツル「うん。決まってたとおり」' },
   // ★4クエスト:カジ【迎】。ツル(★3)を入れて勝つと、カジ【迎】が仲間になる
   { id: 's2_q4', story: 2, faction: '錨', stars: 4, name: '迎えの支度', foes: ['s2_mukae'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'レイ「連れて行けるか、見せて」', outro: 'カジ「……迎えに行く。必ず」', joins: ['st_mukae'], joinNeed: ['tsuru'] },
-  { id: 's2_5', story: 2, faction: '零', stars: 5, name: '数え終わらぬ者', foes: ['s2_uro'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'ウロ「数が合わない。消えたのなら、声はしない」', outro: 'レイが勝ち、負けを負けのまま残す。そして、仮面を外す' , joins: ['st_han'], joinNeed: ['st_rei_sugao'] },
+  { id: 's2_5', story: 2, faction: '零', stars: 5, name: '数え終わらぬ者', foes: ['s2_zako', 's2_uro'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'ウロ「数が合わない。消えたのなら、声はしない」', outro: 'レイが勝ち、負けを負けのまま残す。そして、仮面を外す' , joins: ['st_han'], joinNeed: ['st_rei_sugao'] },
   { id: 's2_6', story: 2, faction: '零', stars: 5, name: '迎えに行く', foes: ['s2_rei'], chainFrom: 's2_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'カジ「連れて行ってくれ。書き換えるためじゃない。迎えに行く」', fastJoin: { within: 30, ids: ['st_sugao'] }, outro: 'レイ「……それなら、負けにならない」。剣の鎖に、蒼紫の紐が結ばれる' },
   { id: 's3a1', story: 3, ph: '道1 ウロ', faction: 'ウロ', stars: 1, name: '白い髪の夜', foes: ['sz_mask', 'sz_wind', 'sz_sand'], level: 3, hp: 2.5, atk: 1.4, intro: '港の外に、白い髪の名もないゼノたちが立っている' },
   { id: 's3a2', story: 3, faction: 'ウロ', stars: 2, name: '声の正体', foes: ['sz_sand', 'sz_mask', 'sz_wind'], level: 3, hp: 3.2, atk: 1.5, intro: 'ウロは知る。聞こえていた声に、だまされていたことを' },
@@ -3196,6 +3204,13 @@ function rallyCore(S, hand0, hand1, log) {
       trig(c, 'drawStrike');
       log(`　${t.label}の${nameOf(c)}の「${ds.name}」:${nameOf(foe)}に${d}ダメージ`);
     });
+    // 雑魚(幹部)の「すかし」:あいこのたびに、相手のATKに消えない弱体
+    S.teams.forEach((t, side) => {
+      const c = active(t), dm = traitOf(c, 'drawMark'), foe = active(S.teams[1 - side]);
+      if (!dm || c.hp <= 0 || !foe || foe.hp <= 0 || traitOf(foe, 'void')) return;
+      foe.markAtk -= dm.v; trig(c, 'drawMark');
+      log(`　${t.label}の${nameOf(c)}の「${dm.name}」:${nameOf(foe)}のATK−${dm.v}(刻印。ATK${foe.markAtk})`);
+    });
     // 特性「逆巻き」:あいこでも連勝が1増える
     S.teams.forEach((t, side) => {
       const ds = traitOf(active(t), 'drawStreak');
@@ -3429,7 +3444,7 @@ const PERSONA_OF = {
   c3_mata: 'rewind', c3_ai: 'rewind', c3_ebira: 'rage', c3_iso: 'guard',
   c4_toki: 'prey', c4_kagami: 'sight', c4_nagare: 'rage', c4_tomoshi: 'guard',
   s2_kasumi: 'rewind', s2_moto: 'prey', s2_hajime: 'guard', s2_tsuru: 'sight', s2_uro: 'rewind', s2_rei: 'rewind', s3_kake: 'rewind', s3_saka: 'guard', s3_musu: 'guard', s3_tsuru: 'sight',
-  s4_kake: 'rewind', s4_saka: 'guard', s4_musu: 'guard', s4_tm: 'sight', s4_mob: 'abyss', s4_zeno: 'rage', s2_mukae: 'sight',
+  s4_kake: 'rewind', s4_saka: 'guard', s4_musu: 'guard', s4_tm: 'sight', s4_mob: 'abyss', s4_zeno: 'rage', s2_mukae: 'sight', s2_zako: 'rage',
   c5_xeno_body: 'rage', c5_xeno_spirit: 'abyss', xa_body: 'rage', xa_spirit: 'abyss', c5_mask: 'sight', c5_nagare: 'rage', c5_tsuru: 'sight', c5_tsuru1: 'sight',
 };
 // カジ【始】は残りHPで性格が変わる(激昂 → 天眼 → 捕食)。性格は裏の数値なので画面には出さない
@@ -3681,7 +3696,7 @@ function aiHand(S, side, level) {
     mood = hand === d.best && d.trust >= 0.2 ? 'read' : 'calm';
   }
   // ★5のボス:性格ごとの決め打ち。狙いの手があれば、決めた割合でそれを出す(外れたら上で決めた手のまま)
-  if (kind === 'tilt' || me.ch.id === 'qz_justice') { hand = randomHand(); mood = 'calm'; }   // ティルト:3つの手を33%ずつ。ジャスティスはずっとティルト
+  if (kind === 'tilt' || me.ch.id === 'qz_justice' || me.ch.randomHands) { hand = randomHand(); mood = 'calm'; }   // randomHands:ジャスティスと同じく、いつも33%ずつ(特性には書かない)   // ティルト:3つの手を33%ずつ。ジャスティスはずっとティルト
   else if (ak === 'init') {   // ①初期性格:ボスごとに決めた手を45%、残りを27.5%ずつ
     const h0 = adaptTable(S, me).init, r = Math.random();
     hand = r < 0.45 ? h0 : r < 0.725 ? HANDS[h0].beats : beaterOf(h0); mood = 'calm';
@@ -3841,7 +3856,7 @@ Object.assign(ICON_ALIAS, { st_moto_hakai: 'moto_hakai', st_hajime_yura: 'hajime
   s2_kasumi: 'kasumi', s2_moto: 'moto_hakai', s2_hajime: 'hajime_yuragi', s2_tsuru: 'tsuru2', s2_uro: 'uro_han', s2_rei: 'rei_sugao',
   sz_mask: 'z_mask', sz_wind: 'z_wind', sz_sand: 'z_sand', sz_guard: 'a_guard', sz_lamp: 'a_lamp', sz_chain: 'a_chain',
   s3_kake: 'zeno_kakezuki', s3_saka: 'zeno_sakashio', s3_musu: 'zeno_musubime', s3_tsuru: 'tsuru_kyokugan',
-  s4_kake: 'zeno_kakezuki', s4_saka: 'zeno_sakashio', s4_musu: 'zeno_musubime', s4_tm: 'tsuru_mobius', s4_mob: 'mobius', s4_zeno: 'xeno_body', s2_mukae: 'kaji_mukae' });   // 天眼の果ての第2形態は、目隠しを外したツル(icons/tsuru2.webp)
+  s4_kake: 'zeno_kakezuki', s4_saka: 'zeno_sakashio', s4_musu: 'zeno_musubime', s4_tm: 'tsuru_mobius', s4_mob: 'mobius', s4_zeno: 'xeno_body', s2_mukae: 'kaji_mukae', s2_zako: 'z_mask' });   // 天眼の果ての第2形態は、目隠しを外したツル(icons/tsuru2.webp)
 // 絵を差し替えたアイコンは、番号を上げてブラウザに古い絵を使わせない
 const ICON_REV = { g_z5: 2, rei: 2 };
 // 変身したあとの絵(バトル中だけ):レイは仮面が割れたら素顔の絵
