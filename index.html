@@ -5852,7 +5852,7 @@ async function finale() {
   if (MODE === 'pvp' && PVP.rank && !S.spectate && !S.rankDone) { S.rankDone = true; rankAfterGame(S); }
   if (MODE === 'pvp' && PVP.foeAccP && !S.rated && !S.spectate && (!PVP.rank || PVP.rank.over)) {
     S.rated = true;
-    const score = PVP.rank ? (PVP.rank.win === 0 ? 1 : 0) : S.winner === 0 ? 1 : S.winner === 1 ? 0 : 0.5;
+    const score = PVP.rank ? (PVP.rank.win === 0 ? 1 : PVP.rank.win === 1 ? 0 : 0.5) : S.winner === 0 ? 1 : S.winner === 1 ? 0 : 0.5;
     rating = PVP.foeAccP.then((v) => (v ? accRateFinish(score) : null));
   }
   if (S.spectate) {
@@ -6429,8 +6429,8 @@ function rndMatched(code) {
   renderMode();
 }
 
-// ----- ランク戦:自動で相手を探す → 毎試合BAN1体ずつ・交互にピック → 3本勝負(すべてアドバンス) -----
-const RANK_FMTS = ['advance', 'advance', 'advance'];   // 対人はすべてアドバンス
+// ----- ランク戦:自動で相手を探す → BAN1体ずつ・交互にピック → 1本勝負(アドバンス) -----
+const RANK_FMTS = ['advance'];   // 対人はすべてアドバンス。1本勝負(3本勝負は不具合があったのでやめた)
 const RANK_SEQ = 'FOOFFO';   // ピックの順番(F=先に取る側・O=後の側)。先に取る側は試合ごとに入れ替わる
 const RANK = { searching: false, timer: 0, t0: 0 };
 function rankDraftReset() { PVP.draft = { ban: null, banSalt: rnd(), foeBanSeal: null, bans: null, picks: [], foePicks: [], first: null, orderInit: false, err: '' }; }
@@ -6563,27 +6563,25 @@ function rankBox(dr) {
   const ic = (id) => { const c = charById(id); return c ? `${iconHtml(c, 'sm')}${dispName(c)}` : ''; };
   const turn = dr === 'ban' ? (D.ban ? 'BAN決定。相手を待っています' : 'BANを1体選ぶ') : dr === 'pick' ? (rankMyTurn() ? 'あなたの番:1体取る' : '相手の番') : dr === 'order' ? '出す順番を決める' : '準備完了';
   const seq = D.first === null ? '' : RANK_SEQ.split('').map((x, i) => { const me = (x === 'F') === D.first, t = D.picks.length + D.foePicks.length; return `<span style="${i === t && dr === 'pick' ? 'color:var(--gold);font-weight:700' : i < t ? 'opacity:.45' : ''}">${me ? 'あなた' : '相手'}</span>`; }).join(' → ');
-  box.innerHTML = `<b>ランク戦 第${R.g + 1}戦(${FORMATS[FORMAT]})</b>　戦績 あなた ${R.w[0]} - ${R.w[1]} 相手<br>`
+  box.innerHTML = `<b>ランク戦(${FORMATS[FORMAT]}・1本勝負)</b><br>`
     + `BAN:あなた ${D.ban ? ic(D.ban) : '未定'} ／ 相手 ${D.bans ? ic(D.bans.foe) : D.foeBanSeal ? '決定済み' : '未定'}<br>`
     + `相手が取ったキャラ:${D.foePicks.length ? D.foePicks.map(ic).join(' ') : 'まだなし'}<br>`
     + (seq ? `取る順番:${seq}<br>` : '')
     + `<span class="dturn">${turn}</span><br><small>★4以上は1体まで・同じ人物は1体まで${FORMAT === 'basic' ? '・アドバンス専用キャラなし' : ''}</small>`;
 }
-// 1試合が終わったときの3本勝負の記録。引き分けは同じ試合をやり直す。リタイア・応答なしは3本勝負ごと負け
+// 1試合が終わったら、そこでランク戦は終わり(1本勝負)。引き分けは引き分けのまま(レートは引き分けとして動く)
 function rankAfterGame(S) {
   const R = PVP.rank;
   R.ds++;
-  if (S.resign || S.forfeit != null) { R.over = true; R.win = S.winner; return; }
-  if (S.winner >= 0) { R.w[S.winner]++; R.g++; }
-  if (R.w[0] >= 2 || R.w[1] >= 2) { R.over = true; R.win = R.w[0] >= 2 ? 0 : 1; }
-  else if (R.g >= RANK_FMTS.length) R.g = RANK_FMTS.length - 1;
+  if (S.winner >= 0) R.w[S.winner]++;
+  R.over = true; R.win = S.winner;
 }
 async function rankSeriesFx(S) {
   const R = PVP.rank, sc = `${R.w[0]} - ${R.w[1]}`;
   if (R.over) {
-    log(`=== ランク戦 ${R.win === 0 ? '勝利' : '敗北'}(${sc}) ===`);
+    log(`=== ランク戦 ${R.win === 0 ? '勝利' : R.win === 1 ? '敗北' : '引き分け'} ===`);
     if (R.win === 0) { Sound.fanfare(); Particles.shower(COLORS.rainbow, 160); }
-    await cutin(R.win === 0 ? 'ランク戦 勝利' : 'ランク戦 敗北', `3本勝負 ${sc}${S.resign || S.forfeit != null ? '(リタイア・応答なし)' : ''}`, R.win === 0 ? 'rainbow' : 'violet', 1800);
+    await cutin(R.win === 0 ? 'ランク戦 勝利' : R.win === 1 ? 'ランク戦 敗北' : 'ランク戦 引き分け', S.resign || S.forfeit != null ? 'リタイア・応答なし' : '', R.win === 0 ? 'rainbow' : R.win === 1 ? 'violet' : 'plain', 1800);
   } else {
     log(S.winner === -1 ? `ランク戦:引き分けのため、第${R.g + 1}戦をやり直します(${sc})` : `ランク戦:${sc}。次は第${R.g + 1}戦(${FORMATS[RANK_FMTS[R.g]]})`);
     await cutin(S.winner === -1 ? 'もう一度' : `第${R.g + 1}戦へ`, `戦績 ${sc}・次は${FORMATS[RANK_FMTS[R.g]]}`, 'gold', 1400);
@@ -6737,7 +6735,7 @@ function askResign() {
   if (S && S.spectate) { if (FW.on) fwStop(); else specStop(); return; }
   if (!S || S.over) return;
   const canRetry = MODE !== 'pvp' && LAST_MATCH && !S.coop;   // 共闘降臨は3人そろって始めるので、やり直しはなし   // 再挑戦はCPU戦とソロだけ(対人は相手がいるため)
-  openSheet('リタイア', `<p>${canRetry ? '同じチーム・同じ相手で最初からやり直すか、リタイアして負けにするかを選んでください。' : `この対戦をリタイアしますか? あなたの負けになります。${MODE === 'pvp' && PVP.rank ? 'ランク戦なので、この3本勝負の負けになります。' : MODE === 'pvp' && PVP.foeAcc && PVP.rated ? 'ランク戦なので、負けとして記録されます。' : ''}`}</p>
+  openSheet('リタイア', `<p>${canRetry ? '同じチーム・同じ相手で最初からやり直すか、リタイアして負けにするかを選んでください。' : `この対戦をリタイアしますか? あなたの負けになります。${MODE === 'pvp' && PVP.rank ? 'ランク戦の負けになります。' : MODE === 'pvp' && PVP.foeAcc && PVP.rated ? 'ランク戦なので、負けとして記録されます。' : ''}`}</p>
     ${canRetry ? '<div class="row"><button id="rsRetry" style="border-color:var(--gold);color:var(--gold);font-weight:700">再挑戦</button></div>' : ''}
     <div class="row"><button id="rsYes" style="border-color:#ff4d5e;color:#ff8a95;font-weight:700">リタイアする</button></div>`);
   $('rsYes').onclick = () => { $('sheet').classList.add('hidden'); if (S.coop) coopSend({ t: 'rs' }); else endByResign('me'); };
@@ -6926,7 +6924,7 @@ function renderMode() {
   $('rankFind').classList.toggle('hidden', !auto || PVP.phase !== 'idle' || !PVP.topPicked);
   $('rankFind').disabled = !PVP.room || (kindNow === 'random' && !PVP.room.direct);
   $('rankFind').textContent = (ranked ? RANK.searching : RND.searching) ? '探すのをやめる' : '対戦相手を探す';
-  $('pvpKindNote').textContent = kindNow === 'rated' ? `ランク戦:レートの近い相手と自動で当たる3本勝負(すべてアドバンス)。毎試合、お互いにBANを1体ずつ出してから、交互にキャラを取り合う(持っているキャラだけ・★4以上は1体まで)。くわしくはルールブックの「ランク戦」。3本勝負の勝ち負けでレートが1回動く(勝つと+1のボーナス)。${SHARD_NAME}は1試合ごとに勝ち30・負け0。`
+  $('pvpKindNote').textContent = kindNow === 'rated' ? `ランク戦:レートの近い相手と自動で当たる1本勝負(アドバンス)。お互いにBANを1体ずつ出してから、交互にキャラを取り合う(持っているキャラだけ・★4以上は1体まで)。くわしくはルールブックの「ランク戦」。勝ち負けでレートが動く(勝つと+1のボーナス)。${SHARD_NAME}は勝ち30・負け0。`
     : `${kindNow === 'random' ? 'フリー戦:ランダムな相手と自動で当たる1本勝負(アドバンス)。' : 'プラベ:相手と決めた合言葉で部屋に入る1本勝負。'}レートは動きません。ログインなしでも遊べます。${SHARD_NAME}は勝ち20・負け5(リタイアの負けは0)。フリーとプラベ合わせて1日${FREE_SHARD_CAP}個まで(今日 ${freeShardGot()}/${FREE_SHARD_CAP})。${ACC.profile ? '' : '(レート戦はログインすると選べます)'}`;
   $('specRoom').classList.toggle('hidden', auto || !PVP.topPicked || (!!PVP.room && !PVP.room.spectate));
   $('pvpKindNote').classList.toggle('hidden', !PVP.topPicked);   // 観戦は、端末どうしを直接つなぐ方式のときだけ
@@ -7888,16 +7886,15 @@ const RULEBOOK = {
     </ul>
     <p class="rbnote">「版が違います」と出たら、ページを開き直す</p>`,
   'ランク戦': `<ul class="rb">
-      <li><b>3本勝負</b>。先に2勝で勝ち</li>
+      <li><b>1本勝負</b>。アドバンス</li>
     </ul>
-    <div class="rbflow"><span>アドバンス</span><i>›</i><span>アドバンス</span><i>›</i><span>アドバンス</span></div>
-    <h3>毎試合の流れ</h3>
+    <h3>試合の流れ</h3>
     <div class="rbflow"><span>BAN<small>1体ずつ</small></span><i>›</i><span>取り合い<small>交互に3体</small></span><i>›</i><span>並べる</span></div>
     <ul class="rb sm">
       <li>取れるのは<b>持っているキャラだけ</b></li>
-      <li>レートは3本勝負ごとに1回動く(勝つと+1)</li>
+      <li>レートは1試合ごとに動く(勝つと+1)</li>
       <li>同じ相手とは1日5回まで</li>
-      <li>途中で抜ける・放置 → <b>3本勝負ごと負け</b></li>
+      <li>途中で抜ける・放置 → <b>負け</b></li>
     </ul>`,
 };
 function openRulebook(tab = '基本') {
@@ -10274,7 +10271,7 @@ function init() {
     $('battle').classList.add('hidden');
     $('select').classList.remove('hidden');
     document.body.classList.remove('in-battle');
-    if (PVP.on && PVP.rank && PVP.rank.over) { pvpLeave(); renderMode(); setStep('menu'); showNewTitles(); return; }   // ランク戦の3本勝負が終わった
+    if (PVP.on && PVP.rank && PVP.rank.over) { pvpLeave(); renderMode(); setStep('menu'); showNewTitles(); return; }   // ランク戦が終わった
     if (PVP.on && PVP.rank) { FORMAT = RANK_FMTS[PVP.rank.g]; rankDraftReset(); PVP.phase = 'idle'; pvpJoin(PVP.code); renderMode(); }   // 次の試合:BAN・ピックから
     else if (PVP.on) { PVP.phase = 'idle'; pvpJoin(); renderMode(); }   // 同じ合言葉のまま、もう一度キャラ選びから
     setStep('pick');
