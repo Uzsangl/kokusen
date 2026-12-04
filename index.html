@@ -2206,6 +2206,7 @@ const STAGES = [
   set('s2_q4', ['s2_4'], '「見届け役」をクリアすると');
   set('s2_5', ['s2_4'], '「見届け役」をクリアすると');
   set('s2_6', ['s2_q4'], '「迎えの支度」をクリアすると');
+  STAGES.find((x) => x.id === 's2_6').seeAfter = ['s2_4'];   // 顔ぶれは「見届け役」をクリアした時点で分かる(挑めるのは「迎えの支度」のあと)
   set('s2_rush', ch2.filter((x) => !x.rush).map((x) => x.id), '二章のほかのステージをすべてクリアすると');
 }
 // ステージの敵を、倍率を掛けた能力値で作る(元のデータは書き換えない)
@@ -6927,6 +6928,8 @@ function readCleared(key) {
 function writeCleared(key, list) { try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) { /* 保存できなくても動く */ } }
 // 刻の回廊:★2はいつでも、★3以降は同じ回廊のひとつ前の段をクリアしていれば挑める
 const corrPrev = (st) => st && st.corridor && st.stars > 2 ? STAGES.find((x) => x.corridor === st.corridor && x.stars === st.stars - 1) : null;
+// 物語:鍵が開くまで、出てくるキャラを伏せる(seeAfter があればそちらで判定)
+const storySeen = (st) => !st || !st.after || (st.seeAfter || st.after).every((id) => SOLO.cleared.includes(id));
 const corrOpen = (st) => { if (st && st.after) return st.after.every((id) => SOLO.cleared.includes(id)); const p = corrPrev(st); return !p || SOLO.cleared.includes(p.id) || IS_MASTER; };   // マスターは全部開いている(物語の順番 after はマスターも守る)
 function soloClear(id) {
   const fresh = !SOLO.cleared.includes(id);
@@ -8079,6 +8082,7 @@ function stageNoteHtml(st) {
   const from = st.chainFrom && STAGES.find((x) => x.id === st.chainFrom);
   const rule = (st.need ? `入れるキャラ:${st.need.map((id) => charById(id).name).join('・')}。` : '') + (st.ban ? `入れられないキャラ:${st.ban.map((id) => charById(id).name).join('・')}。` : '') + (st.joins && st.joins.length && !st.joinNeed ? `${st.viaJoin && st.chainFrom ? `${'★'.repeat(STAGES.find((x) => x.id === st.chainFrom).stars)}「${STAGES.find((x) => x.id === st.chainFrom).name}」に勝ったあと「${st.chainLabel || '続けて挑む'}」から` : ''}${st.rush ? '突破すると' : '勝つと'}、${st.joins.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinNeed ? `${st.joinNeed.map((id) => `${charById(id).name}(★${rarityOf(charById(id))})`).join('・')}を入れて勝つと、${(st.joins || []).map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.fastJoin ? `${st.fastJoin.within}ラリー以内で勝つと、${st.fastJoin.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}${st.joins && st.joins.length ? 'も' : 'が'}仲間になる。` : '') + (st.clearHp ? `ボスの残りHPを${Math.round(st.clearHp * 100)}%まで削ると、物語が進む。` : '');
   const nx = st.story && STAGES.find((x) => x.chainFrom === st.id && x.story);   // 物語:勝つと続けて挑めるステージ
+  if (st.story && !storySeen(st)) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」(仮) 敵:？(鍵が開くと分かる)。🔒${st.afterText}挑める。`;
   if (st.story) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」(仮) 敵:${st.justice ? `？・？・？(ゼノの雑魚とジャスティス。顔ぶれは出てくるまで分からない)→${dispName(shown[shown.length - 1])}` : shown.map(dispName).join('・')}。${st.after && !corrOpen(st) ? `🔒${st.afterText}挑める。` : ''}${rule}${nx ? `勝つと、そのまま「${nx.name}」に続けて挑める。` : ''}${st.intro ? `<br>${escHtml(st.intro).replace(/\n/g, '<br>')}` : ''}`;
   return st.quest
     ? `降臨「${st.name}」${'★'.repeat(st.stars)} ${questWhen()}。1階で門下生3体(顔ぶれは戦うまで分からない)、2階でボスの${st.foes.map((id) => ENEMIES[id]).pop().name}。${FORMATS[st.qfmt]}で組む。初回${SHARD_IC}${st.reward[0]}個・2回目から${st.reward[1]}個。クリアするたび${(st.drop * 100).toFixed(1).replace(/\.0$/, '')}%の確率で${st.foes.map((id) => ENEMIES[id]).pop().name}が手に入る。`
@@ -8121,7 +8125,7 @@ function renderStages() {
     const fst = s.reward && !SOLO.cleared.includes(s.id) && corrOpen(s);
     if ((sc || fst) && corrOpen(s)) b.insertAdjacentHTML('beforeend', `<span class="stag">${sc ? `<span class="st">⚡${sc.cost}</span>` : ''}${fst ? `<span class="fr">初回${SHARD_IC}${s.reward[0]}</span>` : ''}</span>`);
     b.classList.toggle('locked', !corrOpen(s) || (!!s.quest && !questOpen()));
-    if (!corrOpen(s)) b.innerHTML = `<b>${head}</b><span class="foes">🔒</span>${s.name}<span class="sinfo" data-info="${s.id}" role="button" aria-label="説明">i</span>`;
+    if (!corrOpen(s)) b.innerHTML = `<b>${head}</b><span class="foes">${storySeen(s) ? (star ? iconHtml(star, 'md') : '') : '🔒'}</span>${storySeen(s) ? '🔒 ' : ''}${s.name}<span class="sinfo" data-info="${s.id}" role="button" aria-label="説明">i</span>`;
   });
   const st = STAGES.find((x) => x.id === SOLO.stage), foes = stageFoes(st);
   const shown = foes.filter((f) => !f.hiddenUntilActive || xenoKnown());   // ★5は、倒すまで1体に見せる
@@ -9614,7 +9618,7 @@ document.addEventListener('click', (e) => {
   const st = STAGES.find((x) => x.id === i.dataset.info); if (!st) return;
   Sound.click();
   const sc = STAM.on && stageStamina(st);
-  openSheet(st.name, `<p>${stageNoteHtml(st)}</p>${bossPersonaHtml(st)}${sc ? `<p class="rbnote">消費 ⚡${sc.cost} ・ 経験値 ${sc.exp}(クリアしたとき)</p>` : ''}`);
+  openSheet(st.name, `<p>${stageNoteHtml(st)}</p>${storySeen(st) ? bossPersonaHtml(st) : ''}${sc ? `<p class="rbnote">消費 ⚡${sc.cost} ・ 経験値 ${sc.exp}(クリアしたとき)</p>` : ''}`);
 }, true);
 // ソロ:ステージを押したら、そのままキャラ選択へ(挑めないステージは、一覧に残って理由を出す)
 function goPickNow() { if (MODE === 'solo' && canPick()) { Sound.click(); setStep('pick'); } }
