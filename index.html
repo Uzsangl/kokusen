@@ -2033,7 +2033,7 @@ Object.assign(ENEMIES, {
   s2_mukae: { name: 'カジ【迎】', faction: '錨', hp: 70000, atk: 5000, dfs: 1800, phys: 1.1, boss: true, actions: MUKAE_KIT.actions,
     traits: [...MUKAE_KIT.traits, { key: 'holdLine', name: '迎えに行く', desc: '残りHP30000で一度だけ踏みとどまり、そこからATK+4000・DFS+4000(ずっと)', hp: 30000, atk: 4000, dfs: 4000 }] },
   // 雑魚(幹部):ウロ・叛の前に出る。手はいつも33%ずつ。勝たれるたびに腹が立つ
-  s2_zako: { name: '雑魚(幹部)', faction: '零', hp: 15000, atk: 3000, dfs: 6000, phys: 2.0, randomHands: true,
+  s2_zako: { name: '雑魚(幹部)', faction: '零', hp: 15000, atk: 3000, dfs: 6000, phys: 2.0, randomHands: true, rushFull: true,   // rushFull:ボスラッシュでもHPを減らさない
     traits: [{ key: 'endure', name: 'しぶとさ', desc: '一度だけ、倒れるはずの一撃をHP1で耐える' },
       { key: 'drawMark', name: 'すかし', desc: 'あいこのたびに、相手のATK−1000(刻印。永続・重複可能)', v: 1000 },
       { key: 'hotDay', name: '俺今日調子いいわ', desc: '場に出て5ラリー目から、ラリーのたびにATK+1000(刻紋。永続・重複可能)', from: 5, add: 1000 }],
@@ -2178,7 +2178,7 @@ const STAGES = [
   { id: 's2_5', story: 2, faction: '零', stars: 5, name: '数え終わらぬ者', foes: ['s2_zako', 's2_uro'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'ウロ「数が合わない。消えたのなら、声はしない」', outro: 'レイが勝ち、負けを負けのまま残す。そして、仮面を外す' , joins: ['st_han'], joinNeed: ['st_rei_sugao'] },
   { id: 's2_6', story: 2, faction: '零', stars: 5, name: '迎えに行く', foes: ['s2_rei'], chainFrom: 's2_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'カジ「連れて行ってくれ。書き換えるためじゃない。迎えに行く」', fastJoin: { within: 30, ids: ['st_sugao'] }, outro: 'レイ「……それなら、負けにならない」。剣の鎖に、蒼紫の紐が結ばれる' },
   // 二章のボスラッシュ:二章のボスを続けて倒す(1体倒すごとに、こちらは全回復して1番手から)。突破するとモト・破戒が仲間になる
-  { id: 's2_rush', story: 2, ph: '連戦', faction: '連戦', stars: 0, name: 'ボスラッシュ2', rush: ['s2a3', 's2b3', 's2c3', 's2_4', 's2_q4', 's2_5', 's2_6'], rushHp: 0.2, level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'xeno', joins: ['st_hakai'] },
+  { id: 's2_rush', story: 2, ph: '連戦', faction: '連戦', stars: 0, name: 'ボスラッシュ2', rush: ['s2a3', 's2b3', 's2c3', 's2_4', 's2_q4', 's2_6', 's2_5'], rushHp: 0.2, level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'xeno', joins: ['st_hakai'] },
   { id: 's3a1', story: 3, ph: '道1 ウロ', faction: 'ウロ', stars: 1, name: '白い髪の夜', foes: ['sz_mask', 'sz_wind', 'sz_sand'], level: 3, hp: 2.5, atk: 1.4, intro: '港の外に、白い髪の名もないゼノたちが立っている' },
   { id: 's3a2', story: 3, faction: 'ウロ', stars: 2, name: '声の正体', foes: ['sz_sand', 'sz_mask', 'sz_wind'], level: 3, hp: 3.2, atk: 1.5, intro: 'ウロは知る。聞こえていた声に、だまされていたことを' },
   { id: 's3a4', story: 3, faction: 'ウロ', stars: 4, name: '欠けた月', foes: ['s3_kake'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'ゼノ【欠月】が、ウロの前に立つ', outro: '勝った――はずだった。刻が、戦う前まで巻き戻る。2度目は守れなかった。ウロはカスミをかばって倒れる' },
@@ -2254,7 +2254,7 @@ const krWavesCleared = (S) => { const t = S.teams[1], dead = t.cards.filter((c) 
 function stageFoes(stage) {
   if (stage.kr) return krFoes(1, 4);   // 画面の説明用(実際の試合は startSolo で抽選する)
   // ボスラッシュ:元のステージの強さのまま並べる。read は、そのボスが読みに頼る割合
-  if (stage.rush) return stage.rush.flatMap((sid) => { const sub = STAGES.find((x) => x.id === sid); return stageFoes(sub).map((f) => ({ ...f, rush: true, read: sub.read, hp: sid === 'x5' ? f.hp : Math.max(1, Math.round((sub.rushBase || f.hp) * stage.rushHp / 10) * 10) })); });   // ゼノだけは通常の強さのまま
+  if (stage.rush) return stage.rush.flatMap((sid) => { const sub = STAGES.find((x) => x.id === sid); return stageFoes(sub).map((f) => ({ ...f, rush: true, read: sub.read, hp: sid === 'x5' || f.rushFull ? f.hp : Math.max(1, Math.round((sub.rushBase || f.hp) * stage.rushHp / 10) * 10) })); });   // ゼノだけは通常の強さのまま
   // 降臨:1階の並びは毎回の抽選。J=ジャスティス、z=門下生(55% J・z・z / 45% J・z・J)
   let ids = stage.foes;
   if (stage.justice) {
