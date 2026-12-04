@@ -2177,6 +2177,8 @@ const STAGES = [
   { id: 's2_q4', story: 2, faction: '錨', stars: 4, name: '迎えの支度', foes: ['s2_mukae'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'レイ「連れて行けるか、見せて」', outro: 'カジ「……迎えに行く。必ず」', joins: ['st_mukae'], joinNeed: ['tsuru'] },
   { id: 's2_5', story: 2, faction: '零', stars: 5, name: '数え終わらぬ者', foes: ['s2_zako', 's2_uro'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'ウロ「数が合わない。消えたのなら、声はしない」', outro: 'レイが勝ち、負けを負けのまま残す。そして、仮面を外す' , joins: ['st_han'], joinNeed: ['st_rei_sugao'] },
   { id: 's2_6', story: 2, faction: '零', stars: 5, name: '迎えに行く', foes: ['s2_rei'], chainFrom: 's2_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'カジ「連れて行ってくれ。書き換えるためじゃない。迎えに行く」', fastJoin: { within: 30, ids: ['st_sugao'] }, outro: 'レイ「……それなら、負けにならない」。剣の鎖に、蒼紫の紐が結ばれる' },
+  // 二章のボスラッシュ:二章のボスを続けて倒す(1体倒すごとに、こちらは全回復して1番手から)。突破するとモト・破戒が仲間になる
+  { id: 's2_rush', story: 2, ph: '連戦', faction: '連戦', stars: 0, name: 'ボスラッシュ2', rush: ['s2a3', 's2b3', 's2c3', 's2_4', 's2_q4', 's2_5', 's2_6'], rushHp: 0.2, level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'xeno', joins: ['st_hakai'] },
   { id: 's3a1', story: 3, ph: '道1 ウロ', faction: 'ウロ', stars: 1, name: '白い髪の夜', foes: ['sz_mask', 'sz_wind', 'sz_sand'], level: 3, hp: 2.5, atk: 1.4, intro: '港の外に、白い髪の名もないゼノたちが立っている' },
   { id: 's3a2', story: 3, faction: 'ウロ', stars: 2, name: '声の正体', foes: ['sz_sand', 'sz_mask', 'sz_wind'], level: 3, hp: 3.2, atk: 1.5, intro: 'ウロは知る。聞こえていた声に、だまされていたことを' },
   { id: 's3a4', story: 3, faction: 'ウロ', stars: 4, name: '欠けた月', foes: ['s3_kake'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'ゼノ【欠月】が、ウロの前に立つ', outro: '勝った――はずだった。刻が、戦う前まで巻き戻る。2度目は守れなかった。ウロはカスミをかばって倒れる' },
@@ -2681,7 +2683,7 @@ function act(S, side, hand, log, isBreak) {
     if (w.ringN > 0 && traitOf(l, 'ringMark') && d > 0) { w.ringN = 0; log(`　${nameOf(w)}の「輪」が消えた`); }
     // カジ【迎】(ボス)の「迎えに行く」:決めた残りHPで一度だけ踏みとどまる
     const hl = traitOf(l, 'holdLine');
-    if (hl && !l.held && d > 0 && l.hp > hl.hp && l.hp - d < hl.hp) d = l.hp - hl.hp;
+    if (hl && !l.held && l.max > hl.hp && d > 0 && l.hp > hl.hp && l.hp - d < hl.hp) d = l.hp - hl.hp;
     // 降臨のエモ「本音」:HPが一定(★5は50000)を下回る一撃は、そこで止まる。そのあとはBREAKのダメージを受けず、受けるはずだったダメージをそのまま返す
     const sh = traitOf(l, 'breakShield');
     let shieldRef = 0;
@@ -2899,7 +2901,7 @@ function act(S, side, hand, log, isBreak) {
 // 特性「不滅」:BREAK以外ではHP1で耐える。初めてHP1になったら知らせる
 function undyingCheck(S, c, isBreak, side, log) {
   const hl = traitOf(c, 'holdLine');
-  if (hl && !c.held && c.hp <= hl.hp) {
+  if (hl && !c.held && c.max > hl.hp && c.hp <= hl.hp) {
     c.held = true; c.hp = Math.max(c.hp, hl.hp); c.atkBonus += hl.atk; c.dfsBonus += hl.dfs; trig(c, 'holdLine');
     S.events.push({ type: 'mod', side, text: hl.name, good: true });
     log(`　${nameOf(c)}の「${hl.name}」:残りHP${hl.hp}で踏みとどまった。ATK+${hl.atk}・DFS+${hl.dfs}`);
@@ -8064,7 +8066,7 @@ function stageNoteHtml(st) {
   const foes = stageFoes(st);
   const shown = foes.filter((f) => !f.hiddenUntilActive || xenoKnown());   // ★5は、倒すまで1体に見せる
   const from = st.chainFrom && STAGES.find((x) => x.id === st.chainFrom);
-  const rule = (st.need ? `入れるキャラ:${st.need.map((id) => charById(id).name).join('・')}。` : '') + (st.ban ? `入れられないキャラ:${st.ban.map((id) => charById(id).name).join('・')}。` : '') + (st.joinNeed ? `${st.joinNeed.map((id) => `${charById(id).name}(★${rarityOf(charById(id))})`).join('・')}を入れて勝つと、${(st.joins || []).map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.fastJoin ? `${st.fastJoin.within}ラリー以内で勝つと、${st.fastJoin.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}${st.joins && st.joins.length ? 'も' : 'が'}仲間になる。` : '') + (st.clearHp ? `ボスの残りHPを${Math.round(st.clearHp * 100)}%まで削ると、物語が進む。` : '');
+  const rule = (st.need ? `入れるキャラ:${st.need.map((id) => charById(id).name).join('・')}。` : '') + (st.ban ? `入れられないキャラ:${st.ban.map((id) => charById(id).name).join('・')}。` : '') + (st.joins && st.joins.length && !st.joinNeed ? `${st.rush ? '突破すると' : '勝つと'}、${st.joins.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinNeed ? `${st.joinNeed.map((id) => `${charById(id).name}(★${rarityOf(charById(id))})`).join('・')}を入れて勝つと、${(st.joins || []).map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.fastJoin ? `${st.fastJoin.within}ラリー以内で勝つと、${st.fastJoin.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}${st.joins && st.joins.length ? 'も' : 'が'}仲間になる。` : '') + (st.clearHp ? `ボスの残りHPを${Math.round(st.clearHp * 100)}%まで削ると、物語が進む。` : '');
   if (st.story) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」(仮) 敵:${st.justice ? `？・？・？(ゼノの雑魚とジャスティス。顔ぶれは出てくるまで分からない)→${dispName(shown[shown.length - 1])}` : shown.map(dispName).join('・')}。${rule}${st.intro ? `<br>${escHtml(st.intro).replace(/\n/g, '<br>')}` : ''}`;
   return st.quest
     ? `降臨「${st.name}」${'★'.repeat(st.stars)} ${questWhen()}。1階で門下生3体(顔ぶれは戦うまで分からない)、2階でボスの${st.foes.map((id) => ENEMIES[id]).pop().name}。${FORMATS[st.qfmt]}で組む。初回${SHARD_IC}${st.reward[0]}個・2回目から${st.reward[1]}個。クリアするたび${(st.drop * 100).toFixed(1).replace(/\.0$/, '')}%の確率で${st.foes.map((id) => ENEMIES[id]).pop().name}が手に入る。`
