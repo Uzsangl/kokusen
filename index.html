@@ -2037,8 +2037,8 @@ Object.assign(ENEMIES, {
     traits: [{ key: 'endure', name: 'しぶとさ', desc: '一度だけ、倒れるはずの一撃をHP1で耐える' },
       { key: 'drawMark', name: 'すかし', desc: 'あいこのたびに、相手のATK−1000(刻印。永続・重複可能)', v: 1000 }],
     actions: {
-      rock:     { name: '居座り',     rate: RATE.max, keep: 1, mods: [selfDfs(2000, 2)] },
-      scissors: { name: '巻き上げ',   rate: RATE.normal, foeTeamMark: { stat: 'atk', v: 1000, cap: 0 } },
+      rock:     { name: 'ドラゴンパンチ', rate: RATE.max, keep: 1, mods: [selfDfs(2000, 2)] },
+      scissors: { name: '横領',     rate: RATE.normal, foeTeamMark: { stat: 'atk', v: 1000, cap: 0 } },
       paper:    { name: 'いやがらせ', rate: RATE.normal, noheal: 3, mods: [foeAtk(800, 3)] } } },
   // ウロ・叛:時蝕で削りながら、同じ手を数えて耐える
   s2_uro: pFoe('uro', 'ウロ・叛', 300000, 1.5, {
