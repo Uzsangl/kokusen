@@ -8573,14 +8573,16 @@ const STORY_CHARS = [
       rock:     { name: '疼き止め',   rate: RATE.huge, poison: 3, mods: [foeAtk(600, 2)] },
       scissors: { name: '先読み・輪', rate: RATE.normal, breakNow: 1, mods: [foeDfs(1000, 3)] },
       paper:    { name: '澪標の繕い', rate: RATE.normal, heal: 1500, mods: [selfAtk(1500, 3)] } } },
-  // メビウス(★5):ラスボス。BREAKで「輪」を刻み、3ラリー以内に当て返せなければ倒れる
-  { ...sChar('tsuru', 'st_mobius', 'メビウス', 'st_mobius', 1, 1), faction: '隔絶', group: '隔絶', sameAs: null, rarity: 5, role: '輪の宣告', hp: 12000, atk: 3500, dfs: 1500, phys: 1.3, trait: null,
-    traits: [{ key: 'secondWind', name: '輪', desc: '一度だけ、倒れたときにHP50%で戻ってくる', hp: 0.5 },
-      { key: 'ringMark', name: '輪の宣告', desc: `${BREAK_NAME}すると、相手の場のカードに「輪」を刻む。刻まれたカードは、3ラリー以内にメビウスへ攻撃を当てないと倒れる`, n: 3 }],
+  // メビウス(★5・プレイヤー用):カジ・レイ・ツルのいいところを引き継ぐ(ツル(メビウス)がゼノの肉体と精神を引き継いだのと対になる)
+  //   カジ:BREAKした次のラリーに勝てばBREAK確定/レイ:BREAKの倍率と受けるダメージ軽減/ツル:チョキで勝つとBREAK確定・BREAKの一撃のATK+・BREAK中のグーは極大
+  { ...sChar('tsuru', 'st_mobius', 'メビウス', 'st_mobius', 1, 1), faction: '隔絶', group: '隔絶', sameAs: null, rarity: 5, role: '三人の刻', hp: 10500, atk: 3000, dfs: 1300, phys: 1.3, trait: null,
+    traits: [{ ...KAJI_CHAIN, desc: `(カジから)${KAJI_CHAIN.desc}` },
+      { key: 'breakAmp', name: '素顔の輪', desc: `(レイから)${BREAK_NAME}で与えるダメージ1.2倍・受けるダメージ−15%`, mul: 1.2, also: { outside: { cut: 0.15 } } },
+      { key: 'foresight', name: '天眼の輪', desc: `(ツルから)${BREAK_NAME}の一撃はATK+1000`, add: 1000 }],
     actions: {
-      rock:     { name: '閉じる輪',     rate: RATE.big },
-      scissors: { name: '終わらない夏', rate: RATE.max, noheal: 3 },
-      paper:    { name: '巻き取り',     rate: RATE.normal, heal: 3000 } } },
+      rock:     { name: '閉じる輪',     rate: RATE.big, up: { rate: RATE.max, when: 'inBreak', text: `${BREAK_NAME}中は極大` } },
+      scissors: { name: '終わらない夏', rate: RATE.normal, breakNow: 1 },
+      paper:    { name: '巻き取り',     rate: RATE.normal, heal: 1500 } } },
 ];
 addKajiChain(STORY_CHARS);   // 物語のカジの姿にも「連鎖する刻」
 // pub:第二章の仲間はみんなのキャラ(いつも ALL_CHARS に入れる)。それ以外(三章・四章)はマスターだけ
