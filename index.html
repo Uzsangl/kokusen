@@ -1617,7 +1617,7 @@ const SPECIAL_CHARS = [
   // 錨のタブに並ぶ解放キャラ(group)。陣営ボーナスの対象(bonusOk)。カジとは同じパーティに入れられない(sameAs)
   { id: 'p_kaji_shi', name: 'カジ【始】', faction: '錨', group: '錨', bonusOk: true, sameAs: 'kaji', role: '始まり', unlock: 'shiToki', hp: 9999, atk: 3600, dfs: 1400, phys: 1.5,
     traits: [
-      { key: 'breakGrow', name: '始の刻', desc: `${BREAK_NAME}するたびにATK+1000(刻紋。永続・重複可能)`, add: 1000 },
+      { key: 'breakGrow', name: '始の刻', desc: `${BREAK_NAME}するたびにATK+1000(刻紋。永続・重複可能。最大+3000)`, add: 1000, max: 3000 },
       { key: 'backwaterAll', name: '背水・始', desc: '残りHPが半分以下でATK+1000・DFS+1000', below: 0.5, add: 1000 } ],
     actions: {
       rock:     { name: '始の一閃', rate: RATE.huge },
@@ -3304,7 +3304,7 @@ function breakRallyCore(S, side, hand, log) {
   act(S, side, hand, log, true);
   // 特性「始の刻」:BREAKするたびに、ATKがずっと上がる
   const me = active(S.teams[side]), grow = traitOf(me, 'breakGrow');
-  if (grow && me.hp > 0) { trig(me, 'breakGrow'); me.growAtk = (me.growAtk || 0) + grow.add; log(`　${nameOf(me)}の「${grow.name}」:ATK+${grow.add}(合計+${me.growAtk})`); }
+  if (grow && me.hp > 0 && !(grow.max && (me.growAtk || 0) >= grow.max)) { trig(me, 'breakGrow'); me.growAtk = Math.min((me.growAtk || 0) + grow.add, grow.max || Infinity); log(`　${nameOf(me)}の「${grow.name}」:ATK+${grow.add}(合計+${me.growAtk}${grow.max && me.growAtk >= grow.max ? '。最大' : ''})`); }   // max:上限(プレイヤーのカジ【始】は+3000まで)
   // 特性「刻の連鎖」(カジ系):次のラリーは、どの技で勝ってもBREAK確定
   if (traitOf(me, 'afterBreak') && me.hp > 0) me.chainAt = S.rally + 1;
   // 特性「三刻の重ね」:BREAKで停止・跳躍・遡行を1回ずつ当てると、「時の外側」が消える
