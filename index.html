@@ -2620,6 +2620,13 @@ function cardEnter(S, side, log) {
     trig(c, 'enterPurge'); S.events.push({ type: 'mod', side: 1 - side, text: '強化消し', good: false });
     log(`　${nameOf(c)}の「${ep.name}」:${nameOf(fo)}の強化がすべて消えた`);
   }
+  const be = traitOf(c, 'bondEnter');   // レイ・素顔(仲間)の「迎えの約束」:パーティにカジ【迎】がいると、場に出たとき自分のATK+・対面のDFS−
+  if (be && t.cards.some((x) => x.ch.id === be.with)) {
+    c.atkBonus += be.atk; c.permAtk = (c.permAtk || 0) + be.atk; c.permName = be.name;
+    trig(c, 'bondEnter');
+    log(`　${nameOf(c)}の「${be.name}」:自分のATK+${be.atk}`);
+    if (fo && fo.hp > 0 && !traitOf(fo, 'void')) { fo.markDfs = (fo.markDfs || 0) - be.dfs; log(`　${nameOf(fo)}にDFSの刻印(DFS${fo.markDfs})`); }
+  }
   const wn = traitOf(c, 'wane');   // ゼノ【欠月】の「欠け」:場に出たとき、相手の全員の技を1つずつ欠けさせる
   if (wn && fo) {
     S.teams[1 - side].cards.forEach((x) => { if (x.result !== 'lose' && x.hp > 0) addKake(x); });
@@ -8280,7 +8287,8 @@ const STORY_CHARS = [
   { ...sChar('rei', 'st_rei_sugao', 'レイ・素顔', 'st_sugao', 1, 1), sameOk: ['rei'], rarity: 3, role: '素顔', hp: 9500, atk: 2700, dfs: 1500, phys: 1.0, trait: null,
     traits: [{ key: 'breakAmp', name: '素顔の刻', desc: `${BREAK_NAME}で与えるダメージ1.5倍`, mul: 1.5 },
       { key: 'outside', name: '仮面のない守り', desc: '受けるダメージ−15%', cut: 0.15 },
-      { key: 'paperGrow', name: '迎えられた素顔', desc: 'パーで勝つたびに、自分のATK+300(刻紋。永続。最大+3000)', v: 300, cap: 3000 }],
+      { key: 'paperGrow', name: '迎えられた素顔', desc: 'パーで勝つたびに、自分のATK+300(刻紋。永続。最大+3000)', v: 300, cap: 3000 },
+      { key: 'bondEnter', name: '迎えの約束', desc: 'パーティにカジ【迎】がいると、場に出たとき自分のATK+1500(刻紋。永続)・対面の相手のDFS−1500(刻印。永続)', with: 'st_kaji_mukae', atk: 1500, dfs: 1500 }],
     actions: {
       rock:     { name: '白紙',         rate: RATE.big, up: { rate: RATE.huge, when: 'rallyFrom', v: 7, text: '7ラリー目以降は特大' } },
       scissors: { name: '先消し',       rate: RATE.normal, seal: 1, mods: [foeAtk(600, 2)] },
