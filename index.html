@@ -3876,7 +3876,7 @@ function addKajiChain(list) {
   list.forEach((c) => {
     if (!/^カジ/.test(c.name || '')) return;
     const now = c.traits || (c.trait ? [c.trait] : []);   // 1つだけの特性(trait)も残す
-    if (!now.some((t) => t.key === 'afterBreak')) c.traits = [...now, KAJI_CHAIN];
+    if (!now.some((t) => t.key === 'afterBreak')) c.traits = [KAJI_CHAIN, ...now];   // 特性の一番上に出す
   });
 }
 addKajiChain([...CHARACTERS, ...SPECIAL_CHARS, ...GACHA_CHARS]);
