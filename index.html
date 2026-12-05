@@ -2218,6 +2218,8 @@ const STAGES = [
   set('s2_5', ['s2_4'], '「見届け役」をクリアすると');
   set('s2_6', ['s2_q4'], '「迎えの支度」をクリアすると');
   STAGES.find((x) => x.id === 's2_6').seeAfter = ['s2_4'];
+  // 二章のカケラ(初回/2回目から。サーバーの solo_rewards と同じ)
+  Object.entries({ s2a3: [100, 10], s2b3: [100, 10], s2c3: [100, 10], s2_4: [200, 20], s2_q4: [200, 20], s2_5: [1000, 40], s2_6: [1000, 40], s2_rush: [1000, 40] }).forEach(([id, rw]) => { STAGES.find((x) => x.id === id).reward = rw; });
   const s3 = ['s2a3', 's2b3', 's2c3'];   // ハジメ・揺:二章の★★★を3つともクリアすると仲間になる
   s3.forEach((id) => { STAGES.find((x) => x.id === id).joinsAll = { need: s3, ids: ['st_yuragi'] }; });   // 顔ぶれは「見届け役」をクリアした時点で分かる(挑めるのは「迎えの支度」のあと)
   set('s2_rush', ch2.filter((x) => !x.rush).map((x) => x.id), '二章のほかのステージをすべてクリアすると');
@@ -6014,7 +6016,14 @@ async function finale() {
       const got = [...(jOk && (!S.stage.viaJoin || S.viaChain) ? S.stage.joins || [] : []), ...(fj && S.rally <= fj.within && (!S.stage.viaJoin || S.viaChain) ? fj.ids : [])];   // viaJoin:続けて挑んだときだけ
       const ja = S.stage.joinsAll;   // joinsAll:決めたステージをすべてクリアしたとき(この勝ちでそろったとき)だけ仲間になる
       if (ja && firstClear && ja.need.every((id) => SOLO.cleared.includes(id))) got.push(...ja.ids);
-      if (got.length) await questUnlockFx(got);
+      if (IS_MASTER || S.stage.story !== 2) { if (got.length) await questUnlockFx(got); }   // マスター・三章四章(仮):その場の演出だけ(保存しない)
+      else {   // 第二章:仲間になるかはサーバーが判定して記録する(勝ちを記録したあと)
+        let ng = [];
+        try { await soloRewardOnce(); const run = S.soloRun && await S.soloRun;
+          if (run) { const c = await verRpc('story_claim', { p_run: run, p_rally: S.rally }); ng = c && Array.isArray(c.unlocked) ? c.unlocked : []; } } catch (e) { if (e.code === 'KV001') verOld(); }
+        if (ng.length) { soloUnlocked({ unlocked: ng }); await questUnlockFx(ng); }
+        else if (got.length && !accUid()) log('キャラが仲間になるのは、ログインしているときだけです');
+      }
     }   // 物語(仮):仲間になる(マスターは最初から使える)
     storyOutro();   // 物語(仮):勝ったあとの場面の一言
     if (S.stage && S.stage.chainOnly && S.chainGot && S.chainGot.length) await questUnlockFx(S.chainGot);   // ソロのゼノ【適応】:50%で仲間になる
@@ -7600,7 +7609,7 @@ const SOLO_GROUPS = {
 };
 let groupFmt = 'basic';
 // 章の鍵。二章:一章の★5(ゼノ)を倒すと開く(いまはマスターだけ)。三章・四章:まだ開いていない
-const CH2_PUBLIC = false;   // 二章をみんなに出すときは true
+const CH2_PUBLIC = true;   // 二章はみんなに出している(ver2.40〜)
 const chapterOpen = (g) => g === '1' || IS_MASTER || (g === '2' && (CH2_PUBLIC || IS_MASTER) && SOLO.cleared.includes('x5'));
 const chapterLockText = (g) => g === '2' ? (CH2_PUBLIC || IS_MASTER ? '第一章の★★★★★「始まりの前」でゼノを倒すと挑める' : '準備中') : 'まだ開いていません';
 // 二章の決戦:残党・村・寺の★〜★★★をすべてクリアすると挑める(見届け役の after と同じ)
@@ -8252,8 +8261,8 @@ function stageNoteHtml(st) {
   const from = st.chainFrom && STAGES.find((x) => x.id === st.chainFrom);
   const rule = (st.need ? `入れるキャラ:${st.need.map((id) => charById(id).name).join('・')}。` : '') + (st.ban ? `入れられないキャラ:${st.ban.map((id) => charById(id).name).join('・')}。` : '') + (st.joins && st.joins.length && !st.joinNeed ? `${st.viaJoin && st.chainFrom ? `${'★'.repeat(STAGES.find((x) => x.id === st.chainFrom).stars)}「${STAGES.find((x) => x.id === st.chainFrom).name}」に勝ったあと「${st.chainLabel || '続けて挑む'}」から` : ''}${st.rush ? '突破すると' : '勝つと'}、${st.joins.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinNeed ? `${st.joinNeed.map((id) => `${charById(id).name}(★${rarityOf(charById(id))})`).join('・')}を入れて勝つと、${(st.joins || []).map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinsAll ? `${st.joinsAll.need.map((id) => `「${STAGES.find((x) => x.id === id).name}」`).join('・')}をすべてクリアすると、${st.joinsAll.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.fastJoin ? `${st.fastJoin.within}ラリー以内で勝つと、${st.fastJoin.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}${st.joins && st.joins.length ? 'も' : 'が'}仲間になる。` : '') + (st.clearHp ? `ボスの残りHPを${Math.round(st.clearHp * 100)}%まで削ると、物語が進む。` : '');
   const nx = st.story && STAGES.find((x) => x.chainFrom === st.id && x.story);   // 物語:勝つと続けて挑めるステージ
-  if (st.story && !storySeen(st)) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」(仮) 敵:？(鍵が開くと分かる)。🔒${st.afterText}挑める。`;
-  if (st.story) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」(仮) 敵:${st.justice ? `？・？・？(ゼノの雑魚とジャスティス。顔ぶれは出てくるまで分からない)→${dispName(shown[shown.length - 1])}` : shown.map(dispName).join('・')}。${st.after && !corrOpen(st) ? `🔒${st.afterText}挑める。` : ''}${rule}${nx ? `勝つと、そのまま「${nx.name}」に続けて挑める。` : ''}${st.intro ? `<br>${escHtml(st.intro).replace(/\n/g, '<br>')}` : ''}`;
+  if (st.story && !storySeen(st)) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」${st.story === 2 ? '' : '(仮)'} 敵:？(鍵が開くと分かる)。🔒${st.afterText}挑める。`;
+  if (st.story) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」${st.story === 2 ? '' : '(仮)'} 敵:${st.justice ? `？・？・？(ゼノの雑魚とジャスティス。顔ぶれは出てくるまで分からない)→${dispName(shown[shown.length - 1])}` : shown.map(dispName).join('・')}。${st.after && !corrOpen(st) ? `🔒${st.afterText}挑める。` : ''}${rule}${nx ? `勝つと、そのまま「${nx.name}」に続けて挑める。` : ''}${st.intro ? `<br>${escHtml(st.intro).replace(/\n/g, '<br>')}` : ''}`;
   return st.quest
     ? `降臨「${st.name}」${'★'.repeat(st.stars)} ${questWhen()}。1階で門下生3体(顔ぶれは戦うまで分からない)、2階でボスの${st.foes.map((id) => ENEMIES[id]).pop().name}。${FORMATS[st.qfmt]}で組む。初回${SHARD_IC}${st.reward[0]}個・2回目から${st.reward[1]}個。クリアするたび${(st.drop * 100).toFixed(1).replace(/\.0$/, '')}%の確率で${st.foes.map((id) => ENEMIES[id]).pop().name}が手に入る。`
     : from
@@ -8382,7 +8391,7 @@ const inFormat = (ch, fmt = fmtNow()) => fmt === 'advance' || (!ch.gacha && !ch.
 function teamNg(ids, fmt = fmtNow()) {
   const cs = ids.map(charById);
   if (cs.some((c) => !c)) return 'キャラ情報が正しくありません';
-  if (MODE === 'pvp' && cs.some((c) => c.storyOnly)) return '物語(仮)のキャラは、対人では使えません';
+  if (MODE === 'pvp' && cs.some((c) => c.storyOnly && !c.pub)) return 'まだ出ていない章のキャラは、対人では使えません';
   if (cs.some((c) => !inFormat(c, fmt))) return `${FORMATS[fmt]}では使えないキャラが入っています`;
   if (highLimit() && cs.filter((c) => rarityOf(c) >= 4).length > HIGH_MAX) return '★4以上は1パーティに1枚までです';
   if (cs.some((c) => cs.some((o) => o !== c && (o.sameAs === c.id || c.sameAs === o.id) && !sameOk(c, o)))) return '同じ人物が入っています';
@@ -8409,14 +8418,14 @@ const sChar = (base, id, name, unlock, hpX, atkX) => { const c = ALL_CHARS.find(
   return { ...c, id, name, unlock, hp: Math.round(c.hp * hpX / 10) * 10, atk: Math.round(c.atk * atkX / 10) * 10, sameAs: c.sameAs || base, secret: null, secretUnlock: null, gacha: false, adv: false, bonusOk: true, storyOnly: true }; };   // ベーシックのキャラ(陣営ボーナスも付く)
 const STORY_CHARS = [
   // カジ【迎】(★4):コントロール。相手の流れを止めて、読み合いで迎え撃つ
-  { ...sChar('kaji', 'st_kaji_mukae', 'カジ【迎】', 'st_mukae', 1, 1), rarity: 4, role: 'コントロール', hp: 11000, atk: 2800, dfs: 4000, phys: 1.1, trait: null,
+  { ...sChar('kaji', 'st_kaji_mukae', 'カジ【迎】', 'st_mukae', 1, 1), pub: true, howGet: '村の連戦クエスト:★★★★「迎えの支度」に勝ち、そのまま「迎えに行く」にも勝つと仲間になる(ログインが必要)', rarity: 4, role: 'コントロール', hp: 11000, atk: 2800, dfs: 4000, phys: 1.1, trait: null,
     alsoFac: { faction: '零', boost: { with: 'st_rei_sugao', hp: 3500 } },
     traits: [{ ...MUKAE_KIT.traits[0], desc: '技を当てるたびに相手のATK−300(刻印。最大−1500)。じゃんけんで勝つと、相手のラリー数つきの強化を1つ消す', dispelOne: true },
       { key: 'bond', name: '迎えの縁', desc: 'このキャラは零の陣営としても扱う(零の陣営ボーナスも発動する)。パーティにレイ・素顔がいると効果アップ:陣営ボーナスがパーティ全員の最大HP+3500になる' },
       { key: 'soshiHimo', name: '蒼紫の紐', desc: '倒れたとき、次の番手がレイ(素顔も)なら、連勝+2で始まる', streak: 2 }],
     actions: { ...MUKAE_KIT.actions, rock: { ...MUKAE_KIT.actions.rock, selfPerm: { atk: 500 } } } },   // 仲間のグーは、勝つたびに自分のATKがずっと上がる
   // レイ・素顔(★3):仮面はもうないので変身しない。BREAKが強く、少し硬い
-  { ...sChar('rei', 'st_rei_sugao', 'レイ・素顔', 'st_sugao', 1, 1), sameOk: ['rei'], rarity: 3, role: '素顔', hp: 9500, atk: 2700, dfs: 1500, phys: 1.0, trait: null,
+  { ...sChar('rei', 'st_rei_sugao', 'レイ・素顔', 'st_sugao', 1, 1), pub: true, howGet: '村の連戦クエストで、「迎えに行く」を30ラリー以内に勝つと仲間になる(ログインが必要)', sameOk: ['rei'], rarity: 3, role: '素顔', hp: 9500, atk: 2700, dfs: 1500, phys: 1.0, trait: null,
     traits: [{ key: 'breakAmp', name: '素顔の刻', desc: `${BREAK_NAME}で与えるダメージ1.5倍・受けるダメージ−15%`, mul: 1.5, also: { outside: { cut: 0.15 } } },
       { key: 'paperGrow', name: '迎えられた素顔', desc: 'パーで勝つたびに、自分のATK+300(刻紋。永続。最大+3000)', v: 300, cap: 3000 },
       { key: 'bondEnter', name: '迎えの約束', desc: 'パーティにカジ【迎】がいると、場に出たとき自分のATK+1500(刻紋。永続)・対面の相手のDFS−1500(刻印。永続)', with: 'st_kaji_mukae', atk: 1500, dfs: 1500 }],
@@ -8450,17 +8459,17 @@ const STORY_CHARS = [
       paper:    { name: '矢返し・継', rate: RATE.normal, mods: [foeDfs(1000, 3)] } } },
   // ----- 二章の新しい仲間(零)。元のキャラの上位互換にならないよう、どこかを削ってどこかを伸ばす -----
   // モト・破戒(★3):守りと回復を捨てて、BREAKで場をひっくり返す
-  { ...sChar('moto', 'st_moto_hakai', 'モト・破戒', 'st_hakai', 1, 1), rarity: 3, role: 'BREAKで白紙', hp: 12000, atk: 2800, dfs: 1400, phys: 1.0, trait: null,
+  { ...sChar('moto', 'st_moto_hakai', 'モト・破戒', 'st_hakai', 1, 1), pub: true, howGet: '第二章「ボスラッシュ2」を突破すると仲間になる(ログインが必要)', rarity: 3, role: 'BREAKで白紙', hp: 12000, atk: 2800, dfs: 1400, phys: 1.0, trait: null,
     traits: [{ key: 'unbreak', name: '破戒', desc: `${BREAK_NAME}で受けるダメージ半減`, cut: 0.5 },
       { key: 'breakReset', name: '白紙に戻す', desc: `自分が${BREAK_NAME}したとき、場の相手の強化と弱体をすべて消し、ステータスを最初に戻す(陣営ボーナスは残る)` }],
     actions: { ...pAct('moto'), paper: { name: '原点回帰', rate: RATE.normal, cleanse: 1 } } },
   // ハジメ・揺(★3):大きな回復と攻撃を削って、じわじわ粘る
-  { ...sChar('hajime', 'st_hajime_yura', 'ハジメ・揺', 'st_yuragi', 1, 1), rarity: 3, role: '粘り', hp: 13000, atk: 1500, dfs: 1400, phys: 1.0, trait: null,
+  { ...sChar('hajime', 'st_hajime_yura', 'ハジメ・揺', 'st_yuragi', 1, 1), pub: true, howGet: '第二章の★★★(霞の番・白紙の石板・ほどけた包帯)をすべてクリアすると仲間になる(ログインが必要)', rarity: 3, role: '粘り', hp: 13000, atk: 1500, dfs: 1400, phys: 1.0, trait: null,
     traits: [{ key: 'regen', name: '揺り戻し', desc: 'ラリーが終わるたびにHP800回復', heal: 800 },
       { key: 'lowGuard', name: 'ほどけない包帯', desc: '残りHPが半分以下のとき、受けるダメージ−25%', below: 0.5, cut: 0.25 }],
     actions: { ...pAct('hajime'), paper: { name: '無傷', rate: RATE.normal, heal: 1000, cure: 1 } } },
   // ウロ・叛(★4):古傷をなくして、数え線と時蝕で粘る。レイとは同じパーティに入れない
-  { ...sChar('uro', 'st_uro_han', 'ウロ・叛', 'st_han', 1, 1), clash: ['rei'], rarity: 4, role: '数え線', hp: 13000, atk: 3500, dfs: 1500, phys: 1.0, trait: null,
+  { ...sChar('uro', 'st_uro_han', 'ウロ・叛', 'st_han', 1, 1), pub: true, howGet: '第二章 決戦★★★★★「数え終わらぬ者」に勝つと仲間になる(ログインが必要)', clash: ['rei'], rarity: 4, role: '数え線', hp: 13000, atk: 3500, dfs: 1500, phys: 1.0, trait: null,
     traits: [{ key: 'countLine', name: '数え線', desc: '相手が同じ手を出すたびに、その手の技で受けるダメージが減る(2回目から1回につき−6%、最大−60%)', v: 0.06, cap: 0.6 },
       { key: 'breakHeal', name: '叛の息', desc: `自分が${BREAK_NAME}したとき、HP2000回復`, heal: 2000 }],
     actions: {
@@ -8518,9 +8527,11 @@ const STORY_CHARS = [
       paper:    { name: '巻き取り',     rate: RATE.normal, heal: 3000 } } },
 ];
 addKajiChain(STORY_CHARS);   // 物語のカジの姿にも「連鎖する刻」
+// pub:第二章の仲間はみんなのキャラ(いつも ALL_CHARS に入れる)。それ以外(三章・四章)はマスターだけ
 function storyCharsOn(on) {
-  STORY_CHARS.forEach((c) => { const i = ALL_CHARS.indexOf(c); if (on && i < 0) ALL_CHARS.push(c); if (!on && i >= 0) ALL_CHARS.splice(i, 1); });
+  STORY_CHARS.forEach((c) => { const want = on || c.pub, i = ALL_CHARS.indexOf(c); if (want && i < 0) ALL_CHARS.push(c); if (!want && i >= 0) ALL_CHARS.splice(i, 1); });
 }
+storyCharsOn(false);   // 読み込み時:二章の仲間だけ足しておく
 const charGroup = (ch) => ch.group || (SPECIAL_CHARS.includes(ch) ? '隔絶' : ch.faction);
 // 解放キャラを使えるか(称号を解放したアカウントでログインしているとき)
 // テスト用のマスターアカウント:メールアドレスのハッシュ(SHA-256)が MASTER_HASHES にあるアカウントは、全キャラを使える(保存はしない)
@@ -8556,7 +8567,7 @@ function soloUnlocked(r) { if (r && Array.isArray(r.unlocked) && r.unlocked.leng
 const unlockHas = (id) => (UNL.ready ? UNL.ids.includes(id) : myTitles().includes(id));
 const charUnlocked = (ch) => IS_MASTER || (ch.gacha ? gachaOwned(ch.id) > 0 : !ch.unlock || unlockHas(ch.unlock));
 // 解放キャラの条件の書き方(隠し称号は、解放するまで名前を伏せる)
-const unlockText = (ch) => { if (ch.gacha) return 'ガチャで手に入れると使える(ログインが必要)'; if (ch.unlock === 'kasane') return '共闘降臨★4で勝つと25%で仲間になる(ログインが必要)'; if (ch.unlock === 'xeno_adapt') return '共闘降臨★5で勝つと確定で仲間になる。刻の回廊★5「巻き戻らぬ刻」のあと、まれに続けてソロで挑めて、勝つと50%で仲間になる(ログインが必要)'; const t = titleOf(ch.unlock); if (!t) return '降臨で仲間にすると使える(ログインが必要)'; return `称号「${t.hidden ? '？？？' : t.name}」${t.hidden ? '(隠し称号)' : ''}を解放すると使える(ログインが必要)`; };
+const unlockText = (ch) => { if (ch.howGet) return ch.howGet; if (ch.gacha) return 'ガチャで手に入れると使える(ログインが必要)'; if (ch.unlock === 'kasane') return '共闘降臨★4で勝つと25%で仲間になる(ログインが必要)'; if (ch.unlock === 'xeno_adapt') return '共闘降臨★5で勝つと確定で仲間になる。刻の回廊★5「巻き戻らぬ刻」のあと、まれに続けてソロで挑めて、勝つと50%で仲間になる(ログインが必要)'; const t = titleOf(ch.unlock); if (!t) return '降臨で仲間にすると使える(ログインが必要)'; return `称号「${t.hidden ? '？？？' : t.name}」${t.hidden ? '(隠し称号)' : ''}を解放すると使える(ログインが必要)`; };
 // 押す・長押しを分ける(長押し、またはパソコンの右クリックで詳細を出す)
 function bindPress(el, onTap, onLong) {
   let timer = null, long = false, sx = 0, sy = 0;
@@ -8639,9 +8650,11 @@ async function chainRoll() {
 }
 function stageStamina(st) {
   if (!st || st.kr) return null;
+  if (st.rush && st.story) return { cost: 25, exp: 3000 };   // ボスラッシュ2
   if (st.rush) return { cost: 25, exp: 2000 };
   if (st.chainOnly) return { cost: 0, exp: 2000 };
-  if (st.story) return null;   // 物語(仮)はスタミナなし   // 続けて挑むゼノ【適応】:スタミナは使わない
+  if (st.story && st.story !== 2) return null;   // 三章・四章(仮)はスタミナなし
+  if (st.id === 's2_6') return { cost: 0, exp: 2000 };   // 連戦の2戦目はスタミナなし   // 続けて挑むゼノ【適応】:スタミナは使わない
   if (st.id === 'x5') return { cost: 25, exp: 1000 };    // ベーシックのゼノ「始まりの前」
   if (st.id === 'r4_5') return { cost: 25, exp: 3000 };  // 刻の回廊「天眼の果て」
   if (st.coop) return { cost: 25, exp: 2000 };   // 共闘降臨(表記は★4。消費と経験値は★5と同じ)
