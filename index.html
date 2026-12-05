@@ -5292,7 +5292,9 @@ async function sakibareRainbowFx() {
 // ===== BREAKのあとに降ってくるガラスの破片(最後の1枚に顔が映る)=====
 // 割れたあと、小さめの破片6個と大きな破片1枚が、縦の軸(85度)まわりに回りながら上から降ってくる。
 // 大きな破片が真ん中を通るあいだはスロー。その面に、BREAKしたキャラの顔が映る(こちらは青、相手は紫で左右逆)。
-// 映る顔:ふつうはそのキャラ自身。カジ・カジ【始】はナギ、レイはアワイ、ツル・ツル・天眼は目が赤く光るツル・天眼
+// 映る顔:ふつうはそのキャラ自身。カジはどの姿でも(【始】【迎】【今】【刻破】・ボスのカジも)ナギ、レイはアワイ、ツル・ツル・天眼は目が赤く光るツル・天眼
+// カジのどの姿か(プレイヤーのカジ系は sameAs が kaji。ボスのカジは名前で見分ける)
+const isKajiCh = (ch) => !!ch && (ch.id === 'kaji' || ch.sameAs === 'kaji' || /^カジ/.test(ch.name || ''));
 const GlassFall = (() => {
   const VW = 780, VH = 1520, F = 1400, CAMZ = 1400;   // 決まった大きさの仮の画面で計算して、実際の画面に合わせて縮める
   const FACE_OF = { kaji: 'nagi', p_kaji_shi: 'nagi', rei: 'awai', tsuru: 'tsuru_red', p_tsuru_ten: 'tsuru_red' };
@@ -5300,7 +5302,7 @@ const GlassFall = (() => {
   const load = (src) => imgs[src] || (imgs[src] = new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; }));
   // 映る顔の絵(ふちをぼかして、四角く見えないようにする)
   async function faceOf(ch) {
-    const key = FACE_OF[ch.id] || ICON_ALIAS[ch.id] || ch.id;
+    const key = (isKajiCh(ch) ? 'nagi' : FACE_OF[ch.id]) || ICON_ALIAS[ch.id] || ch.id;
     let im, crop;
     if (key === 'nagi') { im = await load('img/nagi-face.webp'); crop = [0, 0, 512, 512]; }
     else {
@@ -10252,7 +10254,7 @@ async function preloadMatch(S) {
     const ch = c.ch, b = ICON_ALIAS[ch.id] || ch.id;
     if (ICON_IDS.has(b)) srcs.add(faceSrc(b));
     if (ICON_FORM[b] && ICON_IDS.has(ICON_FORM[b])) srcs.add(faceSrc(ICON_FORM[b]));
-    const gf = { kaji: 'img/nagi-face.webp', p_kaji_shi: 'img/nagi-face.webp', rei: faceSrc('awai'), tsuru: faceSrc('tsuru2'), p_tsuru_ten: faceSrc('tsuru2') }[ch.id];
+    const gf = isKajiCh(ch) ? 'img/nagi-face.webp' : { kaji: 'img/nagi-face.webp', p_kaji_shi: 'img/nagi-face.webp', rei: faceSrc('awai'), tsuru: faceSrc('tsuru2'), p_tsuru_ten: faceSrc('tsuru2') }[ch.id];
     glass.add(gf || (ICON_IDS.has(b) ? faceSrc(b) : null));
     words.add(nameOf(c)); words.add(ch.name);
     HAND_KEYS.forEach((h) => ch.actions[h] && words.add(ch.actions[h].name));

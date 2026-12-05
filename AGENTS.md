@@ -88,7 +88,7 @@ Codex や Claude Code などのAIエージェントが、このリポジトリ�
   - 字は Google Fonts の Zen Kaku Gothic New(900)。`CUT_FONT` で差し替えられる。文字ごとに読み込むので、出す文字を指定して `document.fonts.load` してから描く。
   - 字間は見た目でそろえる(`inkLayout`。【】「」のすき間が広くならない)。文字の中に光の筋が流れ、大きいところから沈んで弾んで止まる。
   - キャラの絵は大きい顔の絵 `img/face/<id>.webp`(`FACE_HI`・`faceSrc`)。試合の前に `preloadMatch` で読み込む。
-- **BREAK のガラス**:`GlassFall.play(ch, foe, opt)`。割れたあと破片が降り、最後の大きい破片に顔が映る(`FACE_OF`:カジ系→ナギ、レイ→アワイ、ツル系→赤い目のツル)。こちら青・相手紫。
+- **BREAK のガラス**:`GlassFall.play(ch, foe, opt)`。割れたあと破片が降り、最後の大きい破片に顔が映る(`FACE_OF`:カジ系→ナギ(どの姿も。`isKajiCh()` は sameAs が kaji か名前が「カジ」で始まる)、レイ→アワイ、ツル系→赤い目のツル)。こちら青・相手紫。
 - **ガチャ**:★5が入っているときは板のひびのプチュンなし。割れたあとの破片にナギが映れば★5確定(★5の33%、`GACHA_NAGI_RATE`)。
 - **効果音**:`Sound`(WebAudio で合成)。技のカットインは `Sound.wazaCut(lv)`(白0〜赤4。どの色も「シャーン+チャラララン」で、上の色ほど音が増えて高くなる)。曲は `Bgm`。
 
