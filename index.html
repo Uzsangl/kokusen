@@ -2911,7 +2911,9 @@ function act(S, side, hand, log, isBreak) {
   const lsk = traitOf(w, 'lateStreak');   // レイ・素顔(ボス)の「素顔の決意」:場に出て決めたラリー目以降、どの技にも連勝+1
   if (lsk && !isBreak && w.turn >= lsk.from && w.hp > 0 && !(wt.lockN > 0)) { wt.streak += lsk.add; trig(w, 'lateStreak'); log(`　${nameOf(w)}の「${lsk.name}」:連勝+${lsk.add}`); }
   if (a.streakLock) { lt.lockN = Math.max(lt.lockN || 0, a.streakLock + 1); S.events.push({ type: 'mod', side: 1 - side, text: '連勝止め', good: false }); log(`　${lt.label}は${a.streakLock}ラリーのあいだ連勝がたまらない`); }   // カジ【迎】の「引き寄せ」(このラリーの終わりに1減るので+1)
-  if ((a.breakNow || (a.breakBelow && w.hp <= w.max * a.breakBelow)) && !isBreak && w.hp > 0) wt.forceBreak = true;   // breakBelow:残りHPがその割合以下のときだけ BREAK確定   // この技で勝つと、連勝の数に関係なく BREAK
+  const chain = !isBreak && w.chainAt === S.rally && traitOf(w, 'afterBreak');   // 「刻の連鎖」:BREAKした次のラリーに勝った
+  if (chain && w.hp > 0) { trig(w, 'afterBreak'); log(`　${nameOf(w)}の「${chain.name}」:${BREAK_NAME}確定`); }
+  if ((a.breakNow || chain || (a.breakBelow && w.hp <= w.max * a.breakBelow)) && !isBreak && w.hp > 0) wt.forceBreak = true;   // breakBelow:残りHPがその割合以下のときだけ BREAK確定   // この技で勝つと、連勝の数に関係なく BREAK
   if (a.resetStreak) { lt.streak = 0; lt.keep = false; log(`　${lt.label}の連勝が0に戻された`); }
   if (a.seal) lt.sealed = true;
   const kn = traitOf(w, 'knot');   // ゼノ【結目】の「結び目」:どの技も連勝封じ(moyai:true ならモヤイが場にいる間は封じない)
@@ -3303,6 +3305,8 @@ function breakRallyCore(S, side, hand, log) {
   // 特性「始の刻」:BREAKするたびに、ATKがずっと上がる
   const me = active(S.teams[side]), grow = traitOf(me, 'breakGrow');
   if (grow && me.hp > 0) { trig(me, 'breakGrow'); me.growAtk = (me.growAtk || 0) + grow.add; log(`　${nameOf(me)}の「${grow.name}」:ATK+${grow.add}(合計+${me.growAtk})`); }
+  // 特性「刻の連鎖」(カジ系):次のラリーは、どの技で勝ってもBREAK確定
+  if (traitOf(me, 'afterBreak') && me.hp > 0) me.chainAt = S.rally + 1;
   // 特性「三刻の重ね」:BREAKで停止・跳躍・遡行を1回ずつ当てると、「時の外側」が消える
   const foe = active(S.teams[1 - side]);
   // ウロ・叛の「叛の息」:BREAKしたら回復する
@@ -3866,6 +3870,16 @@ function shuffled(arr) {
   }
   return a;
 }
+// カジ系の共通の特性「刻の連鎖」:BREAKした次のラリーは、どの技で勝ってもBREAK確定(プレイヤーのカジ系すべて。ボスには付けない)
+const KAJI_CHAIN = { key: 'afterBreak', name: '刻の連鎖', desc: `${BREAK_NAME}した次のラリーは、どの技で勝っても${BREAK_NAME}確定` };
+function addKajiChain(list) {
+  list.forEach((c) => {
+    if (!/^カジ/.test(c.name || '')) return;
+    const now = c.traits || (c.trait ? [c.trait] : []);   // 1つだけの特性(trait)も残す
+    if (!now.some((t) => t.key === 'afterBreak')) c.traits = [...now, KAJI_CHAIN];
+  });
+}
+addKajiChain([...CHARACTERS, ...SPECIAL_CHARS, ...GACHA_CHARS]);
 // </logic>
 
 // ===== 画面 =====
@@ -8445,6 +8459,7 @@ const STORY_CHARS = [
       scissors: { name: '終わらない夏', rate: RATE.max, noheal: 3 },
       paper:    { name: '巻き取り',     rate: RATE.normal, heal: 3000 } } },
 ];
+addKajiChain(STORY_CHARS);   // 物語のカジの姿にも「刻の連鎖」
 function storyCharsOn(on) {
   STORY_CHARS.forEach((c) => { const i = ALL_CHARS.indexOf(c); if (on && i < 0) ALL_CHARS.push(c); if (!on && i >= 0) ALL_CHARS.splice(i, 1); });
 }
