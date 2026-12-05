@@ -6417,6 +6417,7 @@ async function pvpInit() {
 
 // 合言葉を入れて部屋に入る
 function pvpJoin(codeArg) {
+  if (FORMAT !== 'advance') { PVP.rndFmt0 = PVP.rndFmt0 || FORMAT; FORMAT = 'advance'; }   // 対人(フリー・プラベ・ランク)はいつもアドバンス。ソロで選んでいた区分けは、抜けたら元に戻す
   const code = codeArg || $('roomCode').value.trim();
   if (!/^[0-9a-zA-Z]{2,12}$/.test(code)) { pvpStatus('合言葉は、英数字2〜12文字で入れてください。'); return; }
   if (PVP.room && PVP.room.join && (PVP.code !== code || !PVP.room.connected())) PVP.room.join(code);   // 直接つなぐ方式では、ここで部屋を開く・参加する
@@ -9825,7 +9826,7 @@ function pickInfoText() {
 // レート戦・フリー戦がそろっているか。そろっていなければ理由を返す
 function pvpKindNg(fp) {
   if (!fp || !fp.k) return '';
-  if (fp.fm && fp.fm !== FORMAT && !PVP.rank) return `相手は「${FORMATS[fp.fm] || fp.fm}」を選んでいます。部屋を出て、ベーシック/アドバンスをそろえて入り直してください。`;
+  if (fp.fm && fp.fm !== 'advance' && !PVP.rank) return '相手のゲームが古い版です(対人はすべてアドバンス)。相手にページを開き直してもらってください。';
   if (fp.k !== PVP.kind) return `相手は「${fp.k === 'rated' ? 'ランク' : fp.k === 'random' ? 'フリー' : 'プラベ'}」を選んでいます。部屋を出て、同じ種類にそろえて入り直してください。`;
   if (PVP.kind === 'rated' && !fp.acc) return '相手がログインしていません。ランク戦は、二人ともログインが必要です。';
   if (PVP.kind === 'rated' && ACC.profile && fp.acc && fp.acc.id === ACC.profile.id) return '同じアカウントどうしでは、ランク戦はできません。';
