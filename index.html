@@ -756,6 +756,9 @@
   /* SEC:暗転して、10本の針が回る */
   .gsec { position: fixed; inset: 0; z-index: 8; background: #000; display: flex; align-items: center; justify-content: center; }
   .gsec.hidden { display: none; }
+  /* カジの告知の白いプチュン:勝つときのプチュンと同じ形・同じ収束点(横50%・縦40%)で、白く速く */
+  .gsec.kajiPu { z-index: 96; background: transparent; filter: grayscale(1) brightness(1.15); }
+  .gsec.kajiPu b::before, .gsec.kajiPu b::after { animation-duration: .3s; }
   /* プチュン:オレンジの閃光(主人公の色) → 上下からつぶれて横一本の光の筋 → 筋が縮み、中心のひし形の光だけが残って消える */
   .gsec b { position: absolute; inset: 0; pointer-events: none; }
   .gsec b::before { content: ''; position: absolute; inset: 0; transform-origin: 50% 40%;
@@ -5459,7 +5462,7 @@ async function shatter(violet, at, onBreak, instant) {
 }
 
 // カジ系のBREAK告知:「連鎖する刻」でBREAKがそろった瞬間(BREAKした次のラリーに勝ったとき)に、一発告知として出す縦長の動画
-// (白いプチュン → 虹色のネオンのカジが「ブレーーーイク!」と吠える)。カジ【始】【迎】【今】【刻破】も同じ。
+// (白いプチュン(画面の重ね。勝つときのプチュンと同じ収束点) → 虹色のネオンのカジが「ブレーーーイク!」と吠える)。カジ【始】【迎】【今】【刻破】も同じ。
 // このあとは、いつもどおり 技 → ひび → 割れる → 破片 → 虹(紫)のBREAKカットイン。
 const KajiNotice = (() => {
   const SRC = 'img/fx/kaji_break_notice.mp4';
@@ -5481,6 +5484,9 @@ const KajiNotice = (() => {
       const x = el();
       x.currentTime = 0; x.muted = !FX.sound; x.volume = Math.max(0, Math.min(1, FX.seVol));
       x.style.display = 'block';
+      // 動画の最初の0.3秒は黒い画面とプチュンの音だけ。その上に、勝つときと同じ収束点の白いプチュンを重ねる
+      const pu = document.createElement('div'); pu.className = 'gsec kajiPu'; pu.innerHTML = '<b></b>'; document.body.appendChild(pu);
+      setTimeout(() => pu.remove(), 330);
       Bgm.duck(true);
       let ok = true;
       try { await x.play(); } catch (e) { try { x.muted = true; await x.play(); } catch (e2) { ok = false; } }
