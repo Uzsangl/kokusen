@@ -5221,7 +5221,7 @@ const setResult = (t) => { $('result').textContent = t; };
 function before() {
   return {
     cards: S.teams.map(active), hp: S.teams.map((t) => active(t).hp),
-    streak: S.teams.map((t) => t.streak), bouts: S.bouts, no: S.teams[0].idx + 1,
+    streak: S.teams.map((t) => t.streak), breakReady: S.teams.map((t) => !!t.breakReady), bouts: S.bouts, no: S.teams[0].idx + 1,
   };
 }
 function outcome(b) {
@@ -5443,6 +5443,40 @@ async function shatter(violet, at, onBreak, instant) {
   Particles.shards(o.x, o.y, violet ? COLORS.glassViolet : COLORS.glass);
   await sleep(380);
 }
+
+// カジ系のBREAK告知:じゃんけんに勝ってBREAKがそろった瞬間に、一発告知として出す縦長の動画
+// (白いプチュン → 虹色のネオンのカジが「ブレーーーイク!」と吠える)。カジ【始】【迎】【今】【刻破】も同じ。
+// このあとは、いつもどおり 技 → ひび → 割れる → 破片 → 虹(紫)のBREAKカットイン。
+const KajiNotice = (() => {
+  const SRC = 'img/fx/kaji_break_notice.mp4';
+  let v = null;
+  const el = () => {
+    if (v) return v;
+    v = document.createElement('video');
+    v.src = SRC; v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', '');
+    v.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:95;display:none;';
+    document.body.appendChild(v);
+    return v;
+  };
+  const isKaji = (ch) => !!ch && /^カジ/.test(ch.name || '');
+  return {
+    isKaji,
+    preload() { try { el().load(); } catch (e) { /* 読み込めなくても試合は進む */ } },
+    async play() {
+      if (REDUCE || FX.short) return false;
+      const x = el();
+      x.currentTime = 0; x.muted = !FX.sound; x.volume = Math.max(0, Math.min(1, FX.seVol));
+      x.style.display = 'block';
+      Bgm.duck(true);
+      let ok = true;
+      try { await x.play(); } catch (e) { try { x.muted = true; await x.play(); } catch (e2) { ok = false; } }
+      if (ok) await new Promise((done) => { const t = setTimeout(done, 4500); x.onended = () => { clearTimeout(t); done(); }; });
+      x.pause(); x.style.display = 'none';
+      Bgm.duck(false);
+      return ok;
+    },
+  };
+})();
 
 // プチュン:最後の敵を倒す一撃(勝ちが決まる一撃)のときだけの確定演出。ガチャのプチュンと同じ見た目と音
 // 流れ:じゃんけんに勝つ → 技名のカットイン → ダメージ表示 → HPゲージが空になる → ここ → 「撃破!」
@@ -5997,6 +6031,9 @@ async function normalRally(hand, cpuHand, why) {
   if (FX.sakibare && side === 0 && !S.spectate && Math.random() < SAKIBARE_RATE) await sakibareFx();
   await transformFx(o);
   await spin(hand, cpuHand, pickHeat(side, o, S.teams[0].breakReady), reach);
+  // カジ系がじゃんけんに勝ってBREAKがそろった瞬間:一発告知の動画
+  S.kajiNotice = side >= 0 && S.teams[side].breakReady && !b.breakReady[side] && KajiNotice.isKaji(b.cards[side].ch) ? side : -1;
+  if (S.kajiNotice >= 0 && !(await KajiNotice.play())) S.kajiNotice = -1;
 
   if (side < 0) {
     setStage('', 'あいこ');
@@ -6022,7 +6059,7 @@ async function normalRally(hand, cpuHand, why) {
     await GlassFall.play(active(S.teams[0]).ch, false);   // 降ってくる破片に顔が映る(こちらは青)
     freeze(true);
     Sound.breakIn();
-    Sound.breakVoice(active(S.teams[0]).ch);   // カットインが出る瞬間に「ブレイク」
+    if (S.kajiNotice !== 0) Sound.breakVoice(active(S.teams[0]).ch);   // カットインが出る瞬間に「ブレイク」(カジの告知で吠えたときは重ねない)
     await WazaCut.play(null, BREAK_NAME, 'rainbow', 1700);   // こちらのBREAKは虹。キャラなしで大きく
     setStage('heat4', '');
     $('cue').innerHTML = S.spectate ? `<span class="rainbow">${escHtml(S.teams[0].label)}の${BREAK_NAME}!</span>` : `<span class="rainbow">${BREAK_NAME}! 好きな手を選べ</span>`;
@@ -6071,7 +6108,7 @@ async function cpuBreak(forced) {
   await GlassFall.play(active(S.teams[1]).ch, true);   // 相手のBREAK:紫で左右逆、相手のキャラの顔が映る
   freeze(true);
   Sound.breakIn();
-  Sound.breakVoice(active(S.teams[1]).ch);
+  if (S.kajiNotice !== 1) Sound.breakVoice(active(S.teams[1]).ch);
   await WazaCut.play(null, BREAK_NAME, 'purple', 1600, true);   // 相手のBREAKは紫(左右逆)
   const b = before();
   const pickB = () => (S.cpuLevel >= 2 ? aiBreakHand(S, 1) : pickBreakHand(S, 1));
@@ -10185,6 +10222,7 @@ async function preloadMatch(S) {
     HAND_KEYS.forEach((h) => ch.actions[h] && words.add(ch.actions[h].name));
     (ch.traits || []).forEach((tr) => tr.name && words.add(`「${tr.name}」${tr.desc || ''}`));
   }
+  if (S.teams.some((t) => t.cards.some((c) => KajiNotice.isKaji(c.ch)))) KajiNotice.preload();   // カジのBREAK告知の動画
   const job = Promise.all([WazaCut.preload([...srcs], [...words].join('')), ...[...glass].filter(Boolean).map((src) => GlassFall.load(src))]);
   let box = null;
   const tm = setTimeout(() => {
