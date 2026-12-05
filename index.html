@@ -3929,10 +3929,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms * FX.speed));
 
 // ----- 音(WebAudioで合成。音声ファイルは使わない) -----
 const Sound = (() => {
-  // 効果音はWebAudioで合成する。ガチャのプチュンだけは音声ファイル(SE_FILES)を使う。
+  // 効果音はWebAudioで合成する。ガチャのプチュン・BREAKの破片が降る音・BREAKのボイスだけは音声ファイル(SE_FILES)を使う。
   // パチスロの「レバー → リール回転 → 停止 → 予告音 → 告知音 → ファンファーレ」という流れを意識した、この作品用の音。
   let ctx = null, master = null, on = true;
-  const SE_FILES = { puchun: 'se/puchun.mp3' }, smp = {}, smpLoading = {};
+  const SE_FILES = {
+    puchun: 'se/puchun.mp3',
+    glassFall: 'se/glassfall_player.mp3', glassFallFoe: 'se/glassfall_foe.mp3',   // BREAKの破片が降る音(こちら・相手。破片の動きの長さに合わせてある)
+    vKaji: 'se/voice/break_kaji.mp3', vRei: 'se/voice/break_rei.mp3', vTsuru: 'se/voice/break_tsuru.mp3', vXeno: 'se/voice/break_xeno.mp3',   // BREAKのボイス(ややエコー付き)
+  }, smp = {}, smpLoading = {};
   const LEVEL = 0.55;
   function ac() {
     if (!ctx) {
@@ -4127,7 +4131,22 @@ const Sound = (() => {
       tone(1250, 0.5, { type: 'sine', vol: 0.4, to: 320 });
       tone(2500, 0.4, { type: 'sine', vol: 0.06, to: 640 });
     },
-    // 音声ファイルの効果音を先に読み込んでおく(ガチャを開いたときに呼ぶ)
+    // 音声ファイルの効果音を鳴らす(読み込みが間に合っていなければ鳴らさない)
+    file(k, vol = 1) {
+      const c = ac(); if (!c || !on || !smp[k]) return;
+      const s = c.createBufferSource(), g = c.createGain();
+      s.buffer = smp[k]; g.gain.value = vol; s.connect(g); g.connect(master); s.start();
+    },
+    // BREAKの虹・紫のカットインと同時に、そのキャラが「ブレイク」と言う。
+    // 姿が変わっても同じ声(カジ系・レイ系・ツル系・ゼノ系)。ツル(メビウス)・メビウス・ほかのゼノ【〇〇】は未定なので鳴らさない
+    breakVoice(ch) {
+      const n = ch && ch.name || '';
+      const k = /^カジ/.test(n) ? 'vKaji' : /^レイ/.test(n) ? 'vRei'
+        : /^ツル/.test(n) && !/メビウス/.test(n) ? 'vTsuru'
+        : /^ゼノ(・精神離脱体|【適応】(・精神離脱体)?)?$/.test(n) ? 'vXeno' : null;
+      if (k) this.file(k, 1.4);
+    },
+    // 音声ファイルの効果音を先に読み込んでおく(ガチャを開いたとき・試合の前に呼ぶ)
     preload() {
       const c = ac(); if (!c) return;
       for (const [k, url] of Object.entries(SE_FILES)) {
@@ -5307,6 +5326,7 @@ const GlassFall = (() => {
   // ch:映すキャラ(null なら誰も映さない)。opt.nagi:ナギを映す(ガチャの★5濃厚)
   async function play(ch, foe, opt = {}) {
     if (REDUCE || FX.short) return;
+    if (!opt.quiet) Sound.file(foe ? 'glassFallFoe' : 'glassFall');   // 破片が降る音(停止音とブーンと響く低音入り)
     const face = opt.nagi ? await faceOf({ id: 'kaji' }) : ch ? await faceOf(ch) : null;
     const cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
@@ -6002,6 +6022,7 @@ async function normalRally(hand, cpuHand, why) {
     await GlassFall.play(active(S.teams[0]).ch, false);   // 降ってくる破片に顔が映る(こちらは青)
     freeze(true);
     Sound.breakIn();
+    Sound.breakVoice(active(S.teams[0]).ch);   // カットインが出る瞬間に「ブレイク」
     await WazaCut.play(null, BREAK_NAME, 'rainbow', 1700);   // こちらのBREAKは虹。キャラなしで大きく
     setStage('heat4', '');
     $('cue').innerHTML = S.spectate ? `<span class="rainbow">${escHtml(S.teams[0].label)}の${BREAK_NAME}!</span>` : `<span class="rainbow">${BREAK_NAME}! 好きな手を選べ</span>`;
@@ -6050,6 +6071,7 @@ async function cpuBreak(forced) {
   await GlassFall.play(active(S.teams[1]).ch, true);   // 相手のBREAK:紫で左右逆、相手のキャラの顔が映る
   freeze(true);
   Sound.breakIn();
+  Sound.breakVoice(active(S.teams[1]).ch);
   await WazaCut.play(null, BREAK_NAME, 'purple', 1600, true);   // 相手のBREAKは紫(左右逆)
   const b = before();
   const pickB = () => (S.cpuLevel >= 2 ? aiBreakHand(S, 1) : pickBreakHand(S, 1));
@@ -8935,7 +8957,7 @@ function gachaShow(r, rates = GACHA_RATES) {
       const at = e && e.clientX ? { x: e.clientX, y: e.clientY } : null;
       await shatter(paneLv >= 4, at || center(pane), () => pane.classList.add('gone'), true);   // 3回目のタップと同時に割れる
       // 降ってくるガラスの破片。ふだんは何も映らない。★5のときに、ナギが映る(★5確定)
-      if (!skipped) await GlassFall.play(null, false, { nagi: r.some((x) => x.c.rarity >= 5) && Math.random() < GACHA_NAGI_RATE / (1 - GACHA_INSTANT_RATE) });
+      if (!skipped) await GlassFall.play(null, false, { quiet: true, nagi: r.some((x) => x.c.rarity >= 5) && Math.random() < GACHA_NAGI_RATE / (1 - GACHA_INSTANT_RATE) });
       if (!skipped) reveal();
     };
     // 押した瞬間にプチュン:板を出さずに暗転 → そのままめくる画面へ
