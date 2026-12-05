@@ -2297,7 +2297,8 @@ function stageFoes(stage) {
 const pct = (x) => Math.round(x * 100) + '%';
 // 特性は1つ(trait)か複数(traits)
 const traitsOf = (ch) => ch.traits || (ch.trait ? [ch.trait] : []);
-const traitOf = (card, key) => traitsOf(card.ch).find((t) => t.key === key) || null;
+// also:1つの特性に、ほかの特性の働きもまとめて持たせる(例:素顔の刻 = BREAK1.5倍+受けるダメージ−15%)
+const traitOf = (card, key) => { const ts = traitsOf(card.ch), t = ts.find((x) => x.key === key); if (t) return t; const a = ts.find((x) => x.also && x.also[key]); return a ? { ...a, ...a.also[key], key } : null; };
 const isCh = (c, id) => !!c && (c.ch.id === id || c.ch.sameAs === id);   // そのキャラ(別の姿も含む)か
 // 特性「逆流」(ゼノ【逆潮】):場の相手の回復は同じ量のダメージになる(-1)。shio:true なら、シオが場にいる間は逆に2倍(2)
 const ebbMode = (S, c) => { const side = S.teams.findIndex((t) => active(t) === c), f = side >= 0 ? active(S.teams[1 - side]) : null, e = f && f.hp > 0 ? traitOf(f, 'ebb') : null; return !e ? 0 : e.shio && isCh(c, 'shio') ? 2 : -1; };
@@ -8285,8 +8286,7 @@ const STORY_CHARS = [
     actions: { ...MUKAE_KIT.actions, rock: { ...MUKAE_KIT.actions.rock, selfPerm: { atk: 500 } } } },   // 仲間のグーは、勝つたびに自分のATKがずっと上がる
   // レイ・素顔(★3):仮面はもうないので変身しない。BREAKが強く、少し硬い
   { ...sChar('rei', 'st_rei_sugao', 'レイ・素顔', 'st_sugao', 1, 1), sameOk: ['rei'], rarity: 3, role: '素顔', hp: 9500, atk: 2700, dfs: 1500, phys: 1.0, trait: null,
-    traits: [{ key: 'breakAmp', name: '素顔の刻', desc: `${BREAK_NAME}で与えるダメージ1.5倍`, mul: 1.5 },
-      { key: 'outside', name: '仮面のない守り', desc: '受けるダメージ−15%', cut: 0.15 },
+    traits: [{ key: 'breakAmp', name: '素顔の刻', desc: `${BREAK_NAME}で与えるダメージ1.5倍・受けるダメージ−15%`, mul: 1.5, also: { outside: { cut: 0.15 } } },
       { key: 'paperGrow', name: '迎えられた素顔', desc: 'パーで勝つたびに、自分のATK+300(刻紋。永続。最大+3000)', v: 300, cap: 3000 },
       { key: 'bondEnter', name: '迎えの約束', desc: 'パーティにカジ【迎】がいると、場に出たとき自分のATK+1500(刻紋。永続)・対面の相手のDFS−1500(刻印。永続)', with: 'st_kaji_mukae', atk: 1500, dfs: 1500 }],
     actions: {
