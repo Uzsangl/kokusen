@@ -836,6 +836,14 @@
   @media (prefers-reduced-motion: reduce) { #splash img, #splash .tap, #splash.go, #splash.go img, body.title-burst .tlogo img { animation: none; } #splash.go { display: none; } }
   /* シート(設定・ルールブックなど) */
   .srow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #22284a; }
+  .bgmrow { gap: 8px; } .bgmrow .nm { flex: 1; min-width: 0; } .bgmrow .nm b { display: block; }
+  .bgmrow .bp { flex: 0 0 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: #1b2042; color: var(--text); font-size: 1rem; padding: 0; }
+  .bgmrow.on .bp { border-color: var(--gold); background: #2a2410; color: var(--gold); }
+  .bgmrow .bar { height: 3px; border-radius: 2px; background: #22284a; margin-top: 5px; display: none; } .bgmrow.on .bar { display: block; }
+  .bgmrow .bar i { display: block; height: 100%; width: 0; background: var(--gold); border-radius: 2px; }
+  .bgmrow .bu { flex: 0 0 auto; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: #1b2042; color: var(--text); font-weight: 700; }
+  .bgmrow .bu.on { border-color: var(--gold); color: var(--gold); background: #2a2410; }
+  .bgmrow.lock .nm b, .bgmrow.lock .bu, .bgmrow.lock .bp { opacity: .45; }
   .srow small { display: block; color: var(--sub); font-size: .72rem; }
   .srow input[type=range] { width: 140px; accent-color: var(--gold); }
   .sw { width: 52px; height: 30px; border-radius: 15px; padding: 0; position: relative; background: #3a3f62; border: 0; flex: none; }
@@ -7836,6 +7844,7 @@ function guideGo(st) {
   renderStages(); goPickNow();
 }
 function openSheet(title, html) {
+  if (typeof bgmPrevStop === 'function') bgmPrevStop();   // 曲の試聴中に別の画面を開いたら止める
   SHEET.back = null; SHEET.t = Date.now();
   $('sheetTitle').textContent = title;
   $('sheetBody').innerHTML = html;
@@ -7921,7 +7930,7 @@ function openSettings() {
   openSheet('⚙ 設定', `
     <div class="srow"><div>BGM<small>曲を流す</small></div>${sw('sBgm', FX.bgm)}</div>
     <div class="srow"><div>BGMの音量</div><input type="range" id="sBgmVol" min="0" max="100" value="${Math.round(FX.bgmVol * 100)}" aria-label="BGMの音量"></div>
-    <div class="srow"><div>CPU戦・対人の曲<small>あとひと刻からは Sign of Victory</small></div><select id="sBattleBgm" aria-label="CPU戦・対人の曲">${BATTLE_BGM_CHOICES.map(([k, n]) => `<option value="${k}"${battleBgmNow() === k ? ' selected' : ''}${bgmOpen(k) ? '' : ' disabled'}>${n}${bgmOpen(k) ? '' : '(アドバンス★5「天眼の果て」クリアで解放)'}</option>`).join('')}</select></div>
+    <div class="srow"><div>CPU戦・対人の曲<small>試聴して選べる。あとひと刻からは Sign of Victory</small></div><button id="sBattleBgm">${escHtml(((BATTLE_BGM_CHOICES.find(([k]) => k === battleBgmNow()) || [, ''])[1]).replace(/[(（]いつもの曲[)）]/, ''))} ▶</button></div>
     <div class="srow"><div>効果音</div>${sw('sSe', FX.sound)}</div>
     <div class="srow"><div>効果音の音量</div><input type="range" id="sSeVol" min="0" max="100" value="${Math.round(FX.seVol * 100)}" aria-label="効果音の音量"></div>
     <div class="srow"><div>演出パターン<small>${FX_PATTERNS[FX.pattern].note}</small></div><div class="seg seg4">${Object.entries(FX_PATTERNS).map(([k, v]) => `<button data-pt="${k}" class="${FX.pattern === k ? 'on' : ''}">${v.name}</button>`).join('')}</div></div>
@@ -7933,7 +7942,7 @@ function openSettings() {
   $('sSaki').onclick = () => { FX.sakibare = !FX.sakibare; saveOpt('kokusen.sakibare', FX.sakibare); openSettings(); };
   $('sBgm').onclick = () => { FX.bgm = !FX.bgm; saveOpt('kokusen.bgm', FX.bgm); applyOpts(); openSettings(); };
   $('sSe').onclick = () => { FX.sound = !FX.sound; saveOpt('kokusen.sound', FX.sound); applyOpts(); if (FX.sound) { Sound.wake(); Sound.click(); } openSettings(); };
-  $('sBattleBgm').onchange = (e) => { FX.battleBgm = BATTLE_BGM_CHOICES.some(([k]) => k === e.target.value) && bgmOpen(e.target.value) ? e.target.value : 'main'; try { localStorage.setItem('kokusen.battleBgm', FX.battleBgm); } catch (err) { /* 保存できなくても動く */ } };
+  $('sBattleBgm').onclick = () => { Sound.click(); openBgmList(); };
   $('sBgmVol').oninput = (e) => { FX.bgmVol = e.target.value / 100; saveVol(); Bgm.setVol(); };
   $('sSeVol').oninput = (e) => { FX.seVol = e.target.value / 100; saveVol(); Sound.setVol(); };
   $('sSeVol').onchange = () => { Sound.wake(); Sound.click(); };
@@ -7945,6 +7954,52 @@ function openSettings() {
 // CPU戦・対人で流す曲(設定で選べる)。あとひと刻からは、どの曲でも Sign of Victory に切り替わる。ソロはステージごとの曲のまま
 // 黒翼の魔女は、刻の回廊★5のツル(天眼の果て)を倒すと選べる
 const BGM_LOCK = { majo: 'r4_5' };
+// ----- CPU戦・対人の曲を、試聴して選ぶ(曲の最初から最後まで。画面を閉じる・ほかの画面に移ると止まる。鍵つきの曲は試聴もできない) -----
+const BGM_WHERE = { main: 'いつもの曲', xeno: 'ゼノ・★5のボス戦', toki: 'トキバミ・カジ【迎】戦', cirque: '刻の回廊★4・第二章★3', majo: '天眼の果て・見届け役' };
+const BgmPrev = { el: null, k: null, t: 0 };
+function bgmPrevStop() {
+  if (!BgmPrev.el) return;
+  BgmPrev.el.pause(); BgmPrev.el = null; BgmPrev.k = null; clearInterval(BgmPrev.t);
+  Bgm.hush(false);   // 止めていたメニューの曲を戻す
+  bgmListPaint();
+}
+function bgmPrevPlay(k) {
+  const same = BgmPrev.k === k; bgmPrevStop(); if (same || !bgmOpen(k)) return;
+  const a = new Audio(BGM_TRACKS[k]); a.volume = Math.min(1, BGM_VOLUME * 2.5 * (FX.bgmVol || 1));   // BGMをOFFにしていても、試聴は鳴らす
+  BgmPrev.el = a; BgmPrev.k = k; Bgm.hush(true);
+  a.onended = () => bgmPrevStop();
+  a.play().catch(() => bgmPrevStop());
+  BgmPrev.t = setInterval(bgmListPaint, 250);
+  bgmListPaint();
+}
+const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+// 再生中の行・使用中の印を、画面を作り直さずに塗り直す
+function bgmListPaint() {
+  document.querySelectorAll('#sheetBody .bgmrow').forEach((row) => {
+    const k = row.dataset.k, on = BgmPrev.k === k, a = BgmPrev.el;
+    row.classList.toggle('on', on);
+    row.querySelector('.bp').textContent = !bgmOpen(k) ? '🔒' : on ? '■' : '▶';
+    const bar = row.querySelector('.bar i'), tm = row.querySelector('.tm');
+    if (on && a && a.duration) { bar.style.width = `${(a.currentTime / a.duration) * 100}%`; tm.textContent = `${mmss(a.currentTime)} / ${mmss(a.duration)}`; } else { bar.style.width = '0'; tm.textContent = ''; }
+    const used = battleBgmNow() === k, bu = row.querySelector('.bu');
+    bu.classList.toggle('on', used); bu.textContent = used ? '✓ 使用中' : '使う';
+  });
+}
+function openBgmList() {
+  openSheet('♪ CPU戦・対人の曲', `<p class="sub" style="margin:0 0 8px">▶で試聴(曲の最後まで)。気に入ったら「使う」。あとひと刻からは Sign of Victory。</p>` + BATTLE_BGM_CHOICES.map(([k, n]) => `
+    <div class="srow bgmrow${bgmOpen(k) ? '' : ' lock'}" data-k="${k}">
+      <button class="bp" aria-label="試聴"></button>
+      <div class="nm"><b>${escHtml(n.replace(/[(（]いつもの曲[)）]/, ''))}</b><small>${bgmOpen(k) ? BGM_WHERE[k] || '' : 'アドバンス★5「天眼の果て」クリアで解放'}</small><div class="bar"><i></i></div><small class="tm"></small></div>
+      <button class="bu"></button>
+    </div>`).join(''));
+  SHEET.back = () => { bgmPrevStop(); openSettings(); };   // 閉じると設定に戻る
+  document.querySelectorAll('#sheetBody .bgmrow').forEach((row) => {
+    const k = row.dataset.k;
+    row.querySelector('.bp').onclick = () => { if (bgmOpen(k)) bgmPrevPlay(k); };
+    row.querySelector('.bu').onclick = () => { if (!bgmOpen(k)) return; Sound.click(); FX.battleBgm = k; try { localStorage.setItem('kokusen.battleBgm', k); } catch (e) { /* 保存できなくても動く */ } bgmListPaint(); };
+  });
+  bgmListPaint();
+}
 const bgmOpen = (k) => !BGM_LOCK[k] || IS_MASTER || SOLO.cleared.includes(BGM_LOCK[k]);
 const battleBgmNow = () => (bgmOpen(FX.battleBgm) ? FX.battleBgm : 'main');
 const BATTLE_BGM_CHOICES = [['main', 'The Battle of Beliefs(いつもの曲)'], ['xeno', 'Devine Fencer'], ['toki', '天使迎撃戦'], ['cirque', 'Le Cirque du Diable'], ['majo', '黒翼の魔女']];   // メニュー画面の曲(Important Thing)は入れない
@@ -10514,7 +10569,7 @@ function init() {
   $('sheetClose').onclick = () => {
     if (Date.now() - SHEET.t < 450) return;   // 開いた直後のタップ(長押しで開いて指を離したとき)は無視
     if (SHEET.back) { const b = SHEET.back; SHEET.back = null; b(); return; }   // キャラの詳細 → キャラ一覧へ戻る
-    $('sheet').classList.add('hidden'); if (COOP.sheet && !COOP.playing) { COOP.sheet = false; coopClose(); }
+    bgmPrevStop(); $('sheet').classList.add('hidden'); if (COOP.sheet && !COOP.playing) { COOP.sheet = false; coopClose(); }
   };   // 共闘降臨の部屋の画面を閉じたら、部屋を出る
   $('sheetX').onclick = () => $('sheetClose').click();
   // ガチャを閉じたら(ほかのシートに切り替えたときも)、前の曲に戻す。ガチャから開いたキャラの説明の間はそのまま

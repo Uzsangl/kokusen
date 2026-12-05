@@ -93,7 +93,7 @@ Codex や Claude Code などのAIエージェントが、このリポジトリ�
   - キャラの絵は大きい顔の絵 `img/face/<id>.webp`(`FACE_HI`・`faceSrc`)。試合の前に `preloadMatch` で読み込む。
 - **BREAK のガラス**:`GlassFall.play(ch, foe, opt)`。割れたあと破片が降り、最後の大きい破片に顔が映る(`FACE_OF`:カジ系→ナギ(どの姿も。`isKajiCh()` は sameAs が kaji か名前が「カジ」で始まる)、レイ→アワイ、ツル系→赤い目のツル)。こちら青・相手紫。
 - **ガチャ**:★5が入っているときは板のひびのプチュンなし。割れたあとの破片にナギが映れば★5確定(★5の33%、`GACHA_NAGI_RATE`)。
-- **効果音**:`Sound`(WebAudio で合成)。技のカットインは `Sound.wazaCut(lv)`(白0〜赤4。どの色も「シャーン+チャラララン」で、上の色ほど音が増えて高くなる)。曲は `Bgm`。
+- **効果音**:`Sound`(WebAudio で合成)。技のカットインは `Sound.wazaCut(lv)`(白0〜赤4。どの色も「シャーン+チャラララン」で、上の色ほど音が増えて高くなる)。曲は `Bgm`。CPU戦・対人の曲の試聴は `openBgmList()`(`BgmPrev` で別の Audio を鳴らし、そのあいだ `Bgm.hush(true)`。`openSheet()`・閉じると `bgmPrevStop()`。鍵つき `bgmOpen()` は試聴不可)。
 
 ## 6. 確かめ方
 - ローカルで開く:`python3 -m http.server 8123` → http://127.0.0.1:8123/index.html
