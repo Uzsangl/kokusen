@@ -2110,8 +2110,9 @@ Object.assign(ENEMIES, {
       { key: 'foresight', name: '先見', desc: `${BREAK_NAME}の一撃はATK+1250`, add: 1250 }],
     actions: SEATS[0].actions }),
   s4_mob: pFoe('p_tsuru_ten', 'メビウス', 500000, 2.2, { faction: '隔絶', atk: 4000,
-    traits: [{ key: 'secondWind', name: '輪', desc: '一度だけ、倒れたときに全回復して戻ってくる。戻ったとき、相手のレイが倒れ、カジはカジ【刻破】に変わる', hp: 1, ring: true },
-      { key: 'erase', name: '消滅', desc: 'じゃんけんにグーで5回勝つと、相手の全員を消し去る(負け確定)', hand: 'rock', n: 5 }],
+    traits: [{ key: 'noMark', name: '刻まれない', desc: '刻印(ATK・DFSを下げ続ける効果)を受けない' },
+      { key: 'afterBreak', name: '連鎖する刻', desc: `${BREAK_NAME}した次のラリーは、どの技で勝っても${BREAK_NAME}確定` }, { key: 'breakAmp', name: '素顔の輪', desc: `${BREAK_NAME}で与えるダメージ1.2倍・受けるダメージ−15%`, mul: 1.2, also: { outside: { cut: 0.15 } } },
+      { key: 'foresight', name: '天眼の輪', desc: `${BREAK_NAME}の一撃はATK+1000`, add: 1000 }],
     actions: {
       rock:     { name: '閉じる輪',     rate: RATE.big },
       scissors: { name: '終わらない夏', rate: RATE.max, noheal: 3 },
@@ -2383,12 +2384,12 @@ const modSum = (c, stat) => c.mods.reduce((s, m) => s + (m.stat === stat ? m.v :
 const ATK_MIN = 1000;   // ATKはこれより小さくならない(全体のルール)
 const ATK_MAX = 99999;   // ATKの上限
 const formFixed = (c) => { if (!c.form) return false; const dt = traitOf(c, 'detach'); return !!(dt && dt.statFixed); };   // ゼノ【適応】の精神離脱体:ステータスは固定(強化・弱体・継承・刻印が効かない)
-const baseAtk = (c) => (traitOf(c, 'void') || formFixed(c) ? c.atk : Math.min(ATK_MAX, Math.max(ATK_MIN, c.atk + c.atkBonus + c.teamAtk + c.markAtk + (c.facAtk || 0) + (c.growAtk || 0) + (c.winAtk || 0) + modSum(c, 'atk'))));   // ウツロの「虚ろ」:ATKは元の値のまま(上がりも下がりもしない)
+const baseAtk = (c) => (traitOf(c, 'void') || formFixed(c) ? c.atk : Math.min(ATK_MAX, Math.max(ATK_MIN, c.atk + c.atkBonus + c.teamAtk + (traitOf(c, 'noMark') ? 0 : c.markAtk) + (c.facAtk || 0) + (c.growAtk || 0) + (c.winAtk || 0) + modSum(c, 'atk'))));   // ウツロの「虚ろ」:ATKは元の値のまま(上がりも下がりもしない)
 // 現在のDFS(変身・特性・渡された強化・バフ/デバフ込み。次の被弾だけの上乗せ dfsUp は含めない)
 const baseDfs = (c) => {
   if (traitOf(c, 'void')) return c.dfs;
   if (formFixed(c)) return c.dfs;   // ゼノ【適応】の精神離脱体:DFSは固定(強化も継承も効かない)   // ウツロの「虚ろ」:DFSも元の値のまま
-  const v = c.dfs + c.dfsGain + c.dfsBonus + c.teamDfs + c.markDfs + (c.wearDfs || 0) + (c.facDfs || 0) + modSum(c, 'dfs');
+  const v = c.dfs + c.dfsGain + c.dfsBonus + c.teamDfs + (traitOf(c, 'noMark') ? 0 : c.markDfs) + (c.wearDfs || 0) + (c.facDfs || 0) + modSum(c, 'dfs');
   // 特性「鋼の刻」:DFSはデバフや刻印で下がらない
   return Math.max(0, Math.min(c.dfsCap || DFS_MAX, traitOf(c, 'hardshell') ? Math.max(c.dfs, v) : v));
 };
