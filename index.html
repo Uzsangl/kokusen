@@ -7717,6 +7717,24 @@ const GUIDE = [
   { ids: ['p_tsuru_ten'], name: 'ツル・天眼', st: 'r4_5', how: '刻の回廊「灯と天眼の回廊」★★★★★「天眼の果て」に勝つ' },
   { ids: ['q_emo', 'q_rizu', 'q_kasane', 'p_xeno_adapt'], name: '降臨の仲間たち', st: 'quest', how: '降臨で、エモ・リズ・カサネ・ゼノ【適応】を仲間にする' },
 ];
+// ----- 第二章のミッション:二章のキャラを仲間にするまでに、何をすればいいか(道しるべの3ページ目) -----
+// done:済みの判定。see:そのステージの鍵が開くまで、出てくるキャラを伏せる(物語の伏せ方 storySeen と同じ)
+const CH2_LOW = () => STAGES.filter((x) => x.story === 2 && x.stars >= 1 && x.stars <= 3).map((x) => x.id);
+const charGot = (id) => { const c = charById(id); return !!c && (!c.unlock || unlockHas(c.unlock)); };
+const CH2_MISSIONS = [
+  { icon: '🔓', name: '第二章をひらく', how: '第一章の隔絶★★★★★「始まりの前」でゼノを倒す', st: 'x5', done: () => SOLO.cleared.includes('x5') },
+  { icon: '🛤️', name: '3つの道を進む', how: '道1 残党・道2 村・道3 寺の★〜★★★を、すべてクリアする', st: () => CH2_LOW().find((id) => !SOLO.cleared.includes(id)) || 's2a1',
+    done: () => CH2_LOW().every((id) => SOLO.cleared.includes(id)), count: () => `${CH2_LOW().filter((id) => SOLO.cleared.includes(id)).length}/${CH2_LOW().length}` },
+  { icon: '⚔️', name: '決戦をひらく', how: '決戦★★★★「見届け役」に勝つ', st: 's2_4', done: () => SOLO.cleared.includes('s2_4') },
+  { ids: ['st_kaji_mukae'], how: '道2 村の連戦クエスト:★★★★「迎えの支度」に勝ち、そのまま「迎えに行く」にも勝つ', st: 's2_q4', see: 's2_q4' },
+  { ids: ['st_rei_sugao'], how: '上の連戦で、「迎えに行く」を30ラリー以内に勝つ', st: 's2_q4', see: 's2_6' },
+  { ids: ['st_uro_han'], how: '決戦★★★★★「数え終わらぬ者」に勝つ', st: 's2_5', see: 's2_5' },
+  { ids: ['st_moto_hakai'], how: '決戦「ボスラッシュ2」を突破する', st: 's2_rush', see: 's2_rush' },
+  { ids: ['st_hajime_yura'], how: '準備中(仲間になる条件はこれから)', st: null, soon: true },
+];
+const missionDone = (m) => (m.ids ? m.ids.every(charGot) : m.done());
+const missionSeen = (m) => !m.see || storySeen(STAGES.find((x) => x.id === m.see));
+const ch2TabOn = () => CH2_PUBLIC || IS_MASTER;
 const guideDone = (g) => g.ids.every((id) => { const c = charById(id); return !c || charUnlocked(c); });
 const guideNow = () => GUIDE.findIndex((g) => !guideDone(g));
 const guideName = (g) => g.name;   // 道しるべでは、ゼノ・ツル・天眼も名前を伏せない(オーナー決定)
@@ -7753,7 +7771,7 @@ function openGuide(tab) {
   const sn = startNow(), n = guideNow(), st = GUIDE_START[sn], g = sn < 0 ? GUIDE[n] : null;
   const sCount = GUIDE_START.filter(startDone).length, gCount = GUIDE.filter(guideDone).length;
   const page = tab || 'start';   // 開いたときは、いつも「はじめの一歩」から(オーナー決定)
-  const tabs = `<div class="rtabs gd-tabs"><button data-gt="start" class="${page === 'start' ? 'on' : ''}">はじめの一歩 <small>${sCount}/${GUIDE_START.length}</small></button><button data-gt="team" class="${page === 'team' ? 'on' : ''}">仲間を集めよう <small>${gCount}/${GUIDE.length}</small></button></div>`;
+  const tabs = `<div class="rtabs gd-tabs"><button data-gt="start" class="${page === 'start' ? 'on' : ''}">はじめの一歩 <small>${sCount}/${GUIDE_START.length}</small></button><button data-gt="team" class="${page === 'team' ? 'on' : ''}">仲間を集めよう <small>${gCount}/${GUIDE.length}</small></button>${ch2TabOn() ? `<button data-gt="ch2" class="${page === 'ch2' ? 'on' : ''}">第二章 <small>${CH2_MISSIONS.filter(missionDone).length}/${CH2_MISSIONS.length}</small></button>` : ''}</div>`;
   let body;
   if (page === 'start') {
     const now = st ? `<div class="gd-now"><div class="t">🔰 次の目標 ${sn + 1}/${GUIDE_START.length}</div>
@@ -7765,6 +7783,19 @@ function openGuide(tab) {
     const sList = GUIDE_START.map((x, i) => { const d = startDone(x), skipped = !x.done() && d;
       return `<div class="st ${d ? 'done' : i === sn ? 'now' : 'lock'}"><span class="gd-ic">${x.icon}</span><div><div class="n">${x.name}</div><div class="d">${x.how}</div></div><div class="r">${skipped ? 'あとで' : d ? '✓ 済み' : i === sn ? 'いまここ' : 'まだ'}</div></div>`; }).join('');
     body = `${now}<div class="gd-list">${sList}</div>`;
+  } else if (page === 'ch2') {
+    // 第二章のミッション:上から順に。鍵が開くまでは、仲間になるキャラを「？？？」に伏せる
+    const mi = CH2_MISSIONS.findIndex((m) => !m.soon && !missionDone(m)), m = CH2_MISSIONS[mi];
+    const mIc = (x) => (x.ids ? (missionSeen(x) ? ic(x.ids[0], 'md') : '<span class="gd-ic">？</span>') : `<span class="gd-ic">${x.icon}</span>`);
+    const mName = (x) => (x.ids ? `${missionSeen(x) ? charById(x.ids[0]).name : '？？？'}を仲間にする` : x.name);
+    const mHow = (x) => (x.ids && !missionSeen(x) ? '先のミッションを進めると分かる' : x.how);
+    const now = m ? `<div class="gd-now"><div class="t">📜 第二章のミッション ${mi + 1}/${CH2_MISSIONS.length}</div>
+      <div class="row">${m.ids ? (missionSeen(m) ? ic(m.ids[0], 'lg') : '<span class="gd-ic lg">？</span>') : `<span class="gd-ic lg">${m.icon}</span>`}<div><div class="nm">${mName(m)}</div><div class="ds">${mHow(m)}${m.count ? `(${m.count()})` : ''}</div></div></div>
+      ${m.st ? '<button id="guideGo">このステージへ ▶</button>' : ''}</div>`
+      : '<div class="gd-now"><div class="t">📜 第二章のミッション</div><div class="nm">すべて達成!</div><div class="ds">二章の仲間がそろった。</div></div>';
+    const mList = CH2_MISSIONS.map((x, i) => { const d = !x.soon && missionDone(x);
+      return `<div class="st ${d ? 'done' : i === mi ? 'now' : 'lock'}">${mIc(x)}<div><div class="n">${mName(x)}</div><div class="d">${mHow(x)}</div></div><div class="r">${d ? '✓ 済み' : x.soon ? '準備中' : i === mi ? 'いまここ' : x.count ? x.count() : 'まだ'}</div></div>`; }).join('');
+    body = `${now}<div class="gd-list">${mList}</div>`;
   } else {
     const now = sn >= 0 ? '<p class="sub gd-lockmsg">「はじめの一歩」を終えると、ここが次の目標になります。</p>'
       : g ? `<div class="gd-now"><div class="t">🔰 次の目標 ${n + 1}/${GUIDE.length}</div>
@@ -7778,7 +7809,7 @@ function openGuide(tab) {
   openSheet('🔰 道しるべ', `${tabs}${page === 'team' && !ACC.profile ? '<p class="sub" style="margin:0 0 8px">キャラが仲間になるのは、ログインしているときだけです。</p>' : ''}${body}`);
   $('sheetBody').querySelectorAll('[data-gt]').forEach((bt) => { bt.onclick = () => { Sound.click(); openGuide(bt.dataset.gt); }; });
   if ($('guideNext')) $('guideNext').onclick = () => { Sound.click(); openGuide('team'); };
-  if ($('guideGo')) $('guideGo').onclick = () => { $('sheet').classList.add('hidden'); if (page === 'start' && st) st.go(); else guideGo(g.st); };
+  if ($('guideGo')) $('guideGo').onclick = () => { $('sheet').classList.add('hidden'); if (page === 'start' && st) st.go(); else if (page === 'ch2') { const m = CH2_MISSIONS.find((x) => !x.soon && !missionDone(x)); if (m && m.st) guideGo(typeof m.st === 'function' ? m.st() : m.st); } else guideGo(g.st); };
   if ($('guideSkip')) $('guideSkip').onclick = () => { try { localStorage.setItem('kokusen.guideSkip', JSON.stringify([...new Set([...guideSkips(), st.key])])); } catch (e) { /* 保存できなければ飛ばせない */ } Sound.click(); openGuide('start'); };
 }
 // 道しるべの「このステージへ」:そのステージを選んで、キャラ選択まで進む
@@ -7786,7 +7817,7 @@ function guideGo(st) {
   if (st === 'quest') { showGroupHub('quest'); return; }
   if (st === 'kr') { openSolo('kr'); goPickNow(); return; }
   const x = STAGES.find((y) => y.id === st); if (!x) return;
-  openSolo(x.corridor ? 'advance' : 'basic', stageGroup(x));
+  openSolo(x.story ? 'story' : x.corridor ? 'advance' : 'basic', stageGroup(x));
   SOLO.stage = st; try { localStorage.setItem('kokusen.stage', st); } catch (e) { /* 保存できなくても動く */ }
   renderStages(); goPickNow();
 }
