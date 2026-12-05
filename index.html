@@ -6031,8 +6031,8 @@ async function normalRally(hand, cpuHand, why) {
   if (FX.sakibare && side === 0 && !S.spectate && Math.random() < SAKIBARE_RATE) await sakibareFx();
   await transformFx(o);
   await spin(hand, cpuHand, pickHeat(side, o, S.teams[0].breakReady), reach);
-  // カジ系がじゃんけんに勝ってBREAKがそろった瞬間:一発告知の動画
-  S.kajiNotice = side >= 0 && S.teams[side].breakReady && !b.breakReady[side] && KajiNotice.isKaji(b.cards[side].ch) ? side : -1;
+  // こちらのカジ系がじゃんけんに勝ってBREAKがそろった瞬間:一発告知の動画(相手のカジのBREAKでは出さない)
+  S.kajiNotice = side === 0 && S.teams[0].breakReady && !b.breakReady[0] && KajiNotice.isKaji(b.cards[0].ch) ? 0 : -1;
   if (S.kajiNotice >= 0 && !(await KajiNotice.play())) S.kajiNotice = -1;
 
   if (side < 0) {
@@ -6108,7 +6108,7 @@ async function cpuBreak(forced) {
   await GlassFall.play(active(S.teams[1]).ch, true);   // 相手のBREAK:紫で左右逆、相手のキャラの顔が映る
   freeze(true);
   Sound.breakIn();
-  if (S.kajiNotice !== 1) Sound.breakVoice(active(S.teams[1]).ch);
+  Sound.breakVoice(active(S.teams[1]).ch);
   await WazaCut.play(null, BREAK_NAME, 'purple', 1600, true);   // 相手のBREAKは紫(左右逆)
   const b = before();
   const pickB = () => (S.cpuLevel >= 2 ? aiBreakHand(S, 1) : pickBreakHand(S, 1));
@@ -10222,7 +10222,7 @@ async function preloadMatch(S) {
     HAND_KEYS.forEach((h) => ch.actions[h] && words.add(ch.actions[h].name));
     (ch.traits || []).forEach((tr) => tr.name && words.add(`「${tr.name}」${tr.desc || ''}`));
   }
-  if (S.teams.some((t) => t.cards.some((c) => KajiNotice.isKaji(c.ch)))) KajiNotice.preload();   // カジのBREAK告知の動画
+  if (S.teams[0].cards.some((c) => KajiNotice.isKaji(c.ch))) KajiNotice.preload();   // カジのBREAK告知の動画
   const job = Promise.all([WazaCut.preload([...srcs], [...words].join('')), ...[...glass].filter(Boolean).map((src) => GlassFall.load(src))]);
   let box = null;
   const tm = setTimeout(() => {
