@@ -5466,30 +5466,44 @@ async function shatter(violet, at, onBreak, instant) {
 // このあとは、いつもどおり 技 → ひび → 割れる → 破片 → 虹(紫)のBREAKカットイン。
 const KajiNotice = (() => {
   const SRC = 'img/fx/kaji_break_notice.mp4';
-  let v = null;
+  let v = null, warm = null;
   const el = () => {
     if (v) return v;
     v = document.createElement('video');
-    v.src = SRC; v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', '');
-    v.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:95;display:none;';
+    v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.muted = true;
+    v.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:95;display:none;pointer-events:none;';
     document.body.appendChild(v);
     return v;
   };
   const isKaji = (ch) => !!ch && /^カジ/.test(ch.name || '');
+  const ready = (x, ms) => (x.readyState >= 4 ? Promise.resolve() : new Promise((ok) => { const t = setTimeout(ok, ms); x.addEventListener('canplaythrough', () => { clearTimeout(t); ok(); }, { once: true }); }));
+  // 初めて流すときに引っかからないように、試合の前に丸ごと読み込み、見えないところで一度だけ再生して温めておく
+  function prime() {
+    if (warm) return warm;
+    const x = el();
+    warm = fetch(SRC).then((r) => r.blob()).then((b) => { x.src = URL.createObjectURL(b); }).catch(() => { x.src = SRC; })
+      .then(() => { x.load(); return ready(x, 4000); })
+      .then(async () => {
+        x.muted = true; x.style.opacity = '0'; x.style.display = 'block';
+        try { await x.play(); await sleep(250); } catch (e) { /* 温められなくても本番で流す */ }
+        x.pause(); x.currentTime = 0; x.style.display = 'none'; x.style.opacity = '';
+      });
+    return warm;
+  }
   return {
     isKaji,
-    preload() { try { el().load(); } catch (e) { /* 読み込めなくても試合は進む */ } },
+    preload() { try { prime(); } catch (e) { /* 読み込めなくても試合は進む */ } },
     async play() {
       if (REDUCE || FX.short) return false;
       const x = el();
+      await Promise.race([prime(), sleep(1500)]);
       x.currentTime = 0; x.muted = !FX.sound; x.volume = Math.max(0, Math.min(1, FX.seVol));
       x.style.display = 'block';
-      // 動画の最初の0.3秒は黒い画面とプチュンの音だけ。その上に、勝つときと同じ収束点の白いプチュンを重ねる
-      const pu = document.createElement('div'); pu.className = 'gsec kajiPu'; pu.innerHTML = '<b></b>'; document.body.appendChild(pu);
-      setTimeout(() => pu.remove(), 330);
       Bgm.duck(true);
       let ok = true;
       try { await x.play(); } catch (e) { try { x.muted = true; await x.play(); } catch (e2) { ok = false; } }
+      // 動画の最初の0.3秒は黒い画面とプチュンの音だけ。動画が動き出してから、勝つときと同じ収束点の白いプチュンを重ねる
+      if (ok) { const pu = document.createElement('div'); pu.className = 'gsec kajiPu'; pu.innerHTML = '<b></b>'; document.body.appendChild(pu); setTimeout(() => pu.remove(), 330); }
       if (ok) await new Promise((done) => { const t = setTimeout(done, 4500); x.onended = () => { clearTimeout(t); done(); }; });
       x.pause(); x.style.display = 'none';
       Bgm.duck(false);
