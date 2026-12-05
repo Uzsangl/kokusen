@@ -6874,7 +6874,7 @@ function retryMatch() {
   clearTimeout(tickTimer); freeze(false);
   const { mine, theirs, foeLabel, opt } = LAST_MATCH;
   // ソロは敵を作り直す(★★★★★の巻き戻しなどの状態を持ち越さない)
-  if (chainLock(opt.stage)) { const from = STAGES.find((x) => x.id === opt.stage.chainFrom); return startSolo(mine, from); }
+  if (chainLock(opt.stage)) { const from = STAGES.find((x) => x.id === opt.stage.chainFrom); return from.story ? storyStart(mine, from) : startSolo(mine, from); }   // 続けて挑むステージの再挑戦は、前のステージから
   // 刻練場は、始めるときと同じく120層ぶんの敵を新しく抽選する(stageFoes は画面の説明用の1層ぶんだけ)
   if (opt.stage && opt.stage.kr) return startSolo(mine, opt.stage);
   const foes = opt.stage ? stageFoes(opt.stage) : theirs;
@@ -7748,7 +7748,7 @@ const CH2_MISSIONS = [
   { icon: '🛤️', name: '3つの道を進む', how: '道1 残党・道2 村・道3 寺の★〜★★★を、すべてクリアする', st: () => CH2_LOW().find((id) => !SOLO.cleared.includes(id)) || 's2a1',
     done: () => CH2_LOW().every((id) => SOLO.cleared.includes(id)), count: () => `${CH2_LOW().filter((id) => SOLO.cleared.includes(id)).length}/${CH2_LOW().length}` },
   { icon: '⚔️', name: '決戦をひらく', how: '決戦★★★★「見届け役」に勝つ', st: 's2_4', done: () => SOLO.cleared.includes('s2_4') },
-  { ids: ['st_kaji_mukae'], how: '道2 村の連戦クエスト:★★★★「迎えの支度」に勝ち、そのまま「迎えに行く」にも勝つ', st: 's2_q4', see: 's2_q4' },
+  { ids: ['st_kaji_mukae'], how: '道2 村の連戦クエスト:★★★★「迎えの支度」に勝ち、そのまま「迎えに行く」にも勝つ(負けたら「迎えの支度」からやり直し)', st: 's2_q4', see: 's2_q4' },
   { ids: ['st_rei_sugao'], how: '上の連戦で、「迎えに行く」を30ラリー以内に勝つ', st: 's2_q4', see: 's2_6' },
   { ids: ['st_uro_han'], how: '決戦★★★★★「数え終わらぬ者」に勝つ', st: 's2_5', see: 's2_5' },
   { ids: ['st_moto_hakai'], how: '決戦「ボスラッシュ2」を突破する', st: 's2_rush', see: 's2_rush' },
@@ -8318,7 +8318,7 @@ function stageNoteHtml(st) {
   const rule = (st.need ? `入れるキャラ:${st.need.map((id) => charById(id).name).join('・')}。` : '') + (st.ban ? `入れられないキャラ:${st.ban.map((id) => charById(id).name).join('・')}。` : '') + (st.joins && st.joins.length && !st.joinNeed ? `${st.viaJoin && st.chainFrom ? `${'★'.repeat(STAGES.find((x) => x.id === st.chainFrom).stars)}「${STAGES.find((x) => x.id === st.chainFrom).name}」に勝ったあと「${st.chainLabel || '続けて挑む'}」から` : ''}${st.rush ? '突破すると' : '勝つと'}、${st.joins.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinNeed ? `${st.joinNeed.map((id) => `${charById(id).name}(★${rarityOf(charById(id))})`).join('・')}を入れて勝つと、${(st.joins || []).map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinsAll ? `${st.joinsAll.need.map((id) => `「${STAGES.find((x) => x.id === id).name}」`).join('・')}をすべてクリアすると、${st.joinsAll.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.fastJoin ? `${st.fastJoin.within}ラリー以内で勝つと、${st.fastJoin.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}${st.joins && st.joins.length ? 'も' : 'が'}仲間になる。` : '') + (st.clearHp ? `ボスの残りHPを${Math.round(st.clearHp * 100)}%まで削ると、物語が進む。` : '');
   const nx = st.story && STAGES.find((x) => x.chainFrom === st.id && x.story);   // 物語:勝つと続けて挑めるステージ
   if (st.story && !storySeen(st)) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」${st.story === 2 ? '' : '(仮)'} 敵:？(鍵が開くと分かる)。🔒${st.afterText}挑める。`;
-  if (st.story) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」${st.story === 2 ? '' : '(仮)'} 敵:${st.justice ? `？・？・？(ゼノの雑魚とジャスティス。顔ぶれは出てくるまで分からない)→${dispName(shown[shown.length - 1])}` : shown.map(dispName).join('・')}。${st.after && !corrOpen(st) ? `🔒${st.afterText}挑める。` : ''}${rule}${nx ? `勝つと、そのまま「${nx.name}」に続けて挑める。` : ''}${st.intro ? `<br>${escHtml(st.intro).replace(/\n/g, '<br>')}` : ''}`;
+  if (st.story) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」${st.story === 2 ? '' : '(仮)'} 敵:${st.justice ? `？・？・？(ゼノの雑魚とジャスティス。顔ぶれは出てくるまで分からない)→${dispName(shown[shown.length - 1])}` : shown.map(dispName).join('・')}。${st.after && !corrOpen(st) ? `🔒${st.afterText}挑める。` : ''}${rule}${nx ? `勝つと、そのまま「${nx.name}」に続けて挑める。` : ''}${chainLock(st) ? `一覧からは挑めません。「${STAGES.find((x) => x.id === st.chainFrom).name}」に勝った直後だけ挑めて、負けたら「${STAGES.find((x) => x.id === st.chainFrom).name}」からやり直し。` : ''}${st.intro ? `<br>${escHtml(st.intro).replace(/\n/g, '<br>')}` : ''}`;
   return st.quest
     ? `降臨「${st.name}」${'★'.repeat(st.stars)} ${questWhen()}。1階で門下生3体(顔ぶれは戦うまで分からない)、2階でボスの${st.foes.map((id) => ENEMIES[id]).pop().name}。${FORMATS[st.qfmt]}で組む。初回${SHARD_IC}${st.reward[0]}個・2回目から${st.reward[1]}個。クリアするたび${(st.drop * 100).toFixed(1).replace(/\.0$/, '')}%の確率で${st.foes.map((id) => ENEMIES[id]).pop().name}が手に入る。`
     : from
@@ -8474,7 +8474,7 @@ const sChar = (base, id, name, unlock, hpX, atkX) => { const c = ALL_CHARS.find(
   return { ...c, id, name, unlock, hp: Math.round(c.hp * hpX / 10) * 10, atk: Math.round(c.atk * atkX / 10) * 10, sameAs: c.sameAs || base, secret: null, secretUnlock: null, gacha: false, adv: false, bonusOk: true, storyOnly: true }; };   // ベーシックのキャラ(陣営ボーナスも付く)
 const STORY_CHARS = [
   // カジ【迎】(★4):コントロール。相手の流れを止めて、読み合いで迎え撃つ
-  { ...sChar('kaji', 'st_kaji_mukae', 'カジ【迎】', 'st_mukae', 1, 1), pub: true, howGet: '村の連戦クエスト:★★★★「迎えの支度」に勝ち、そのまま「迎えに行く」にも勝つと仲間になる(ログインが必要)', rarity: 4, role: 'コントロール', hp: 11000, atk: 2800, dfs: 4000, phys: 1.1, trait: null,
+  { ...sChar('kaji', 'st_kaji_mukae', 'カジ【迎】', 'st_mukae', 1, 1), pub: true, howGet: '村の連戦クエスト:★★★★「迎えの支度」に勝ち、そのまま「迎えに行く」にも勝つと仲間になる(「迎えに行く」に負けたら「迎えの支度」からやり直し。ログインが必要)', rarity: 4, role: 'コントロール', hp: 11000, atk: 2800, dfs: 4000, phys: 1.1, trait: null,
     alsoFac: { faction: '零', boost: { with: 'st_rei_sugao', hp: 3500 } },
     traits: [{ ...MUKAE_KIT.traits[0], desc: '技を当てるたびに相手のATK−300(刻印。最大−1500)。じゃんけんで勝つと、相手のラリー数つきの強化を1つ消す', dispelOne: true },
       { key: 'bond', name: '迎えの縁', desc: 'このキャラは零の陣営としても扱う(零の陣営ボーナスも発動する)。パーティにレイ・素顔がいると効果アップ:陣営ボーナスがパーティ全員の最大HP+3500になる' },
@@ -8687,7 +8687,7 @@ function acctBoard(p) {
 // ステージの消費スタミナと経験値(スコアアタックはなし)。サーバーの stage_stamina と同じ
 // 勝ったあとに続けて挑めるステージ。chainOnly のものは、くじ(S.chainOk)に当たったときだけ
 // 直後にしか挑めないステージか(物語のステージは、続けて挑むものも一覧から直接挑める)
-const chainLock = (st) => !!st && !!st.chainFrom && !st.story;
+const chainLock = (st) => !!st && !!st.chainFrom && (!st.story || !IS_MASTER);   // 続けて挑むだけのステージ(物語もマスター以外は直接は挑めない。負けたら前のステージから)
 function chainOf(S) { return STAGES.find((x) => x.chainFrom === S.stage.id && (!x.chainOnly || S.chainOk)) || null; }
 // 刻の回廊★5「巻き戻らぬ刻」の勝ち:50%で、続けてゼノ【適応】に挑める。ログイン中はサーバーがくじを引く(ゲストは端末で引く。報酬はない)
 async function chainRoll() {
