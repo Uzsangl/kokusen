@@ -2109,8 +2109,9 @@ Object.assign(ENEMIES, {
     traits: [{ key: 'seats', name: '4つの席', desc: `ラリーごとに、ミオ→トマリ→ハジメ→ウロの順で技が入れ替わる。どの席でもチョキで勝つと${BREAK_NAME}確定`, acts: SEATS },
       { key: 'foresight', name: '先見', desc: `${BREAK_NAME}の一撃はATK+1250`, add: 1250 }],
     actions: SEATS[0].actions }),
-  s4_mob: pFoe('p_tsuru_ten', 'メビウス', 500000, 2.2, { faction: '隔絶', atk: 4000,
-    traits: [{ key: 'noMark', name: '刻まれない', desc: '刻印(ATK・DFSを下げ続ける効果)を受けない' },
+  s4_mob: pFoe('p_tsuru_ten', 'メビウス', 1000000, 2.2, { faction: '隔絶', atk: 4000,
+    traits: [{ key: 'holdLine', name: '終わらない輪', desc: `残りHP100000で一度だけ止まる。そこからは、あいこで${BREAK_NAME}確定`, hp: 100000, atk: 0, dfs: 0, drawBreak: true },
+      { key: 'noMark', name: '刻まれない', desc: '刻印(ATK・DFSを下げ続ける効果)を受けない' },
       { key: 'afterBreak', name: '連鎖する刻', desc: `${BREAK_NAME}した次のラリーは、どの技で勝っても${BREAK_NAME}確定` }, { key: 'breakAmp', name: '素顔の輪', desc: `${BREAK_NAME}で与えるダメージ1.2倍・受けるダメージ−15%`, mul: 1.2, also: { outside: { cut: 0.15 } } },
       { key: 'foresight', name: '天眼の輪', desc: `${BREAK_NAME}の一撃はATK+1000`, add: 1000 }],
     actions: {
@@ -2953,7 +2954,7 @@ function undyingCheck(S, c, isBreak, side, log) {
   if (hl && !c.held && c.max > hl.hp && c.hp <= hl.hp) {
     c.held = true; c.hp = Math.max(c.hp, hl.hp); c.atkBonus += hl.atk; c.dfsBonus += hl.dfs; trig(c, 'holdLine');
     S.events.push({ type: 'mod', side, text: hl.name, good: true });
-    log(`　${nameOf(c)}の「${hl.name}」:残りHP${hl.hp}で踏みとどまった。ATK+${hl.atk}・DFS+${hl.dfs}`);
+    log(`　${nameOf(c)}の「${hl.name}」:残りHP${hl.hp}で踏みとどまった。${hl.atk || hl.dfs ? `ATK+${hl.atk}・DFS+${hl.dfs}` : ''}${hl.drawBreak ? `ここから、あいこで${BREAK_NAME}確定` : ''}`);
   }
   const en = traitOf(c, 'endure');   // カジ【今】の「踏みとどまり」:一度だけ、倒れるはずの一撃をHP1で耐える
   if (en && c.hp <= 0 && !c.endured) { c.endured = true; c.hp = 1; trig(c, 'endure'); S.events.push({ type: 'mod', side, text: en.name, good: true }); log(`　${nameOf(c)}の「${en.name}」:HP1で踏みとどまった`); }
@@ -3269,6 +3270,13 @@ function rallyCore(S, hand0, hand1, log) {
       if (!dm || c.hp <= 0 || !foe || foe.hp <= 0 || traitOf(foe, 'void')) return;
       foe.markAtk -= dm.v; trig(c, 'drawMark');
       log(`　${t.label}の${nameOf(c)}の「${dm.name}」:${nameOf(foe)}のATK−${dm.v}(刻印。ATK${foe.markAtk})`);
+    });
+    // holdLine の drawBreak(メビウス):踏みとどまったあとは、あいこで BREAK 確定
+    S.teams.forEach((t, side) => {
+      const c = active(t), hl = traitOf(c, 'holdLine');
+      if (!hl || !hl.drawBreak || !c.held || c.hp <= 0 || t.breakReady || t.lockN > 0) return;
+      t.streak = 0; t.breakReady = true; trig(c, 'holdLine');
+      log(`　${t.label}の${nameOf(c)}の「${hl.name}」:あいこ → ${BREAK_NAME}確定!`);
     });
     // 特性「逆巻き」:あいこでも連勝が1増える
     S.teams.forEach((t, side) => {
