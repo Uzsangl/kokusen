@@ -8156,7 +8156,8 @@ function openRulebook(tab = '基本') {
 // ランキング(ログインしていなくても見られる)
 const rankTabs = (on) => `<div class="rtabs"><button data-rk="rate" class="${on === 'rate' ? 'on' : ''}">レート</button><button data-rk="kr" class="${on === 'kr' ? 'on' : ''}">刻練場</button></div>`;
 function bindRankTabs() { document.querySelectorAll('#sheetBody [data-rk]').forEach((b) => { b.onclick = () => { Sound.click(); if (b.dataset.rk === 'kr') openKrRanking(); else openRanking(); }; }); }
-// 刻練場(百刻スコアアタック)のランキング:最高撃破数の上位50人(SQLの13回目)
+// 刻練場(百刻スコアアタック)のランキング:最高撃破数の上位3人だけ見せる(サーバーは50人まで返す。SQLの13回目)
+const KR_RANK_MAX = 3;
 async function openKrRanking() {
   openSheet('🏆 ランキング', rankTabs('kr') + '<p class="sub">読み込んでいます…</p>'); bindRankTabs();
   let rows = null;
@@ -8164,7 +8165,7 @@ async function openKrRanking() {
   if (rows === 'missing') { openSheet('🏆 ランキング', rankTabs('kr') + '<p class="sub">刻練場のランキングは、準備中です。</p>'); bindRankTabs(); return; }
   if (!Array.isArray(rows)) { openSheet('🏆 ランキング', rankTabs('kr') + '<p class="sub">読み込めませんでした。通信状態を確かめてください。</p>'); bindRankTabs(); return; }
   const uid = accUid();
-  openSheet('🏆 ランキング', rankTabs('kr') + `<p class="sub">刻練場の最高撃破数・上位50人</p>` + (rows.length ? `<ol class="rank">${rows.map((r) => {
+  openSheet('🏆 ランキング', rankTabs('kr') + `<p class="sub">刻練場の最高撃破数・上位${KR_RANK_MAX}人</p>` + (rows.length ? `<ol class="rank">${rows.slice(0, KR_RANK_MAX).map((r) => {
     const fav = favChar(r);
     return `<li class="${r.id === uid ? 'me' : ''}">${fav ? iconHtml(fav, 'sm') : ''}${titleTag(r.title)}<span class="nm">${escHtml(r.name)}</span><span class="r">${r.best_kills}体(${r.best_layers}層)</span></li>`;
   }).join('')}</ol>` : '<p class="sub">まだ記録がありません。</p>'));
