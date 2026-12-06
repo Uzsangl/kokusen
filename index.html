@@ -2110,7 +2110,8 @@ Object.assign(ENEMIES, {
       { key: 'foresight', name: '先見', desc: `${BREAK_NAME}の一撃はATK+1250`, add: 1250 }],
     actions: SEATS[0].actions }),
   s4_mob: pFoe('p_tsuru_ten', 'メビウス', 1000000, 2.2, { faction: '隔絶', atk: 4000,
-    traits: [{ key: 'holdLine', name: '終わらない輪', desc: `残りHP100000で一度だけ止まる。そこからは、あいこで${BREAK_NAME}確定`, hp: 100000, atk: 0, dfs: 0, drawBreak: true },
+    traits: [{ key: 'holdLine', name: '終わらない輪', desc: `残りHP100000で一度だけ止まる。そこからは受けるダメージ−80%・あいこで${BREAK_NAME}確定。止まってから20ラリーで決着がつかないと、相手の全員を消し去る`, hp: 100000, atk: 0, dfs: 0, drawBreak: true, cutAfter: 0.8, limit: 20 },
+      { key: 'lastShot', name: 'ラストシュート', desc: 'HPが0になっても倒れず、1回のじゃんけんで決着をつける。相手が勝てば倒れ、あいこか負けなら相手の全員を消し去る(手は3つとも同じ確率)' },
       { key: 'noMark', name: '刻まれない', desc: '刻印(ATK・DFSを下げ続ける効果)を受けない' },
       { key: 'afterBreak', name: '連鎖する刻', desc: `${BREAK_NAME}した次のラリーは、どの技で勝っても${BREAK_NAME}確定` }, { key: 'breakAmp', name: '素顔の輪', desc: `${BREAK_NAME}で与えるダメージ1.2倍・受けるダメージ−15%`, mul: 1.2, also: { outside: { cut: 0.15 } } },
       { key: 'foresight', name: '天眼の輪', desc: `${BREAK_NAME}の一撃はATK+1000`, add: 1000 }],
@@ -2732,6 +2733,7 @@ function act(S, side, hand, log, isBreak) {
     // カジ【迎】(ボス)の「迎えに行く」:決めた残りHPで一度だけ踏みとどまる
     const hl = traitOf(l, 'holdLine');
     if (hl && !l.held && l.max > hl.hp && d > 0 && l.hp > hl.hp && l.hp - d < hl.hp) d = l.hp - hl.hp;
+    else if (hl && l.held && hl.cutAfter && d > 0) d = Math.round(d * (1 - hl.cutAfter));   // 止まったあとは受けるダメージ減
     // 降臨のエモ「本音」:HPが一定(★5は50000)を下回る一撃は、そこで止まる。そのあとはBREAKのダメージを受けず、受けるはずだったダメージをそのまま返す
     const sh = traitOf(l, 'breakShield');
     let shieldRef = 0;
@@ -2952,9 +2954,16 @@ function act(S, side, hand, log, isBreak) {
 function undyingCheck(S, c, isBreak, side, log) {
   const hl = traitOf(c, 'holdLine');
   if (hl && !c.held && c.max > hl.hp && c.hp <= hl.hp) {
-    c.held = true; c.hp = Math.max(c.hp, hl.hp); c.atkBonus += hl.atk; c.dfsBonus += hl.dfs; trig(c, 'holdLine');
+    c.held = true; c.heldAt = S.rally; c.hp = Math.max(c.hp, hl.hp); c.atkBonus += hl.atk; c.dfsBonus += hl.dfs; trig(c, 'holdLine');
     S.events.push({ type: 'mod', side, text: hl.name, good: true });
     log(`　${nameOf(c)}の「${hl.name}」:残りHP${hl.hp}で踏みとどまった。${hl.atk || hl.dfs ? `ATK+${hl.atk}・DFS+${hl.dfs}` : ''}${hl.drawBreak ? `ここから、あいこで${BREAK_NAME}確定` : ''}`);
+  }
+  const ls = traitOf(c, 'lastShot');   // メビウスの「ラストシュート」:HP0になったら、次の1回のじゃんけんで決着
+  if (ls && c.hp <= 0 && !S.lastShotDone) {
+    S.lastShotDone = true; S.lastShot = true; c.hp = 1; trig(c, 'lastShot');
+    S.teams.forEach((t) => { t.breakReady = false; t.streak = 0; });
+    S.events.push({ type: 'lastShot', side });
+    log(`　${nameOf(c)}は倒れない ── ラストシュートを決めろ!(次の1回のじゃんけんで決着)`);
   }
   const en = traitOf(c, 'endure');   // カジ【今】の「踏みとどまり」:一度だけ、倒れるはずの一撃をHP1で耐える
   if (en && c.hp <= 0 && !c.endured) { c.endured = true; c.hp = 1; trig(c, 'endure'); S.events.push({ type: 'mod', side, text: en.name, good: true }); log(`　${nameOf(c)}の「${en.name}」:HP1で踏みとどまった`); }
@@ -3082,6 +3091,14 @@ function endRally(S, log, winSide) {
   const sp = active(S.teams[1]), rite = traitOf(sp, 'rewindRite');
   // 期限までに倒せなかったとき(こちらが全滅していれば、巻き戻らずに負け)
   if (rite && sp.hp > 0 && sp.turn >= rite.limit && active(S.teams[0]).hp > 0) { rewindMatch(S, log); return; }
+  // ラストシュートの取りこぼし(時蝕・刻の抜け落ちなど、技以外でHP0になったとき)
+  S.teams.forEach((t, side) => { const c = active(t); if (c && c.hp <= 0 && traitOf(c, 'lastShot') && !S.lastShotDone) undyingCheck(S, c, false, side, log); });
+  // メビウスの「終わらない輪」:止まってから決めたラリー数で決着がつかないと、相手の全員を消し去る
+  S.teams.forEach((t, side) => {
+    const c = active(t), hl = traitOf(c, 'holdLine');
+    if (!hl || !hl.limit || !c.held || c.hp <= 0 || S.lastShot || S.teams[1 - side].cards.every((x) => x.hp <= 0)) return;
+    if (S.rally - c.heldAt >= hl.limit) { log(`　${nameOf(c)}の「${hl.name}」:${hl.limit}ラリーが過ぎた`); eraseTeam(S, 1 - side, log); }
+  });
   // ステージの仕様 reiFallKokuha(四章「今を守って」):こちらのレイが倒れたら、パーティのカジ(まだ倒れていない)がカジ【刻破】に変わる
   if (S.stage && S.stage.reiFallKokuha && !S.kokuhaDone) {
     const t = S.teams[0], rei = t.cards.find((c) => isCh(c, 'rei') && c.hp <= 0), kaji = t.cards.find((c) => c.ch.id === 'kaji' && c.hp > 0 && c.result !== 'lose');
@@ -3233,8 +3250,20 @@ function rallyJudge(S, log) {
 }
 
 // 通常のラリー(じゃんけん1回)。戻り値は side0 から見た勝敗 1 / 0 / -1
+// ラストシュート:1回のじゃんけんで決着。こちらが勝てばメビウスが倒れる。あいこか負けなら、こちらの全員が消える
+function lastShotRally(S, hand0, hand1, log) {
+  S.hist.push([hand0, hand1]);
+  log(`— ラストシュート:あなた ${HANDS[hand0].label} / CPU ${HANDS[hand1].label} —`);
+  beginRally(S, log);
+  S.lastShot = false;
+  const r = judge(hand0, hand1), m = active(S.teams[1]);
+  if (r > 0) { m.hp = 0; S.events.push({ type: 'lastShotWin' }); log(`　ラストシュートが決まった! ${nameOf(m)}が倒れた`); }
+  else { log(r === 0 ? '　あいこ……' : '　届かなかった……'); eraseTeam(S, 0, log); }
+  return endRally(S, log, r > 0 ? 0 : 1);
+}
 function rally(S, hand0, hand1, log) { TRIG = []; try { return rallyCore(S, hand0, hand1, log); } finally { S.trig = TRIG; TRIG = null; } }
 function rallyCore(S, hand0, hand1, log) {
+  if (S.lastShot) return lastShotRally(S, hand0, hand1, log);
   S.hist.push([hand0, hand1]);
   log(`— ラリー${S.rally + 1}:あなた ${HANDS[hand0].label} / CPU ${HANDS[hand1].label} —`);
   beginRally(S, log);
@@ -3765,7 +3794,7 @@ function aiHand(S, side, level) {
     mood = hand === d.best && d.trust >= 0.2 ? 'read' : 'calm';
   }
   // ★5のボス:性格ごとの決め打ち。狙いの手があれば、決めた割合でそれを出す(外れたら上で決めた手のまま)
-  if (kind === 'tilt' || me.ch.id === 'qz_justice' || me.ch.randomHands) { hand = randomHand(); mood = 'calm'; }   // randomHands:ジャスティスと同じく、いつも33%ずつ(特性には書かない)   // ティルト:3つの手を33%ずつ。ジャスティスはずっとティルト
+  if (kind === 'tilt' || me.ch.id === 'qz_justice' || me.ch.randomHands || (S.lastShot && side === 1)) { hand = randomHand(); mood = 'calm'; }   // randomHands:ジャスティスと同じく、いつも33%ずつ(特性には書かない)   // ティルト:3つの手を33%ずつ。ジャスティスはずっとティルト
   else if (ak === 'init') {   // ①初期性格:ボスごとに決めた手を45%、残りを27.5%ずつ
     const h0 = adaptTable(S, me).init, r = Math.random();
     hand = r < 0.45 ? h0 : r < 0.725 ? HANDS[h0].beats : beaterOf(h0); mood = 'calm';
@@ -5180,6 +5209,7 @@ function statusList(t, f) {
   if (f.winAtk) add(`一瞬ATK+${f.winAtk}`, `止まれ、一瞬:ATK+${f.winAtk}(勝つたびに+。永続)`, 'up');
   if (f.kake) add(`欠け ${kakeList(f).map((h) => HANDS[h].label).join('・')}`, `欠け:${kakeList(f).map((h) => HANDS[h].label).join('・')}で勝っても技が出ない(ゼノ【欠月】が場にいる間)`, 'down');
   { const cl = traitOf(f, 'countLine'); if (cl && HAND_KEYS.some((h) => f['cnt_' + h])) add(`数え ${HAND_KEYS.map((h) => `${HANDS[h].label}${f['cnt_' + h] || 0}`).join('・')}`, `数え線:相手が出した手の回数 ${HAND_KEYS.map((h) => `${HANDS[h].label}${f['cnt_' + h] || 0}回`).join('・')}(2回目から1回につき受けるダメージ−${Math.round(cl.v * 100)}%、最大−${Math.round(cl.cap * 100)}%)`, 'up'); }
+  { const hl = traitOf(f, 'holdLine'); if (hl && hl.limit && f.held && f.hp > 0) add(S.lastShot ? 'ラストシュート' : `消滅まで${Math.max(0, hl.limit - (S.rally - f.heldAt))}`, S.lastShot ? '次の1回のじゃんけんで決着。勝てば勝利、あいこか負けで全員消滅' : `「${hl.name}」:あと${Math.max(0, hl.limit - (S.rally - f.heldAt))}ラリーで決着がつかないと、全員が消し去られる`, 'down'); }
   { const er = traitOf(f, 'erase'); if (er && f.eraseN) add(`消滅 ${f.eraseN}/${er.n}`, `消滅:${HANDS[er.hand].label}で${er.n}回勝つと、相手の全員を消し去る(いま${f.eraseN}回)`, 'down'); }
   if (f.seat) add(`${f.seat}の席`, `4つの席:次のラリーは${f.seat}の技(チョキで勝つと${BREAK_NAME}確定)`, 'info');
   if (f.stackAtk) add(`連射ATK+${f.stackAtk}`, `連射:次の攻撃ATK+${f.stackAtk}(負けると消える)`, 'up');
@@ -5680,6 +5710,7 @@ function countUp(el) {
 
 // 変身(特性「仮面割れ」)
 async function transformFx(o) {
+  if (o.events.some((e) => e.type === 'lastShot')) { flash('#ffffff'); shake(true); Sound.breakIn(); await cutin('ラストシュートを決めろ', '1回のじゃんけんで決着。あいこか負けで消滅', 'evil', 2200); }
   for (const e of o.events) {
     if (e.type !== 'transform') continue;
     const c = center(panelOf(e.side));
