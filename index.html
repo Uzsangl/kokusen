@@ -2377,7 +2377,7 @@ function toKokuha(S, side, kaji, log) {
   const kk = kaji && typeof STORY_CHARS !== 'undefined' ? STORY_CHARS.find((x) => x.id === 'st_kaji_kokuha') : null;
   if (!kk || kaji.ch.id === kk.id) return;
   Object.assign(kaji, { ch: kk, hp: kk.hp, max: kk.hp, atk: kk.atk, dfs: kk.dfs, actions: kk.actions, form: 0, mods: kaji.mods.filter((m) => m.v > 0), poison: 0, poisonDmg: 0, poisonStacks: 0, noHeal: 0 });
-  S.events.push({ type: 'transform', side, text: 'レイの想いを継いで、カジ【刻破】に' });
+  S.events.push({ type: 'transform', side, text: 'レイの想いを継いで、カジ【刻破】に', late: true });   // late:倒れた演出のあと、交代のところで出す
   log(`　カジが「カジ【刻破】」に変わった(HP${kk.hp}・ATK${kk.atk})`);
 }
 // カサネの「刻の傷跡」:同じパーティのカサネが倒れていれば、味方トキバミの「時の外側」「刻喰い」が強くなる倍率
@@ -2629,6 +2629,10 @@ function cardEnter(S, side, log) {
   const t = S.teams[side], c = active(t), fo = active(S.teams[1 - side]);
   if (!c || c.hp <= 0 || c.entered) return;
   c.entered = true;
+  // ステージの仕様 reiFallKokuha(四章「今を守って」):レイが倒れたあと、カジが場に出たときにカジ【刻破】に変わる
+  if (side === 0 && S.stage && S.stage.reiFallKokuha && !S.kokuhaDone && c.ch.id === 'kaji' && t.cards.some((x) => isCh(x, 'rei') && x.hp <= 0)) {
+    S.kokuhaDone = true; log(`　レイの刻を継いで、${nameOf(c)}が場に出る`); toKokuha(S, side, c, log);
+  }
   if (traitOf(c, 'enterDispel') && fo && fo.hp > 0) dispel(S, side, log);   // 特性「白紙化」(相手が全滅して誰もいないときは何もしない)
   // ウレイの「憂い」:相手のDFSがATKより高ければ、ATKとDFS(強化込み)を入れ替える
   if (traitOf(c, 'swapStats') && fo && fo.hp > 0 && !traitOf(fo, 'void')) {
@@ -3099,11 +3103,6 @@ function endRally(S, log, winSide) {
     if (!hl || !hl.limit || !c.held || c.hp <= 0 || S.lastShot || S.teams[1 - side].cards.every((x) => x.hp <= 0)) return;
     if (S.rally - c.heldAt >= hl.limit) { log(`　${nameOf(c)}の「${hl.name}」:${hl.limit}ラリーが過ぎた`); eraseTeam(S, 1 - side, log); }
   });
-  // ステージの仕様 reiFallKokuha(四章「今を守って」):こちらのレイが倒れたら、パーティのカジ(まだ倒れていない)がカジ【刻破】に変わる
-  if (S.stage && S.stage.reiFallKokuha && !S.kokuhaDone) {
-    const t = S.teams[0], rei = t.cards.find((c) => isCh(c, 'rei') && c.hp <= 0), kaji = t.cards.find((c) => c.ch.id === 'kaji' && c.hp > 0 && c.result !== 'lose');
-    if (rei && kaji) { S.kokuhaDone = true; log(`　${nameOf(rei)}が倒れた。${nameOf(kaji)}が、その刻を継ぐ`); toKokuha(S, 0, kaji, log); }
-  }
   // 特性「立ち直り」:一度だけ、倒れたときにHPの一部で立ち上がる
   S.teams.forEach((t, side) => {
     const f = active(t), sw = traitOf(f, 'secondWind');
@@ -5716,7 +5715,7 @@ function countUp(el) {
 async function transformFx(o) {
   if (o.events.some((e) => e.type === 'lastShot')) { flash('#ffffff'); shake(true); Sound.breakIn(); await cutin('ラストシュートを決めろ', '1回のじゃんけんで決着。あいこか負けで消滅', 'evil', 2200); }
   for (const e of o.events) {
-    if (e.type !== 'transform') continue;
+    if (e.type !== 'transform' || e.late) continue;
     const c = center(panelOf(e.side));
     flash('#8b6cff'); shake(true); Sound.transform();
     Particles.burst(c.x, c.y, 90, COLORS.violet, 10);
@@ -5942,6 +5941,8 @@ async function aftermath(o) {
     if (o.cards[i].hp > 0 || (S.kr && i === 1)) continue;
     const c = active(S.teams[i]);
     if (!c || c.hp <= 0 || c === o.cards[i]) continue;
+    const tf = o.events.find((e) => e.type === 'transform' && e.late && e.side === i);   // 出てきたときに姿が変わった(カジ【刻破】)
+    if (tf) { const pc = center(panelOf(i)); flash('#8b6cff'); shake(true); Sound.transform(); Particles.burst(pc.x, pc.y, 90, COLORS.violet, 10); await cutin('変身', `${S.teams[i].label}の${tf.text}`, 'violet', 1300); }
     Sound.cue(1);
     await cutin(dispName(c.ch), `${S.teams[i].label}の次のキャラ`, i === 0 ? 'gold' : 'violet', 900, c.ch, i === 1);
     if (i === 1) rushStageFx(false);
