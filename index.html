@@ -5407,6 +5407,7 @@ const GlassFall = (() => {
     if (REDUCE || FX.short) return;
     if (!opt.quiet) Sound.file(foe ? 'glassFallFoe' : 'glassFall');   // 破片が降る音(停止音とブーンと響く低音入り)
     const face = opt.nagi ? await faceOf({ id: 'kaji' }) : ch ? await faceOf(ch) : null;
+    // ナギの声は、大きな破片が上から入ってきてナギの顔が見えたところ(スローに入る0.15秒前)で言い始める
     const nagi = !!face && (opt.nagi || (ch && (isKajiCh(ch) || FACE_OF[ch.id] === 'nagi')));   // ナギが映るときは「今を守って」(ガチャの★5・カジのBREAK)
     let said = false;
     const cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -5480,7 +5481,7 @@ const GlassFall = (() => {
     }
     await new Promise((done) => {
       const t0 = performance.now();
-      const step = (now) => { const t = (now - t0) / 1000; if (t >= T.END) { done(); return; } if (nagi && !said && t >= T.SA) { said = true; Sound.file('vNagi', 1.3); } frame(t); requestAnimationFrame(step); };
+      const step = (now) => { const t = (now - t0) / 1000; if (t >= T.END) { done(); return; } if (nagi && !said && t >= T.SA - 0.15) { said = true; Sound.file('vNagi', 1.3); } frame(t); requestAnimationFrame(step); };
       requestAnimationFrame(step);
     });
     cv.remove();
