@@ -2215,7 +2215,7 @@ const STAGES = [
   { id: 's4c', story: 4, faction: 'カスミ', stars: 4, name: '欠けたままで', foes: ['sz_mask', 'sz_wind', 'sz_sand', 'qz_justice', 's4_kake'], level: 4, read: 0.6, hp: 4, atk: 1.8, justice: S4_JUSTICE, over: { qz_justice: { hp: 30000, atk: 3200 }, s4_kake: {} }, need: ['kasumi'], clearHp: 0.3, intro: 'カスミが、自分のゼノと向き合う', outro: 'カスミ「欠けたままでいい」。ゼノ【欠月】は消えた' },
   { id: 's4_4', story: 4, ph: '終盤', faction: '始', stars: 4, name: '斬れなかった者', foes: ['s4_zeno'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', need: ['kaji'], ban: ['rei'], solo1: 'kaji', intro: '40年後のカジとの一騎打ち。レイは手を出さない(カジ1枚だけで戦う)', joins: ['st_ima'], outro: '「……俺は、斬れなかった。おまえは——」' },
   { id: 's4_5', story: 4, faction: '隔絶', stars: 5, name: 'あたしの席', foes: ['s4_tm'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', intro: 'ナギの体に入ったツル。「止めて、戻す」で引きはがそうとする' },
-  { id: 's4_6', story: 4, faction: '隔絶', stars: 5, name: '今を守って', foes: ['s4_mob'], chainFrom: 's4_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', need: ['kaji', 'rei'], joins: ['st_kokuha', 'st_tsugiya'], intro: 'ツルが、ナギの顔と声で誘う。「輪の中なら、終わらない夏がある」', outro: 'レイがカジをかばって倒れる。カジ【刻破】。「止まれ。……一瞬でいい」\nナギ「ありがとう。……守ってくれたね、今を」\n——「……見えるか。抜け落ちのない朝だ」' },
+  { id: 's4_6', story: 4, faction: '隔絶', stars: 5, name: '今を守って', foes: ['s4_mob'], chainFrom: 's4_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', need: ['rei'], lastFix: 'kaji', reiFallKokuha: true, joins: ['st_kokuha', 'st_tsugiya'], intro: 'ツルが、ナギの顔と声で誘う。「輪の中なら、終わらない夏がある」', outro: 'レイがカジをかばって倒れる。カジ【刻破】。「止まれ。……一瞬でいい」\nナギ「ありがとう。……守ってくれたね、今を」\n——「……見えるか。抜け落ちのない朝だ」' },
 ];
 // 物語二章の挑める順番(after:先にクリアしておくステージ、afterText:鍵の説明)。
 // ★1〜★3をすべて → ★4「見届け役」(ツル・天眼) → ★4「迎えの支度」・★5「数え終わらぬ者」(「迎えに行く」は「迎えの支度」のあと) → すべて → ボスラッシュ2
@@ -2368,12 +2368,15 @@ function ringTurn(S, side, log) {
     if (i > t.idx) { t.cards.splice(i, 1); t.cards.splice(t.idx, 0, rei); rei.result = 'lose'; t.idx++; S.teams[1 - side].wins++; }   // 控えなら、倒れた側に回す
     log(`　${nameOf(rei)}が${kaji ? nameOf(kaji) : '仲間'}をかばって倒れた`);
   }
+  toKokuha(S, side, kaji, log);
+}
+// カジがカジ【刻破】に変わる(ふつうのカジ・カジの別の姿。すでに刻破なら何もしない)
+function toKokuha(S, side, kaji, log) {
   const kk = kaji && typeof STORY_CHARS !== 'undefined' ? STORY_CHARS.find((x) => x.id === 'st_kaji_kokuha') : null;
-  if (kk && kaji.ch.id !== kk.id) {
-    Object.assign(kaji, { ch: kk, hp: kk.hp, max: kk.hp, atk: kk.atk, dfs: kk.dfs, actions: kk.actions, form: 0, mods: kaji.mods.filter((m) => m.v > 0), poison: 0, poisonDmg: 0, poisonStacks: 0, noHeal: 0 });
-    S.events.push({ type: 'transform', side });
-    log(`　カジが「カジ【刻破】」に変わった(HP${kk.hp}・ATK${kk.atk})`);
-  }
+  if (!kk || kaji.ch.id === kk.id) return;
+  Object.assign(kaji, { ch: kk, hp: kk.hp, max: kk.hp, atk: kk.atk, dfs: kk.dfs, actions: kk.actions, form: 0, mods: kaji.mods.filter((m) => m.v > 0), poison: 0, poisonDmg: 0, poisonStacks: 0, noHeal: 0 });
+  S.events.push({ type: 'transform', side, text: 'レイの想いを継いで、カジ【刻破】に' });
+  log(`　カジが「カジ【刻破】」に変わった(HP${kk.hp}・ATK${kk.atk})`);
 }
 // カサネの「刻の傷跡」:同じパーティのカサネが倒れていれば、味方トキバミの「時の外側」「刻喰い」が強くなる倍率
 const kasaneAmp = (S, card) => { if (card.ch.id !== 'p_tokibami') return 1; const tm = S && S.teams ? S.teams.find((t) => t.cards.includes(card)) : null, k = tm && tm.cards.filter((c) => c.hp <= 0).map((c) => traitOf(c, 'kasaneAmp')).find(Boolean); return k ? k.mul : 1; };
@@ -3078,6 +3081,11 @@ function endRally(S, log, winSide) {
   const sp = active(S.teams[1]), rite = traitOf(sp, 'rewindRite');
   // 期限までに倒せなかったとき(こちらが全滅していれば、巻き戻らずに負け)
   if (rite && sp.hp > 0 && sp.turn >= rite.limit && active(S.teams[0]).hp > 0) { rewindMatch(S, log); return; }
+  // ステージの仕様 reiFallKokuha(四章「今を守って」):こちらのレイが倒れたら、パーティのカジ(まだ倒れていない)がカジ【刻破】に変わる
+  if (S.stage && S.stage.reiFallKokuha && !S.kokuhaDone) {
+    const t = S.teams[0], rei = t.cards.find((c) => isCh(c, 'rei') && c.hp <= 0), kaji = t.cards.find((c) => c.ch.id === 'kaji' && c.hp > 0 && c.result !== 'lose');
+    if (rei && kaji) { S.kokuhaDone = true; log(`　${nameOf(rei)}が倒れた。${nameOf(kaji)}が、その刻を継ぐ`); toKokuha(S, 0, kaji, log); }
+  }
   // 特性「立ち直り」:一度だけ、倒れたときにHPの一部で立ち上がる
   S.teams.forEach((t, side) => {
     const f = active(t), sw = traitOf(f, 'secondWind');
@@ -5669,7 +5677,7 @@ async function transformFx(o) {
     const c = center(panelOf(e.side));
     flash('#8b6cff'); shake(true); Sound.transform();
     Particles.burst(c.x, c.y, 90, COLORS.violet, 10);
-    await cutin('変身', `${S.teams[e.side].label}の${o.names[e.side]}　仮面が割れる`, 'violet', 1100);
+    await cutin('変身', e.text ? `${S.teams[e.side].label}の${e.text}` : `${S.teams[e.side].label}の${o.names[e.side]}　仮面が割れる`, 'violet', 1100);
   }
 }
 
@@ -8316,7 +8324,7 @@ function stageNoteHtml(st) {
   const foes = stageFoes(st);
   const shown = foes.filter((f) => !f.hiddenUntilActive || xenoKnown());   // ★5は、倒すまで1体に見せる
   const from = st.chainFrom && STAGES.find((x) => x.id === st.chainFrom);
-  const rule = (st.need ? `入れるキャラ:${st.need.map((id) => charById(id).name).join('・')}。` : '') + (st.ban ? `入れられないキャラ:${st.ban.map((id) => charById(id).name).join('・')}。` : '') + (st.joins && st.joins.length && !st.joinNeed ? `${st.viaJoin && st.chainFrom ? `${'★'.repeat(STAGES.find((x) => x.id === st.chainFrom).stars)}「${STAGES.find((x) => x.id === st.chainFrom).name}」に勝ったあと「${st.chainLabel || '続けて挑む'}」から` : ''}${st.rush ? '突破すると' : '勝つと'}、${st.joins.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinNeed ? `${st.joinNeed.map((id) => `${charById(id).name}(★${rarityOf(charById(id))})`).join('・')}を入れて勝つと、${(st.joins || []).map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinsAll ? `${st.joinsAll.need.map((id) => `「${STAGES.find((x) => x.id === id).name}」`).join('・')}をすべてクリアすると、${st.joinsAll.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.fastJoin ? `${st.fastJoin.within}ラリー以内で勝つと、${st.fastJoin.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}${st.joins && st.joins.length ? 'も' : 'が'}仲間になる。` : '') + (st.clearHp ? `ボスの残りHPを${Math.round(st.clearHp * 100)}%まで削ると、物語が進む。` : '');
+  const rule = (st.need ? `入れるキャラ:${st.need.map((id) => charById(id).name).join('・')}。` : '') + (st.lastFix ? `3番手:${charById(st.lastFix).name}(ふつうの姿)。` : '') + (st.reiFallKokuha ? 'レイが倒れると、カジがカジ【刻破】に変わる。' : '') + (st.ban ? `入れられないキャラ:${st.ban.map((id) => charById(id).name).join('・')}。` : '') + (st.joins && st.joins.length && !st.joinNeed ? `${st.viaJoin && st.chainFrom ? `${'★'.repeat(STAGES.find((x) => x.id === st.chainFrom).stars)}「${STAGES.find((x) => x.id === st.chainFrom).name}」に勝ったあと「${st.chainLabel || '続けて挑む'}」から` : ''}${st.rush ? '突破すると' : '勝つと'}、${st.joins.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinNeed ? `${st.joinNeed.map((id) => `${charById(id).name}(★${rarityOf(charById(id))})`).join('・')}を入れて勝つと、${(st.joins || []).map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinsAll ? `${st.joinsAll.need.map((id) => `「${STAGES.find((x) => x.id === id).name}」`).join('・')}をすべてクリアすると、${st.joinsAll.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.fastJoin ? `${st.fastJoin.within}ラリー以内で勝つと、${st.fastJoin.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}${st.joins && st.joins.length ? 'も' : 'が'}仲間になる。` : '') + (st.clearHp ? `ボスの残りHPを${Math.round(st.clearHp * 100)}%まで削ると、物語が進む。` : '');
   const nx = st.story && STAGES.find((x) => x.chainFrom === st.id && x.story);   // 物語:勝つと続けて挑めるステージ
   if (st.story && !storySeen(st)) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」${st.story === 2 ? '' : '(仮)'} 敵:？(鍵が開くと分かる)。🔒${st.afterText}挑める。`;
   if (st.story) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」${st.story === 2 ? '' : '(仮)'} 敵:${st.justice ? `？・？・？(ゼノの雑魚とジャスティス。顔ぶれは出てくるまで分からない)→${dispName(shown[shown.length - 1])}` : shown.map(dispName).join('・')}。${st.after && !corrOpen(st) ? `🔒${st.afterText}挑める。` : ''}${rule}${nx ? `勝つと、そのまま「${nx.name}」に続けて挑める。` : ''}${chainLock(st) ? `一覧からは挑めません。「${STAGES.find((x) => x.id === st.chainFrom).name}」に勝った直後だけ挑めて、負けたら「${STAGES.find((x) => x.id === st.chainFrom).name}」からやり直し。` : ''}${st.intro ? `<br>${escHtml(st.intro).replace(/\n/g, '<br>')}` : ''}`;
@@ -10049,6 +10057,7 @@ const sameCh = (c, id) => c.id === id || c.sameAs === id;
 function storyStart(mine, st, via) {
   const miss = (st.need || []).filter((id) => !mine.some((c) => sameCh(c, id))), ng = (st.ban || []).filter((id) => mine.some((c) => sameCh(c, id)));
   if (miss.length || ng.length) { openSheet('パーティ', `<p class="sub">${miss.length ? `このステージは、${miss.map((id) => charById(id).name).join('・')}を入れてください。` : ''}${ng.length ? `このステージには、${ng.map((id) => charById(id).name).join('・')}を入れられません。` : ''}</p>`); return; }
+  if (st.lastFix && (mine[mine.length - 1] || {}).id !== st.lastFix) { openSheet('パーティ', `<p class="sub">このステージは、3番手を${charById(st.lastFix).name}(ふつうの姿)にしてください。</p>`); return; }   // 3番手を決めたキャラに固定
   if (st.solo1) mine = [mine.find((c) => sameCh(c, st.solo1))];   // 一騎打ち:決めたキャラ1枚だけで戦う
   if (!st.intro) return startSolo(mine, st, undefined, via);
   openSheet(`第${st.story}章「${st.name}」`, `<p class="story-scene">${escHtml(st.intro).replace(/\n/g, '<br>')}</p><button id="storyGo" class="btn-next">戦う ▶</button>`);
