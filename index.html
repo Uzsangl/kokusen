@@ -2111,7 +2111,7 @@ Object.assign(ENEMIES, {
     actions: SEATS[0].actions }),
   s4_mob: pFoe('p_tsuru_ten', 'メビウス', 1000000, 2.2, { faction: '隔絶', atk: 4000,
     traits: [{ key: 'holdLine', name: '終わらない輪', desc: `残りHP100000で一度だけ止まる。そこからは受けるダメージ−80%・あいこで${BREAK_NAME}確定。止まってから20ラリーで決着がつかないと、相手の全員を消し去る`, hp: 100000, atk: 0, dfs: 0, drawBreak: true, cutAfter: 0.8, limit: 20 },
-      { key: 'lastShot', name: 'ラストシュート', desc: 'HPが0になっても倒れず、1回のじゃんけんで決着をつける。相手が勝てば倒れ、あいこか負けなら相手の全員を消し去る(手は3つとも同じ確率)' },
+      { key: 'lastShot', name: 'ラストシュート', desc: 'HPが0になっても倒れず、1回のじゃんけんで決着をつける。相手が勝てば倒れ、あいこか負けなら相手の全員を消し去る' },
       { key: 'noMark', name: '刻まれない', desc: '刻印(ATK・DFSを下げ続ける効果)を受けない' },
       { key: 'afterBreak', name: '連鎖する刻', desc: `${BREAK_NAME}した次のラリーは、どの技で勝っても${BREAK_NAME}確定` }, { key: 'breakAmp', name: '素顔の輪', desc: `${BREAK_NAME}で与えるダメージ1.2倍・受けるダメージ−15%`, mul: 1.2, also: { outside: { cut: 0.15 } } },
       { key: 'foresight', name: '天眼の輪', desc: `${BREAK_NAME}の一撃はATK+1000`, add: 1000 }],
