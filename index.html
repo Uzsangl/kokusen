@@ -2111,6 +2111,10 @@ Object.assign(ENEMIES, {
       { key: 'foresight', name: '先見', desc: `${BREAK_NAME}の一撃はATK+1250`, add: 1250 }],
     actions: SEATS[0].actions }),
   // チャレンジ:ウツロ(プレイヤーのウツロそのまま。HPだけ200万)。勝っても称号だけ
+  // スコアアタック「カジのブレイクラッシュ」の修行相手。倒しても復活する。技はどれも ATK3000 の通常攻撃だけ
+  lt_tomari: { name: 'トマリ', faction: '錨', hp: 100000, atk: 3000, dfs: 2000, phys: 1, boss: true,
+    traits: [{ key: 'ltRevive', name: '修行相手', desc: '倒されても、すぐにHP満タンで立ち上がる' }],
+    actions: { rock: { name: '凪', rate: RATE.normal }, scissors: { name: '先着', rate: RATE.normal }, paper: { name: '繕い', rate: RATE.normal } } },
   ch_utsuro: pFoe('k_utsuro', 'ウツロ', 2000000, 1, { traits: [
     { key: 'void', name: '虚ろ', desc: 'ATK・DFS・最大HPは元の値のまま変わらない。強化も弱体も刻印も、味方から受け継ぐ強化も受けない' },
     { key: 'drawStrike', name: '無の間', desc: 'あいこのたびに、相手に大ダメージ(大の技1回分)。相手のDFSを無視する', rate: 1.25, pierce: true }] }),
@@ -2157,6 +2161,8 @@ const STAGES = [
   // ボスラッシュ:★★★の3体 → ★★★★ → ★★★★★ を続けて戦う。ボスを1体倒すごとに、こちらは全回復する。
   // rushHp は、ゼノ以外のボスのHPの倍率。「むずかしい」で5連勝できる率が約0.01%になるように決めた
   { id: 'kr', faction: '刻練', stars: 0, name: '百刻スコアアタック', kr: true, bgm: 'kosen', level: 3, read: 0.2, hp: 1.0, atk: 1.0 },
+  // スコアアタック「カジのブレイクラッシュ」:カジ【LT】1枚で、倒れるまでにトマリへ与えたダメージの合計がスコア
+  { id: 'lt1', faction: '刻練', stars: 0, name: 'カジのブレイクラッシュ', lt: true, foes: ['lt_tomari'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'kosen' },
   { id: 'rush', faction: '連戦', stars: 0, name: 'ボスラッシュ1', rush: ['a3', 'z3', 'y3', 't4', 'x5'], rushHp: 0.28, level: 4, read: 0.35, hp: 1.0, atk: 1.0 },
   // ----- 刻の回廊(アドバンスのソロ)。★2 → ★3 → ★4 → ★5 の順に、前の段をクリアすると次に挑める -----
   // reward:[初回クリア, 2回目以降] の空間のカケラ。勝率は tools/bossrate.js で、適正パーティ5通り(tools/parties/fixed5.json)で測った
@@ -2965,6 +2971,12 @@ function act(S, side, hand, log, isBreak) {
 
 // 特性「不滅」:BREAK以外ではHP1で耐える。初めてHP1になったら知らせる
 function undyingCheck(S, c, isBreak, side, log) {
+  const rv = traitOf(c, 'ltRevive');   // ブレイクラッシュのトマリ:倒されても、すぐにHP満タンで立ち上がる
+  if (rv && c.hp <= 0) {
+    S.ltKills = (S.ltKills || 0) + 1; c.hp = c.max; trig(c, 'ltRevive');
+    S.events.push({ type: 'mod', side, text: `${rv.name}:復活(${S.ltKills}回目)`, good: true });
+    log(`　${nameOf(c)}は倒れても立ち上がる(${S.ltKills}回目)`);
+  }
   const hl = traitOf(c, 'holdLine');
   if (hl && !c.held && c.max > hl.hp && c.hp <= hl.hp) {
     c.held = true; c.heldAt = S.rally; c.hp = Math.max(c.hp, hl.hp); c.atkBonus += hl.atk; c.dfsBonus += hl.dfs; trig(c, 'holdLine');
@@ -3105,7 +3117,7 @@ function endRally(S, log, winSide) {
   // 期限までに倒せなかったとき(こちらが全滅していれば、巻き戻らずに負け)
   if (rite && sp.hp > 0 && sp.turn >= rite.limit && active(S.teams[0]).hp > 0) { rewindMatch(S, log); return; }
   // ラストシュートの取りこぼし(時蝕・刻の抜け落ちなど、技以外でHP0になったとき)
-  S.teams.forEach((t, side) => { const c = active(t); if (c && c.hp <= 0 && traitOf(c, 'lastShot') && !S.lastShotDone) undyingCheck(S, c, false, side, log); });
+  S.teams.forEach((t, side) => { const c = active(t); if (c && c.hp <= 0 && ((traitOf(c, 'lastShot') && !S.lastShotDone) || traitOf(c, 'ltRevive'))) undyingCheck(S, c, false, side, log); });
   // メビウスの「終わらない輪」:止まってから決めたラリー数で決着がつかないと、相手の全員を消し去る
   S.teams.forEach((t, side) => {
     const c = active(t), hl = traitOf(c, 'holdLine');
@@ -3316,6 +3328,13 @@ function rallyCore(S, hand0, hand1, log) {
       if (!hl || !hl.drawBreak || !c.held || c.hp <= 0 || t.breakReady || t.lockN > 0) return;
       t.streak = 0; t.breakReady = true; trig(c, 'holdLine');
       log(`　${t.label}の${nameOf(c)}の「${hl.name}」:あいこ → ${BREAK_NAME}確定!`);
+    });
+    // カジ【LT】の「連鎖する刻(LT)」:BREAKした次のラリーは、あいこでも BREAK 確定
+    S.teams.forEach((t) => {
+      const c = active(t), ab = traitOf(c, 'afterBreak');
+      if (!ab || !ab.draw || c.chainAt !== S.rally || c.hp <= 0 || t.breakReady) return;
+      t.streak = 0; t.breakReady = true; trig(c, 'afterBreak');
+      log(`　${t.label}の${nameOf(c)}の「${ab.name}」:あいこ → ${BREAK_NAME}確定!`);
     });
     // 特性「逆巻き」:あいこでも連勝が1増える
     S.teams.forEach((t, side) => {
@@ -3591,6 +3610,7 @@ function cpuBossTable(kinds) {
 }
 const adaptTable = (S, me) => S.cpuBoss || ADAPT[me.ch.id];
 const ADAPT = {
+  lt_tomari:    { init: 'rock', kinds: ['prey', 'rewind', 'bias'], map: { chain: 'prey', winStay: 'rewind', skew: 'bias', pinch: 'rewind', lure: 'bias' } },   // ブレイクラッシュの修行相手
   qb_emo:       { init: 'rock', kinds: ['prey', 'bias', 'bait'],   map: { chain: 'prey', winStay: 'prey', skew: 'bias', pinch: 'bias', lure: 'bait' } },
   qb_rizu:      { init: 'scissors', kinds: ['sight', 'rewind', 'bias'], map: { chain: 'sight', winStay: 'rewind', skew: 'bias', pinch: 'rewind', lure: 'sight' } },
   xeno_body:    { init: 'paper', kinds: ['prey', 'hunt', 'bait'],   map: { chain: 'prey', winStay: 'prey', skew: 'bait', pinch: 'hunt', lure: 'bait' } },
@@ -3814,7 +3834,7 @@ function aiHand(S, side, level) {
   else if (ak === 'init') {   // ①初期性格:ボスごとに決めた手を45%、残りを27.5%ずつ
     const h0 = adaptTable(S, me).init, r = Math.random();
     hand = r < 0.45 ? h0 : r < 0.725 ? HANDS[h0].beats : beaterOf(h0); mood = 'calm';
-  } else if (side === 1 && (S.cpuBoss || (ADAPT[me.ch.id] && S.stage && (S.stage.stars === 5 || S.stage.coop)))) {
+  } else if (side === 1 && (S.cpuBoss || (ADAPT[me.ch.id] && S.stage && (S.stage.stars === 5 || S.stage.coop || S.stage.lt)))) {
     const A = S.adapt;
     if (kind === 'ura') {   // 裏読み:本来の狙いに勝つ手(=相手の対策)に、さらに勝つ手
       const t0 = personaTarget(S, side, A.kind, me);
@@ -3948,6 +3968,15 @@ function shuffled(arr) {
   return a;
 }
 // カジ系の共通の特性「連鎖する刻」:BREAKした次のラリーは、どの技で勝ってもBREAK確定(プレイヤーのカジ系すべて。ボスには付けない)
+// スコアアタック「カジのブレイクラッシュ」専用のカジ【LT】(リーサルテンポ)。ほかのモードでは使えない
+const KAJI_LT = (() => { const k = CHARACTERS.find((c) => c.id === 'kaji');
+  return { id: 'kaji_lt', name: 'カジ【LT】', faction: '錨', sameAs: 'kaji', role: 'リーサルテンポ', hp: 10000, atk: 1000, dfs: 1100, phys: 1.0,
+    traits: [{ key: 'afterBreak', name: '連鎖する刻(LT)', desc: `${BREAK_NAME}した次のラリーは、勝ちでもあいこでも${BREAK_NAME}確定`, draw: true },
+      { key: 'breakGrow', name: 'リーサルテンポ', desc: `${BREAK_NAME}するたびにATK+200(ずっと残る・上限なし)`, add: 200 }],
+    actions: k.actions }; })();
+// ブレイクラッシュのスコア:トマリに与えたダメージの合計(倒した回数×最大HP+いま削っている分)
+const ltBest = () => { try { return Number(localStorage.getItem('kokusen.ltBest')) || 0; } catch (e) { return 0; } };
+const ltScore = (S) => { const f = S.teams[1].cards[0]; return (S.ltKills || 0) * f.max + (f.max - Math.max(0, f.hp)); };
 const KAJI_CHAIN = { key: 'afterBreak', name: '連鎖する刻', desc: `${BREAK_NAME}した次のラリーは、どの技で勝っても${BREAK_NAME}確定` };
 function addKajiChain(list) {
   list.forEach((c) => {
@@ -3969,7 +3998,7 @@ const ICON_IDS = new Set(['kaji', 'tomari', 'mio', 'moyai', 'shio', 'rei', 'haji
   'tsuru', 'haya', 'yajiri', 'hane', 'tokibami', 'kasane', 'xa_body', 'xa_spirit', 'xeno_body', 'xeno_spirit', 'kaji_shi', 'tsuru2', 'yugake', 'awai', 'k_hare', 'k_urei', 'k_yuragi', 'k_setsuna', 'k_isami', 'k_osore', 'k_utsuro',
   'rei_open', 'emo', 'rizu', 'justice', 'g_a1', 'g_a2', 'g_a3a', 'g_a3b', 'g_a3c', 'g_a4', 'g_z1', 'g_z2', 'g_z3a', 'g_z3b', 'g_z3c', 'g_z4', 'g_z5', 'g_y1', 'g_y2', 'g_y3a', 'g_y3b', 'g_y3c', 'g_y4',
   'a_guard', 'a_chain', 'a_lamp', 'z_mask', 'z_wind', 'z_sand', 'y_runner', 'y_archer', 'y_seer', 'moto_hakai', 'hajime_yuragi', 'rei_sugao', 'uro_han', 'tsuru_kyokugan', 'zeno_musubime', 'zeno_sakashio', 'zeno_kakezuki', 'mobius', 'tsuru_mobius', 'kaji_mukae', 'kaji_ima', 'kaji_kokuha']);
-const ICON_ALIAS = { p_xeno_adapt: 'xa_body', q_kasane: 'kasane', qb_kasane: 'kasane', q_emo: 'emo', qb_emo: 'emo', q_rizu: 'rizu', qb_rizu: 'rizu', qz_justice: 'justice', p_tsuru_ten: 'tsuru2', p_awai: 'awai', b_tomari: 'tomari', b_rei: 'rei', b_tsuru: 'tsuru', p_tokibami: 'tokibami', p_xeno: 'xeno_body', b_kaji: 'kaji', b_kaji_shi: 'kaji_shi', p_kaji_shi: 'kaji_shi',
+const ICON_ALIAS = { kaji_lt: 'kaji', lt_tomari: 'tomari', p_xeno_adapt: 'xa_body', q_kasane: 'kasane', qb_kasane: 'kasane', q_emo: 'emo', qb_emo: 'emo', q_rizu: 'rizu', qb_rizu: 'rizu', qz_justice: 'justice', p_tsuru_ten: 'tsuru2', p_awai: 'awai', b_tomari: 'tomari', b_rei: 'rei', b_tsuru: 'tsuru', p_tokibami: 'tokibami', p_xeno: 'xeno_body', b_kaji: 'kaji', b_kaji_shi: 'kaji_shi', p_kaji_shi: 'kaji_shi',
   // 刻の回廊の敵は、元のキャラのアイコン
   c2_1a: 'g_a1', c2_1b: 'g_z1', c2_1c: 'g_y1', c2_2a: 'g_z1', c2_2b: 'g_z2', c2_2c: 'g_a2', c2_3a: 'g_y1', c2_3b: 'g_y2', c2_3c: 'g_z2', c2_4a: 'g_a1', c2_4b: 'g_a2', c2_4c: 'g_y2',
   c3_mata: 'g_z3b', c3_ai: 'g_z3c', c3_ebira: 'g_y3c', c3_iso: 'g_a3b',
@@ -5116,7 +5145,7 @@ function teamHead(el, t) {
   const streak = t.breakReady
     ? `<span class="break">${BREAK_NAME}!</span>`
     : '●'.repeat(t.streak) + '○'.repeat(Math.max(0, BREAK_STREAK - t.streak)) + (reach ? ' リーチ!' : '');
-  el.innerHTML = `<div class="head"><span><span class="hn">${escHtml(t.label)}${t === S.teams[1] && !PVP.on && !S.botFree ? `(${S.stage ? (S.stage.rush ? '連戦' : S.stage.kr ? '刻練場' : '★'.repeat(S.stage.stars)) : AI_LEVELS[S.cpuLevel].name})` : ''}</span> <span class="score">撃破${t.wins}</span></span>
+  el.innerHTML = `<div class="head"><span><span class="hn">${escHtml(t.label)}${t === S.teams[1] && !PVP.on && !S.botFree ? `(${S.stage ? (S.stage.rush ? '連戦' : S.stage.kr ? '刻練場' : S.stage.lt ? '修行' : '★'.repeat(S.stage.stars)) : AI_LEVELS[S.cpuLevel].name})` : ''}</span> <span class="score">撃破${t.wins}</span></span>
     <span class="streak${reach ? ' reach' : ''}">${streak}</span></div>
     <div class="chips">${chips}</div>`;
 }
@@ -5227,6 +5256,7 @@ function statusList(t, f) {
   if (f.kake) add(`欠け ${kakeList(f).map((h) => HANDS[h].label).join('・')}`, `欠け:${kakeList(f).map((h) => HANDS[h].label).join('・')}で勝っても技が出ない(ゼノ【欠月】が場にいる間)`, 'down');
   { const cl = traitOf(f, 'countLine'); if (cl && HAND_KEYS.some((h) => f['cnt_' + h])) add(`数え ${HAND_KEYS.map((h) => `${HANDS[h].label}${f['cnt_' + h] || 0}`).join('・')}`, `数え線:相手が出した手の回数 ${HAND_KEYS.map((h) => `${HANDS[h].label}${f['cnt_' + h] || 0}回`).join('・')}(2回目から1回につき受けるダメージ−${Math.round(cl.v * 100)}%、最大−${Math.round(cl.cap * 100)}%)`, 'up'); }
   { const hl = traitOf(f, 'holdLine'); if (hl && hl.limit && f.held && f.hp > 0) add(S.lastShot ? 'ラストシュート' : `消滅まで${Math.max(0, hl.limit - (S.rally - f.heldAt))}`, S.lastShot ? '次の1回のじゃんけんで決着。勝てば勝利、あいこか負けで全員消滅' : `「${hl.name}」:あと${Math.max(0, hl.limit - (S.rally - f.heldAt))}ラリーで決着がつかないと、全員が消し去られる`, 'down'); }
+  if (traitOf(f, 'ltRevive')) add(`スコア ${ltScore(S)}`, `スコア:トマリに与えたダメージの合計 ${ltScore(S)}(倒した回数 ${S.ltKills || 0})`, 'info');
   { const er = traitOf(f, 'erase'); if (er && f.eraseN) add(`消滅 ${f.eraseN}/${er.n}`, `消滅:${HANDS[er.hand].label}で${er.n}回勝つと、相手の全員を消し去る(いま${f.eraseN}回)`, 'down'); }
   if (f.seat) add(`${f.seat}の席`, `4つの席:次のラリーは${f.seat}の技(チョキで勝つと${BREAK_NAME}確定)`, 'info');
   if (f.stackAtk) add(`連射ATK+${f.stackAtk}`, `連射:次の攻撃ATK+${f.stackAtk}(負けると消える)`, 'up');
@@ -6018,6 +6048,15 @@ async function finale() {
     log(`刻練場:${kills}体撃破・${layers}層突破(最高 ${Math.max(best, kills)}体・累計 ${ACC.stats && ACC.progMode === 'table' ? ACC.stats.krTotal : tot}体)`);
     flushLog();
     await cutin(`${kills}体撃破`, `${layers}層突破${kills > best ? '・自己ベスト!' : ''}`, kills > best ? 'rainbow' : 'gold', 1800);
+  }
+  // ブレイクラッシュ:スコア(与えたダメージの合計)の最高記録を残す(この端末だけ)
+  if (S.stage && S.stage.lt && !S.spectate && !S.ltSaved) {
+    S.ltSaved = true; S.recorded = true;   // 勝ち負けの記録(称号・勝率)には数えない
+    const sc = ltScore(S), best = ltBest();
+    if (sc > best) { try { localStorage.setItem('kokusen.ltBest', String(sc)); } catch (e) { /* 保存できなくても動く */ } }
+    log(`ブレイクラッシュ:スコア ${sc}(トマリを${S.ltKills || 0}回倒した・最高 ${Math.max(best, sc)})`);
+    flushLog();
+    await cutin(`スコア ${sc}`, `トマリを${S.ltKills || 0}回倒した${sc > best ? '・自己ベスト!' : ''}`, sc > best ? 'rainbow' : 'gold', 1800);
   }
   // ボスラッシュ:何体倒せたかの最高記録を残す
   if (S.stage && S.stage.rush) {
@@ -7425,7 +7464,7 @@ async function accSignOut() {
 // 称号の一覧(50個)を決めるまでは、画面に出さず、解放もしない
 const TITLES_ON = true;
 const TITLE_TIERS = { 1: '#38bdf8', 2: '#4ade80', 3: '#f5c451', 4: '#b57bff', 5: '#ff2a3d' };
-const SOLO_STAGES = () => STAGES.filter((x) => !x.rush && !x.kr && !x.corridor && !x.quest && !x.chainOnly && !x.story && !['k4', 'k5'].includes(x.id)).map((x) => x.id);   // 「刻の覇者」は最初の11ステージ
+const SOLO_STAGES = () => STAGES.filter((x) => !x.rush && !x.kr && !x.lt && !x.corridor && !x.quest && !x.chainOnly && !x.story && !['k4', 'k5'].includes(x.id)).map((x) => x.id);   // 「刻の覇者」は最初の11ステージ
 const hasClear = (c, ...ids) => ids.every((id) => c.cleared.includes(id));
 // c:{ cleared, wins, rating, stats }。stats は progress 表に保存している数え上げ
 const st = (c, k) => c.stats[k] || 0;
@@ -7789,7 +7828,7 @@ function renderTitleAcc() {
     return;
   }
   const fav = favChar(p);
-  const stages = STAGES.filter((x) => !x.rush && !x.kr && !x.chainOnly && !x.story);
+  const stages = STAGES.filter((x) => !x.rush && !x.kr && !x.lt && !x.chainOnly && !x.story);
   el.innerHTML = `${fav ? iconHtml(fav, 'lg') : '<span style="font-size:28px">👤</span>'}<div><div class="nm-top">${lvTag(p.exp)}${titleTag(p.title)}</div><div class="nm">${escHtml(p.name)}</div>
     <div><span class="rate">レート${p.rating}</span> <span style="font-size:.8rem;color:var(--sub)">(${p.wins}勝${p.losses}敗)</span></div>
     <div class="meta">クリア ${stages.filter((x) => SOLO.cleared.includes(x.id)).length} / ${stages.length}ステージ${titleReady() ? ` ・ 称号 ${myTitles().length} / ${TITLES.length}` : ''} ・ ${SHARD_IC}${SHARD_NAME} ${shardCount()}</div>${stamChip()}</div>
@@ -8397,6 +8436,8 @@ function stageNoteHtml(st) {
     ? `降臨「${st.name}」${'★'.repeat(st.stars)} ${questWhen()}。1階で門下生3体(顔ぶれは戦うまで分からない)、2階でボスの${st.foes.map((id) => ENEMIES[id]).pop().name}。${FORMATS[st.qfmt]}で組む。初回${SHARD_IC}${st.reward[0]}個・2回目から${st.reward[1]}個。クリアするたび${(st.drop * 100).toFixed(1).replace(/\.0$/, '')}%の確率で${st.foes.map((id) => ENEMIES[id]).pop().name}が手に入る。`
     : from
     ? `${st.faction} ${'★'.repeat(st.stars)}「${st.name}」 敵:${shown.map(dispName).join('・')}(ボス1体と3対1)。${'★'.repeat(from.stars)}「${from.name}」をクリアした直後だけ、結果画面の「続けて【始】に挑む」から、同じパーティで挑めます(全回復します)。`
+    : st.lt
+    ? `スコアアタック「${st.name}」 カジ【LT】1枚で、倒れない修行相手のトマリ(HP10万。倒しても立ち上がる)に挑む。カジ【LT】が倒れるまでに与えたダメージの合計がスコア。${BREAK_NAME}するたびにATK+200、${BREAK_NAME}した次のラリーは勝ちでもあいこでも${BREAK_NAME}確定。最高記録:${ltBest()}。スタミナなし・何回でも挑める。`
     : st.kr
     ? `刻練場「${st.name}」 弱めの門下生が次々と出てくる。こちらのHPは引き継いだまま、全滅するまで戦い続けて撃破数を競う。1層は10体(敵3体×3戦+ボス)。層の最後のボスを倒すと全回復(10層まで)。10層(100体)の突破が目標。こちらは回復できず、DFSは5000まで。パーティはアドバンスで組む(★4以上は1体まで)。最高記録:${Number(localStorage.getItem('kokusen.krBest') || 0)}体・累計 ${(ACC.stats && ACC.stats.krTotal) || Number(localStorage.getItem('kokusen.krTotal') || 0)}体`
     : st.rush
@@ -8416,7 +8457,7 @@ function renderStages() {
     if (b.dataset.sg) b.classList.toggle('gh', b.dataset.sg !== SOLO.group);   // 物語の道の見出し
     if (b.dataset.cor) b.classList.toggle('gh', SOLO.group != null && +b.dataset.cor !== SOLO.group);   // 回廊の見出し
     if (!b.dataset.id) return;
-    { const s0 = STAGES.find((x) => x.id === b.dataset.id); b.classList.toggle('gh', SOLO.group != null && !s0.kr && stageGroup(s0) !== SOLO.group); }   // 回廊の見出し
+    { const s0 = STAGES.find((x) => x.id === b.dataset.id); b.classList.toggle('gh', SOLO.group != null && !s0.kr && !s0.lt && stageGroup(s0) !== SOLO.group); }   // 回廊の見出し
     // 敵のアイコンも出す(★1・★2は兵士3体を小さく、★3以上はボス)。ゼノは名前が明かされるまでシルエット
     const s = STAGES.find((x) => x.id === b.dataset.id);
     // ★の並べ方:3つまでは1列。4つは2+2、5つは1+2+2の山形に積む(ステージの行の幅をそろえるため)
@@ -8424,7 +8465,7 @@ function renderStages() {
     const fs = s.kr ? [] : stageFoes(s).filter((f) => !f.hiddenUntilActive);
     const star = s.feature ? fs.find((f) => f.id === s.feature) : fs.filter((f) => f.boss).pop() || fs[fs.length - 1];
     const boss = `<span class="foes">${star ? iconHtml(star, 'md') : ''}</span>`;
-    const head = s.kr ? '刻練場' : s.corridor || s.quest || s.story || (SOLO.group != null && !s.rush) ? starStack(s.stars) : `${s.faction} ${'★'.repeat(s.stars)}`;   // 陣営を選んだあとは★だけ   // 回廊は見出しに名前があるので★だけ
+    const head = s.kr ? '刻練場' : s.lt ? '修行' : s.corridor || s.quest || s.story || (SOLO.group != null && !s.rush) ? starStack(s.stars) : `${s.faction} ${'★'.repeat(s.stars)}`;   // 陣営を選んだあとは★だけ   // 回廊は見出しに名前があるので★だけ
     const sc = STAM.on && stageStamina(s);
     b.innerHTML = `<b>${head}</b>${boss}${s.name}<span class="sinfo" data-info="${s.id}" role="button" aria-label="説明">i</span>`;
     b.classList.toggle('chain', chainLock(s));
@@ -8503,7 +8544,9 @@ function questWhen() {   // 開催中なら残り、閉じていれば次の開�
 const questShort = () => { const n = jstNow(), h = n.getUTCHours(), m = n.getUTCMinutes(); if (QUEST_HOURS.includes(h)) { const left = (questEnd(h) - h) * 60 - m; return { on: true, t: `開催中 あと${left >= 60 ? `${Math.floor(left / 60)}時間` : ''}${left % 60 ? `${left % 60}分` : ''}` }; } const nx = QUEST_HOURS.find((x) => x > h); return { on: false, t: `次 ${nx != null ? nx : QUEST_HOURS[0]}:00〜` }; };
 const questSel = () => { const st = typeof SOLO !== 'undefined' && STAGES.find((x) => x.id === SOLO.stage); return !!(st && st.quest); };
 const storySel = () => { const st = typeof SOLO !== 'undefined' && STAGES.find((x) => x.id === SOLO.stage); return !!(st && st.story); };   // 物語 二〜四章(仮・マスターだけ)
-const krSel = () => { const st = typeof SOLO !== 'undefined' && STAGES.find((x) => x.id === SOLO.stage); return !!(st && st.kr); };   // 刻練場を選んでいるか
+const krSel = () => { const st = typeof SOLO !== 'undefined' && STAGES.find((x) => x.id === SOLO.stage); return !!(st && (st.kr || st.lt)); };   // スコアアタック(刻練場・ブレイクラッシュ)を選んでいるか
+// ブレイクラッシュ:キャラ選択はなし。カジ【LT】1枚ですぐ始める
+function ltGo() { if (MODE !== 'solo') return; Sound.click(); startSolo([KAJI_LT], STAGES.find((x) => x.id === 'lt1')); }   // 刻練場を選んでいるか
 const highLimit = () => MODE !== 'solo' || krSel();   // 降臨は★4以上の制限なし   // 刻練場は★4以上1体まで
 // その枚数制限で、このキャラをもう入れられないか
 const highFull = (ch, ids) => highLimit() && rarityOf(ch) >= 4 && ids.map(charById).filter((o) => o && rarityOf(o) >= 4).length >= HIGH_MAX;
@@ -8782,7 +8825,7 @@ async function chainRoll() {
   render();
 }
 function stageStamina(st) {
-  if (!st || st.kr) return null;
+  if (!st || st.kr || st.lt) return null;
   if (st.rush && st.story) return { cost: 25, exp: 3000 };   // ボスラッシュ2
   if (st.rush) return { cost: 25, exp: 2000 };
   if (st.chainOnly) return { cost: 0, exp: 2000 };
@@ -10575,9 +10618,9 @@ function init() {
   if (!STAGES.some((x) => x.id === SOLO.stage)) SOLO.stage = 'a1';
   STAGES.forEach((st) => {
     if (st.coop || st.chainOnly) return;   // 共闘降臨は、降臨の入り口から部屋に入って遊ぶ。続けて挑むだけのステージは並べない
-    if (st.kr) {   // 刻練場は「スコアアタック」を選んだときの一覧に、1つだけ
+    if (st.kr || st.lt) {   // 刻練場・ブレイクラッシュは「スコアアタック」を選んだときの一覧に並べる
       const b = document.createElement('button'); b.dataset.id = st.id; b.classList.add('s0');
-      b.onclick = () => { SOLO.stage = st.id; renderStages(); goPickNow(); };
+      b.onclick = () => { SOLO.stage = st.id; renderStages(); if (st.lt) ltGo(); else goPickNow(); };
       $('krStages').appendChild(b); return;
     }
     // 刻の回廊は、回廊ごとに見出しを付けて別の欄に並べる
