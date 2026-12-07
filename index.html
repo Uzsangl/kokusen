@@ -2111,11 +2111,11 @@ Object.assign(ENEMIES, {
       { key: 'foresight', name: '先見', desc: `${BREAK_NAME}の一撃はATK+1250`, add: 1250 }],
     actions: SEATS[0].actions }),
   // チャレンジ:ウツロ【無限】(勝っても称号だけ。クリアさせる気のない強さ)
-  ch_utsuro: pFoe('k_utsuro', 'ウツロ【無限】', 3000000, 1.9, { faction: '無', atk: 6000, dfs: 3000, phys: 2.0, readMost: 0.6,
+  ch_utsuro: pFoe('k_utsuro', 'ウツロ【無限】', 2000000, 1.9, { faction: '無', atk: 6000, dfs: 3000, phys: 2.0, readMost: 0.6,
     traits: [{ key: 'void', name: '虚ろ', desc: 'ATK・DFS・最大HPは元の値のまま変わらない。強化も弱体も刻印も受けない' },
       { key: 'drawStrike', name: '無の間', desc: 'あいこのたびに、相手に大ダメージ(大の技1回分)', rate: 1.25 },
       { key: 'midCut', name: '二つ目の無', desc: '残りHPが3分の2を切ると、受けるダメージ−50%', at: 2 / 3, cut: 0.5 },
-      { key: 'holdLine', name: '三つ目の無', desc: `残りHPが3分の1(1000000)で一度だけ止まる。そこからは受けるダメージ−80%・あいこで${BREAK_NAME}確定。止まってから20ラリーで決着がつかないと、相手の全員を消し去る`, hp: 1000000, atk: 0, dfs: 0, drawBreak: true, cutAfter: 0.8, limit: 20 },
+      { key: 'holdLine', name: '三つ目の無', desc: `残りHPが3分の1(666670)で一度だけ止まる。そこからは受けるダメージ−80%・あいこで${BREAK_NAME}確定。止まってから20ラリーで決着がつかないと、相手の全員を消し去る`, hp: 666670, atk: 0, dfs: 0, drawBreak: true, cutAfter: 0.8, limit: 20 },
       { key: 'afterBreak', name: '連鎖する刻', desc: `${BREAK_NAME}した次のラリーは、どの技で勝っても${BREAK_NAME}確定` },
       { key: 'lastShot', name: '三度のラストシュート', desc: 'HPが0になっても倒れず、じゃんけんで3回続けて勝たないと倒れない。あいこか負けが1回でもあれば、相手の全員を消し去る', n: 3 }],
     actions: {
