@@ -2110,18 +2110,8 @@ Object.assign(ENEMIES, {
     traits: [{ key: 'seats', name: '4つの席', desc: `ラリーごとに、ミオ→トマリ→ハジメ→ウロの順で技が入れ替わる。どの席でもチョキで勝つと${BREAK_NAME}確定`, acts: SEATS },
       { key: 'foresight', name: '先見', desc: `${BREAK_NAME}の一撃はATK+1250`, add: 1250 }],
     actions: SEATS[0].actions }),
-  // チャレンジ:ウツロ【無限】(勝っても称号だけ。クリアさせる気のない強さ)
-  ch_utsuro: pFoe('k_utsuro', 'ウツロ【無限】', 2000000, 1.9, { faction: '無', atk: 6000, dfs: 3000, phys: 2.0, readMost: 0.6,
-    traits: [{ key: 'void', name: '虚ろ', desc: 'ATK・DFS・最大HPは元の値のまま変わらない。強化も弱体も刻印も受けない' },
-      { key: 'drawStrike', name: '無の間', desc: 'あいこのたびに、相手に大ダメージ(大の技1回分)', rate: 1.25 },
-      { key: 'midCut', name: '二つ目の無', desc: '残りHPが3分の2を切ると、受けるダメージ−50%', at: 2 / 3, cut: 0.5 },
-      { key: 'holdLine', name: '三つ目の無', desc: `残りHPが3分の1(666670)で一度だけ止まる。そこからは受けるダメージ−80%・あいこで${BREAK_NAME}確定。止まってから20ラリーで決着がつかないと、相手の全員を消し去る`, hp: 666670, atk: 0, dfs: 0, drawBreak: true, cutAfter: 0.8, limit: 20 },
-      { key: 'afterBreak', name: '連鎖する刻', desc: `${BREAK_NAME}した次のラリーは、どの技で勝っても${BREAK_NAME}確定` },
-      { key: 'lastShot', name: '三度のラストシュート', desc: 'HPが0になっても倒れず、じゃんけんで3回続けて勝たないと倒れない。あいこか負けが1回でもあれば、相手の全員を消し去る', n: 3 }],
-    actions: {
-      rock:     { name: '空・無限', rate: RATE.max, purgeAll: 1 },
-      scissors: { name: '虚・無限', rate: RATE.big, breakNow: 1 },
-      paper:    { name: '無・無限', rate: RATE.normal, heal: 90000, seal: 1 } } }),
+  // チャレンジ:ウツロ(プレイヤーのウツロそのまま。HPだけ200万)。勝っても称号だけ
+  ch_utsuro: pFoe('k_utsuro', 'ウツロ', 2000000, 1),
   s4_mob: pFoe('p_tsuru_ten', 'メビウス', 1000000, 2.2, { faction: '隔絶', atk: 4000,
     traits: [{ key: 'holdLine', name: '終わらない輪', desc: `残りHP100000で一度だけ止まる。そこからは受けるダメージ−80%・あいこで${BREAK_NAME}確定。止まってから20ラリーで決着がつかないと、相手の全員を消し去る`, hp: 100000, atk: 0, dfs: 0, drawBreak: true, cutAfter: 0.8, limit: 20 },
       { key: 'lastShot', name: 'ラストシュート', desc: 'HPが0になっても倒れず、1回のじゃんけんで決着をつける。相手が勝てば倒れ、あいこか負けなら相手の全員を消し去る' },
