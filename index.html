@@ -2111,7 +2111,9 @@ Object.assign(ENEMIES, {
       { key: 'foresight', name: '先見', desc: `${BREAK_NAME}の一撃はATK+1250`, add: 1250 }],
     actions: SEATS[0].actions }),
   // チャレンジ:ウツロ(プレイヤーのウツロそのまま。HPだけ200万)。勝っても称号だけ
-  ch_utsuro: pFoe('k_utsuro', 'ウツロ', 2000000, 1),
+  ch_utsuro: pFoe('k_utsuro', 'ウツロ', 2000000, 1, { traits: [
+    { key: 'void', name: '虚ろ', desc: 'ATK・DFS・最大HPは元の値のまま変わらない。強化も弱体も刻印も、味方から受け継ぐ強化も受けない' },
+    { key: 'drawStrike', name: '無の間', desc: 'あいこのたびに、相手に大ダメージ(大の技1回分)。相手のDFSを無視する', rate: 1.25, pierce: true }] }),
   s4_mob: pFoe('p_tsuru_ten', 'メビウス', 1000000, 2.2, { faction: '隔絶', atk: 4000,
     traits: [{ key: 'holdLine', name: '終わらない輪', desc: `残りHP100000で一度だけ止まる。そこからは受けるダメージ−80%・あいこで${BREAK_NAME}確定。止まってから20ラリーで決着がつかないと、相手の全員を消し去る`, hp: 100000, atk: 0, dfs: 0, drawBreak: true, cutAfter: 0.8, limit: 20 },
       { key: 'lastShot', name: 'ラストシュート', desc: 'HPが0になっても倒れず、1回のじゃんけんで決着をつける。相手が勝てば倒れ、あいこか負けなら相手の全員を消し去る' },
@@ -2410,6 +2412,7 @@ const traitDfs = (c) => { const t = traitOf(c, 'backwaterAll'), w = traitOf(c, '
 const dfsOf = (def, isBreak) => (isBreak ? 0 : traitOf(def, 'void') ? Math.min(def.dfsCap || DFS_MAX, def.dfs) : Math.min(def.dfsCap || DFS_MAX, baseDfs(def) + def.dfsUp + giantDfs(def) + traitDfs(def)));
 // 攻撃する側から見た相手のDFS(特性「貫き」はDFSを一定量無視する)
 const dfsVs = (att, def, isBreak) => {
+  if (att.dsPierce) return 0;   // 無の間(DFS無視)
   const dtp = att.form && traitOf(att, 'detach');   // ゼノ【適応】の精神離脱体:相手のDFSを無視
   if (dtp && dtp.pierceAll) return 0;
   const z = traitOf(att, 'lastPierce');   // 特性「見切り」:自分の残りHPが少ないとき、相手のDFSを0として攻撃する
@@ -3291,8 +3294,9 @@ function rallyCore(S, hand0, hand1, log) {
     S.teams.forEach((t, side) => {
       const c = active(t), ds = traitOf(c, 'drawStrike'), foe = active(S.teams[1 - side]);
       if (!ds || c.hp <= 0 || foe.hp <= 0) return;
+      c.dsPierce = !!ds.pierce;   // チャレンジのウツロ:無の間は相手のDFSを無視
       const d = damage(S, c, foe, ds.rate * (c.voidCharge ? 2 : 1), false);
-      c.voidCharge = false; c.lastDraw = d;
+      c.dsPierce = false; c.voidCharge = false; c.lastDraw = d;
       foe.hp = Math.max(0, foe.hp - d);
       undyingCheck(S, foe, false, 1 - side, log);
       S.ticks.push({ side: 1 - side, dmg: d, label: ds.name });
