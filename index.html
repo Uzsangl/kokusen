@@ -4058,7 +4058,18 @@ const Sound = (() => {
   const SE_FILES = {
     puchun: 'se/puchun.mp3',
     glassFall: 'se/glassfall_player.mp3', glassFallFoe: 'se/glassfall_foe.mp3',   // BREAKの破片が降る音(こちら・相手。破片の動きの長さに合わせてある)
-    vKaji: 'se/voice/break_kaji.mp3', vRei: 'se/voice/break_rei.mp3', vTsuru: 'se/voice/break_tsuru.mp3', vXeno: 'se/voice/break_xeno.mp3',   // BREAKのボイス(ややエコー付き)
+    vKaji: 'se/voice/break_kaji.mp3', vRei: 'se/voice/break_rei.mp3', vTsuru: 'se/voice/break_tsuru.mp3', vXeno: 'se/voice/break_xeno.mp3',   // BREAKのボイス(ややエコー付き)   // ★4などのBREAKボイス(カガミ・カサネは声を重ねる加工、ゼノ【仮面】はレイの声を低くしてエコーを強めたもの)
+    v_tomoshi: 'se/voice/break_tomoshi.mp3',
+    v_kagami: 'se/voice/break_kagami.mp3',
+    v_nagare: 'se/voice/break_nagare.mp3',
+    v_emo: 'se/voice/break_emo.mp3',
+    v_rizu: 'se/voice/break_rizu.mp3',
+    v_kasane: 'se/voice/break_kasane.mp3',
+    v_isami: 'se/voice/break_isami.mp3',
+    v_setsuna: 'se/voice/break_setsuna.mp3',
+    v_osore: 'se/voice/break_osore.mp3',
+    v_utsuro: 'se/voice/break_utsuro.mp3',
+    v_xeno_kamen: 'se/voice/break_xeno_kamen.mp3',
     vNagi: 'se/voice/nagi_imawo.mp3',   // ガラスの破片にナギが映るときのナギの声「今を守って」
   }, smp = {}, smpLoading = {};
   const LEVEL = 0.55;
@@ -4263,11 +4274,14 @@ const Sound = (() => {
     },
     // BREAKの虹・紫のカットインと同時に、そのキャラが「ブレイク」と言う。
     // 姿が変わっても同じ声(カジ系・レイ系・ツル系・ゼノ系)。ツル(メビウス)・メビウス・ほかのゼノ【〇〇】は未定なので鳴らさない
+    // ★4など(トモシ・カガミ・ナガレ・エモ・リズ・カサネ・イサミ・セツナ・オソレ・ウツロ・ゼノ【仮面】)は名前で決める(ナガレ【フルパワー】もナガレの声)
     breakVoice(ch) {
       const n = ch && ch.name || '';
+      const k4 = { トモシ: 'tomoshi', カガミ: 'kagami', ナガレ: 'nagare', エモ: 'emo', リズ: 'rizu', カサネ: 'kasane', イサミ: 'isami', セツナ: 'setsuna', オソレ: 'osore', ウツロ: 'utsuro' }[n.replace(/[【・].*$/, '')];
       const k = /^カジ/.test(n) ? 'vKaji' : /^レイ/.test(n) ? 'vRei'
         : /^ツル/.test(n) && !/メビウス/.test(n) ? 'vTsuru'
-        : /^ゼノ(・精神離脱体|【適応】(・精神離脱体)?)?$/.test(n) ? 'vXeno' : null;
+        : /^ゼノ(・精神離脱体|【適応】(・精神離脱体)?)?$/.test(n) ? 'vXeno'
+        : n === 'ゼノ【仮面】' ? 'v_xeno_kamen' : k4 ? 'v_' + k4 : null;
       if (k) this.file(k, 1.4);
     },
     // 音声ファイルの効果音を先に読み込んでおく(ガチャを開いたとき・試合の前に呼ぶ)
