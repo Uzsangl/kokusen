@@ -7686,7 +7686,8 @@ function pageTitle(panel) {
 // ソロの入り口:ベーシック・アドバンス・スコアアタック・降臨
 function showSoloHub() {
   soloHubTags();
-  { const b = document.querySelector('#soloHub [data-sf="story"]'); if (b) b.classList.add('hidden'); }   // 物語 三・四章(仮)のボタンは使わない(マスターはストーリーモードの章から入る)
+  { const b = document.querySelector('#soloHub [data-sf="story"]'); if (b) b.classList.add('hidden'); }
+  { const b = document.querySelector('#soloHub [data-sf="challenge"]'); if (b) b.classList.toggle('hidden', !IS_MASTER); }   // チャレンジは保留中:マスターだけに見せる   // 物語 三・四章(仮)のボタンは使わない(マスターはストーリーモードの章から入る)
   $('hub').classList.add('hidden'); $('select').classList.add('hidden'); $('groupHub').classList.add('hidden'); $('soloHub').classList.remove('hidden');
   window.scrollTo(0, 0);
   mountTop($('soloHub'));
