@@ -2954,6 +2954,7 @@ function act(S, side, hand, log, isBreak) {
   if (a.streakLock) { lt.lockN = Math.max(lt.lockN || 0, a.streakLock + 1); S.events.push({ type: 'mod', side: 1 - side, text: '連勝止め', good: false }); log(`　${lt.label}は${a.streakLock}ラリーのあいだ連勝がたまらない`); }   // カジ【迎】の「引き寄せ」(このラリーの終わりに1減るので+1)
   const chain = !isBreak && w.chainAt === S.rally && traitOf(w, 'afterBreak');   // 「連鎖する刻」:BREAKした次のラリーに勝った
   if (chain && w.hp > 0) { trig(w, 'afterBreak'); log(`　${nameOf(w)}の「${chain.name}」:${BREAK_NAME}確定`); }
+  if (chain && chain.draw && w.hp > 0) wt.rushNext = true;   // カジ【LT】:連鎖が続いた(次の BREAK はラッシュ+1)
   if ((a.breakNow || chain || (a.breakBelow && w.hp <= w.max * a.breakBelow)) && !isBreak && w.hp > 0) wt.forceBreak = true;   // breakBelow:残りHPがその割合以下のときだけ BREAK確定   // この技で勝つと、連勝の数に関係なく BREAK
   if (a.resetStreak) { lt.streak = 0; lt.keep = false; log(`　${lt.label}の連勝が0に戻された`); }
   if (a.seal) lt.sealed = true;
@@ -3333,7 +3334,7 @@ function rallyCore(S, hand0, hand1, log) {
     S.teams.forEach((t) => {
       const c = active(t), ab = traitOf(c, 'afterBreak');
       if (!ab || !ab.draw || c.chainAt !== S.rally || c.hp <= 0 || t.breakReady) return;
-      t.streak = 0; t.breakReady = true; trig(c, 'afterBreak');
+      t.streak = 0; t.breakReady = true; t.rushNext = true; trig(c, 'afterBreak');
       log(`　${t.label}の${nameOf(c)}の「${ab.name}」:あいこ → ${BREAK_NAME}確定!`);
     });
     // 特性「逆巻き」:あいこでも連勝が1増える
@@ -3397,6 +3398,8 @@ function breakRallyCore(S, side, hand, log) {
   if (grow && me.hp > 0 && !(grow.max && (me.growAtk || 0) >= grow.max)) { trig(me, 'breakGrow'); me.growAtk = Math.min((me.growAtk || 0) + grow.add, grow.max || Infinity); log(`　${nameOf(me)}の「${grow.name}」:ATK+${grow.add}(合計+${me.growAtk}${grow.max && me.growAtk >= grow.max ? '。最大' : ''})`); }   // max:上限(プレイヤーのカジ【始】は+3000まで)
   // 特性「連鎖する刻」(カジ系):次のラリーは、どの技で勝ってもBREAK確定
   if (traitOf(me, 'afterBreak') && me.hp > 0) me.chainAt = S.rally + 1;
+  // カジ【LT】:連鎖でつながった BREAK を「ラッシュ1・2・3…」と数える(途切れたら1から)
+  { const ab = traitOf(me, 'afterBreak'), t = S.teams[side]; if (ab && ab.draw) { me.rushN = t.rushNext ? (me.rushN || 1) + 1 : 1; t.rushNext = false; log(`　RUSH ${me.rushN}`); } }
   // 特性「三刻の重ね」:BREAKで停止・跳躍・遡行を1回ずつ当てると、「時の外側」が消える
   const foe = active(S.teams[1 - side]);
   // ウロ・叛の「叛の息」:BREAKしたら回復する
@@ -5256,6 +5259,7 @@ function statusList(t, f) {
   if (f.kake) add(`欠け ${kakeList(f).map((h) => HANDS[h].label).join('・')}`, `欠け:${kakeList(f).map((h) => HANDS[h].label).join('・')}で勝っても技が出ない(ゼノ【欠月】が場にいる間)`, 'down');
   { const cl = traitOf(f, 'countLine'); if (cl && HAND_KEYS.some((h) => f['cnt_' + h])) add(`数え ${HAND_KEYS.map((h) => `${HANDS[h].label}${f['cnt_' + h] || 0}`).join('・')}`, `数え線:相手が出した手の回数 ${HAND_KEYS.map((h) => `${HANDS[h].label}${f['cnt_' + h] || 0}回`).join('・')}(2回目から1回につき受けるダメージ−${Math.round(cl.v * 100)}%、最大−${Math.round(cl.cap * 100)}%)`, 'up'); }
   { const hl = traitOf(f, 'holdLine'); if (hl && hl.limit && f.held && f.hp > 0) add(S.lastShot ? 'ラストシュート' : `消滅まで${Math.max(0, hl.limit - (S.rally - f.heldAt))}`, S.lastShot ? '次の1回のじゃんけんで決着。勝てば勝利、あいこか負けで全員消滅' : `「${hl.name}」:あと${Math.max(0, hl.limit - (S.rally - f.heldAt))}ラリーで決着がつかないと、全員が消し去られる`, 'down'); }
+  if (f.rushN) { const t = S.teams.find((x) => x.cards.includes(f)); if (S.rally < f.chainAt || (t && t.breakReady)) add(`RUSH ${f.rushN}`, `RUSH ${f.rushN}:${BREAK_NAME}の連鎖が続いている(負けると途切れる)`, 'up'); }
   if (traitOf(f, 'ltRevive')) add(`スコア ${ltScore(S)}`, `スコア:トマリに与えたダメージの合計 ${ltScore(S)}(倒した回数 ${S.ltKills || 0})`, 'info');
   { const er = traitOf(f, 'erase'); if (er && f.eraseN) add(`消滅 ${f.eraseN}/${er.n}`, `消滅:${HANDS[er.hand].label}で${er.n}回勝つと、相手の全員を消し去る(いま${f.eraseN}回)`, 'down'); }
   if (f.seat) add(`${f.seat}の席`, `4つの席:次のラリーは${f.seat}の技(チョキで勝つと${BREAK_NAME}確定)`, 'info');
@@ -6251,6 +6255,7 @@ async function playerBreak(hand) {
   const b = before();
   breakRally(S, 0, hand, logLater);
   const o = outcome(b);
+  { const rn = active(S.teams[0]).rushN; if (S.stage && S.stage.lt && rn) await cutin(`RUSH ${rn}`, rn > 1 ? `${BREAK_NAME}の連鎖` : '', rn > 1 ? 'rainbow' : 'gold', 800); }   // ブレイクラッシュ:連鎖の数
   $('slotYou').textContent = HANDS[hand].icon;
   $('slotCpu').textContent = '…';
   $('dmgLine').innerHTML = '';
