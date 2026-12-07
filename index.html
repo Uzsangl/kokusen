@@ -1386,6 +1386,7 @@
       <button id="logBtn">ログを見る</button>
       <button id="resign" class="resign">リタイア</button>
       <button id="retry" class="hidden">キャラ選択に戻る</button>
+      <button id="ltBack" class="hidden">一覧に戻る</button>
       <span id="specBadge" class="hidden"></span>
       <button id="chain" class="hidden">続けて【始】に挑む</button>
     </div>
@@ -5347,6 +5348,7 @@ function render(view) {
   $('resign').classList.toggle('hidden', S.over && !S.spectate);
   $('resign').textContent = S.spectate ? '観戦をやめる' : 'リタイア';
   $('retry').classList.toggle('hidden', !S.over || !!S.spectate);
+  $('ltBack').classList.toggle('hidden', !S.over || !!S.spectate || !(S.stage && S.stage.lt));   // ブレイクラッシュ:「もう一度挑む」のほかに、一覧へ戻る道
   $('retry').textContent = S && S.stage && S.stage.lt ? 'もう一度挑む' : MODE === 'pvp' && PVP.rank ? (PVP.rank.over ? 'ランク戦を終える' : '次の試合へ') : 'キャラ選択に戻る';
   // 観戦者の人数(プレイヤーにも見せる)。ホストは自分で数え、相手は相手の知らせを見る
   const fpSp = PVP.on && !S.spectate && pvpFoe() ? Number(pvpFoe().presence.sp) || 0 : 0;
@@ -10615,6 +10617,11 @@ function init() {
     clearTimeout(tickTimer);
     const m2 = S.teams[0].cards.map((c) => c.ch);
     if (next.story) storyStart(m2, next, true); else startSolo(m2, next, undefined, true);
+  };
+  $('ltBack').onclick = () => {   // ブレイクラッシュ:スコアアタックの一覧に戻る
+    clearTimeout(tickTimer); Sound.click(); Bgm.play('menu');
+    $('battle').classList.add('hidden'); $('select').classList.remove('hidden'); document.body.classList.remove('in-battle');
+    setStep('menu'); showNewTitles();
   };
   $('retry').onclick = () => {
     clearTimeout(tickTimer);
