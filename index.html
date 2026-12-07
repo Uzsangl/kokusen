@@ -5333,7 +5333,7 @@ function render(view) {
   $('resign').classList.toggle('hidden', S.over && !S.spectate);
   $('resign').textContent = S.spectate ? '観戦をやめる' : 'リタイア';
   $('retry').classList.toggle('hidden', !S.over || !!S.spectate);
-  $('retry').textContent = MODE === 'pvp' && PVP.rank ? (PVP.rank.over ? 'ランク戦を終える' : '次の試合へ') : 'キャラ選択に戻る';
+  $('retry').textContent = S && S.stage && S.stage.lt ? 'もう一度挑む' : MODE === 'pvp' && PVP.rank ? (PVP.rank.over ? 'ランク戦を終える' : '次の試合へ') : 'キャラ選択に戻る';
   // 観戦者の人数(プレイヤーにも見せる)。ホストは自分で数え、相手は相手の知らせを見る
   const fpSp = PVP.on && !S.spectate && pvpFoe() ? Number(pvpFoe().presence.sp) || 0 : 0;
   const wn = !PVP.on && !S.spectate ? whViewers() : [];   // ソロ・CPU戦を見ているフレンド
@@ -9968,6 +9968,7 @@ function openMyset() {
 // キャラ選択の段階:'menu'(相手を決める)→ 'pick'(キャラを選ぶ)
 let selStep = 'menu';
 function setStep(st) {
+  if (st === 'pick' && MODE === 'solo' && (STAGES.find((x) => x.id === SOLO.stage) || {}).lt) st = 'menu';   // ブレイクラッシュはキャラを選ばない(一覧に戻す)
   selStep = st;
   // 対戦で流す曲を、キャラを選んでいる間に先に読み込んでおく(大きい曲は、対戦開始から読むと数秒無音になる)
   if (st === 'pick') { const sst = MODE === 'solo' && STAGES.find((x) => x.id === SOLO.stage); Bgm.prepare(sst ? (sst.rush && sst.story ? (STAGES.find((x) => x.id === sst.rush[0]) || {}).bgm || 'main' : sst.bgm || 'main') : battleBgmNow()); }
@@ -10504,6 +10505,7 @@ async function preloadMatch(S) {
   clearTimeout(tm); if (box) box.remove();
 }
 async function startMatch(mine, theirs, foeLabel, opt = {}) {
+  if (opt.stage && opt.stage.lt) mine = [KAJI_LT];   // ブレイクラッシュは、どこから始めてもカジ【LT】1枚だけ
   Sound.preload();   // プチュンの音(音声ファイル)を先に読み込む
   // 刻練場:始める前にサーバーに挑戦の開始を知らせる。古い版で断られたら、遊ぶ前に更新を求める(遊んだあとに記録が残らない、を防ぐ)
   let krRun = null;
@@ -10603,6 +10605,7 @@ function init() {
   $('retry').onclick = () => {
     clearTimeout(tickTimer);
     if (S && S.coop) { coopBackToLobby(); return; }   // 共闘降臨:部屋に戻る
+    if (S && S.stage && S.stage.lt && MODE === 'solo') { ltGo(); return; }   // ブレイクラッシュ:キャラ選択はなし。カジ【LT】でそのままもう一度
     Bgm.play('menu');
     if (S && S.botFree) { $('battle').classList.add('hidden'); $('select').classList.remove('hidden'); document.body.classList.remove('in-battle'); botOff(); setStep('menu'); showNewTitles(); return; }   // フリー戦(ボット):対人の画面へ
     $('battle').classList.add('hidden');
