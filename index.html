@@ -6201,9 +6201,9 @@ async function normalRally(hand, cpuHand, why) {
   if (FX.sakibare && side === 0 && !S.spectate && Math.random() < SAKIBARE_RATE) await sakibareFx();
   await transformFx(o);
   await spin(hand, cpuHand, pickHeat(side, o, S.teams[0].breakReady), reach);
-  // こちらのカジ系が「連鎖する刻」でBREAKをそろえた瞬間(BREAKした次のラリーに勝った):一発告知の動画
+  // こちらのカジ系が「連鎖する刻」でBREAKをそろえた瞬間(BREAKした次のラリーに勝った。カジ【LT】はあいこでも):一発告知の動画
   // 1回目のBREAK(連勝でそろったとき)は、いつもどおりカットインとボイスだけ。相手のカジのBREAKでは出さない
-  S.kajiNotice = side === 0 && S.teams[0].breakReady && !b.breakReady[0] && KajiNotice.isKaji(b.cards[0].ch) && b.cards[0].chainAt === S.rally ? 0 : -1;
+  S.kajiNotice = side <= 0 && S.teams[0].breakReady && !b.breakReady[0] && KajiNotice.isKaji(b.cards[0].ch) && b.cards[0].chainAt === S.rally ? 0 : -1;
   if (S.kajiNotice >= 0 && !(await KajiNotice.play())) S.kajiNotice = -1;
 
   if (side < 0) {
