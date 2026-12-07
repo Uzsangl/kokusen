@@ -159,6 +159,8 @@
   .cdB { display: grid; gap: 10px; }
   .cdB .cdtop { display: grid; grid-template-columns: 104px 1fr; gap: 12px; align-items: center; }
   .cdB .cdtop .cico.lg { width: 104px; height: 104px; border-radius: 14px; }
+  .cdB .cdico { position: relative; width: 104px; height: 104px; }
+  .cdB .cdico .cdvoice { position: absolute; right: -6px; bottom: -6px; width: 38px; height: 38px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid var(--gold) !important; background: #1a1f3d !important; font-size: 17px; line-height: 1; box-shadow: 0 0 10px rgba(255, 200, 80, .5); }
   .cdB .name { font-weight: 900; font-size: 1.1rem; line-height: 1.25; } .cdB .role { display: block; margin: 0; font-size: .72rem; }   /* キャッチコピーは名前の下の行に */
   .cdstats { display: flex; flex-wrap: nowrap; gap: 4px; margin-top: 6px; } .cdstats span { padding: 1px 5px; border-radius: 8px; font-size: .7rem; white-space: nowrap; font-weight: 900; background: #ffffff10; border: 1px solid #ffffff22; }
   .cdstats .hp { color: #6af0a0; } .cdstats .atk { color: #ff8a95; } .cdstats .dfs { color: #ffd76a; }
@@ -4276,14 +4278,26 @@ const Sound = (() => {
     // BREAKの虹・紫のカットインと同時に、そのキャラが「ブレイク」と言う。
     // 姿が変わっても同じ声(カジ系・レイ系・ツル系・ゼノ系)。ツル(メビウス)・メビウス・ほかのゼノ【〇〇】は未定なので鳴らさない
     // ★4など(トモシ・カガミ・ナガレ・エモ・リズ・カサネ・イサミ・セツナ・オソレ・ウツロ・ゼノ【仮面】)は名前で決める(ナガレ【フルパワー】もナガレの声)
-    breakVoice(ch) {
+    breakVoice(ch) { const k = this.voiceKey(ch); if (k) this.file(k, 1.4); },
+    // キャラ詳細の🔊:そのキャラのBREAKボイスを鳴らす(まだ読み込んでいなければ、読み込んでから)
+    async playVoice(ch) {
+      const k = this.voiceKey(ch), c = ac(); if (!k || !c) return;
+      if (c.state === 'suspended') { try { await c.resume(); } catch (e) { /* 鳴らせなければ何もしない */ } }
+      if (!smp[k]) {
+        if (!smpLoading[k] && SE_FILES[k]) smpLoading[k] = fetch(SE_FILES[k]).then((r) => r.arrayBuffer()).then((ab) => new Promise((ok) => c.decodeAudioData(ab, ok, () => ok(null)))).then((b) => { if (b) smp[k] = b; }).catch(() => {});
+        await smpLoading[k];
+      }
+      this.file(k, 1.4);
+    },
+    // BREAKボイスのファイルの名前(声がないキャラは null)
+    voiceKey(ch) {
       const n = ch && ch.name || '';
       const k4 = { トモシ: 'tomoshi', カガミ: 'kagami', ナガレ: 'nagare', エモ: 'emo', リズ: 'rizu', カサネ: 'kasane', イサミ: 'isami', セツナ: 'setsuna', オソレ: 'osore', ウツロ: 'utsuro' }[n.replace(/[【・].*$/, '')];
       const k = /^カジ/.test(n) ? 'vKaji' : /^レイ/.test(n) ? 'vRei'
         : /^ツル/.test(n) && !/メビウス/.test(n) ? 'vTsuru'
         : /^ゼノ(・精神離脱体|【適応】(・精神離脱体)?)?$/.test(n) ? 'vXeno'
         : n === 'ゼノ【仮面】' ? 'v_xeno_kamen' : k4 ? 'v_' + k4 : null;
-      if (k) this.file(k, 1.4);
+      return k && SE_FILES[k] ? k : null;
     },
     // 音声ファイルの効果音を先に読み込んでおく(ガチャを開いたとき・試合の前に呼ぶ)
     preload() {
@@ -8785,7 +8799,8 @@ function openCharDetail(ch, back) {   // back:閉じたあとに戻る画面(ガ
   const canToggle = onPick && !back && unlocked && !(PVP.on && PVP.phase === 'ready') && (order >= 0 || (!clash && picked.length < TEAM_SIZE));
   // 詳細(カード型):左に大きいアイコン、右に名前・★・能力値(色分けの数字)。下に特性と技を、金の見出しの箱で
   const trs = traitsOf(ch);
-  openSheet(dispName(ch), `<div class="cdetail cdB"><div class="cdtop">${iconHtml(ch, 'lg')}<div>` +
+  const voice = !hide && Sound.voiceKey(ch);   // BREAKボイスがあるキャラだけ、アイコンの角に🔊
+  openSheet(dispName(ch), `<div class="cdetail cdB"><div class="cdtop"><span class="cdico">${iconHtml(ch, 'lg')}${voice ? '<button id="cdVoice" class="cdvoice" aria-label="BREAKボイスを聞く">🔊</button>' : ''}</span><div>` +
     `<div class="name">${dispName(ch)}${hide ? '' : `<span class="role">${ch.role || ''}</span>`}</div>` +
     (hide ? '' : `<div>${rarHtml(ch)}${ch.gacha || ch.adv ? ' <small class="sub">アドバンス専用</small>' : ''}</div>`) +
     (hide ? '' : `<div class="cdstats"><span class="hp">HP ${ch.hp}</span><span class="atk">ATK ${ch.atk}</span><span class="dfs">DFS ${ch.dfs}</span></div>`) +
@@ -8796,6 +8811,7 @@ function openCharDetail(ch, back) {   // back:閉じたあとに戻る画面(ガ
       `<div class="cdsec"><h5>技</h5><div class="bd">${HAND_KEYS.map((h) => `<div class="cdac"><span class="h">${HANDS[h].icon}</span><div><b>${HANDS[h].power}「${escHtml(ch.actions[h].name)}」</b><small>${describe(ch.actions[h])}</small></div></div>`).join('')}</div></div>`) +
     (canToggle ? `<div class="row"><button id="cdPick" style="border-color:var(--gold);color:var(--gold);font-weight:700">${order >= 0 ? 'パーティから外す' : `${picked.length + 1}番手に入れる`}</button></div>` : '') + (back ? '<div class="row"><button id="cdBack">◀ ガチャに戻る</button></div>' : '') + `</div>`);
   if (back) $('cdBack').onclick = () => { Sound.click(); back(); };
+  if (voice) $('cdVoice').onclick = (e) => { e.stopPropagation(); Sound.playVoice(ch); };
   if (canToggle) $('cdPick').onclick = () => { if (order >= 0) picked.splice(order, 1); else picked.push(ch.id); $('sheet').classList.add('hidden'); Sound.click(); renderSelect(); };
 }
 
