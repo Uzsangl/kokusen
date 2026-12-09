@@ -6621,15 +6621,19 @@ const BOT_NAMES = {
 };
 // ボットのデッキの組み方(打ち方はどれも「ボス」。強さは編成で変える):
 //   適当編成 40%:使えるキャラから好きに3枚 / 単色編成 40%:錨・零・矢のどれか1つの陣営だけで3枚 / ガチ編成 20%:環境デッキ(META_DECKS)
-const BOT_DECK_RATE = { rand: 0.4, mono: 0.4, meta: 0.2 };
+//   適当・単色は ★1・★2 を使わない。★4以上を90%で1枚入れる(10%は★3以下だけ)
+const BOT_DECK_RATE = { rand: 0.4, mono: 0.4, meta: 0.2 }, BOT_HIGH_RATE = 0.9;
 function botDeck() {
   const ok = (ids) => ids.length === 3 && new Set(ids).size === 3 && ids.every((id) => charById(id)) && !teamNg(ids, 'advance');
   const r = Math.random(), kind = r < BOT_DECK_RATE.rand ? 'rand' : r < BOT_DECK_RATE.rand + BOT_DECK_RATE.mono ? 'mono' : 'meta';
   if (kind !== 'meta') {
-    const pool = ALL_CHARS.filter((c) => !(c.storyOnly && !c.pub));   // まだ出ていない章のキャラは使わない
-    for (let i = 0; i < 200; i++) {
+    const pool = ALL_CHARS.filter((c) => !(c.storyOnly && !c.pub) && rarityOf(c) >= 3);   // まだ出ていない章のキャラ・★1・★2は使わない
+    const high = Math.random() < BOT_HIGH_RATE;   // ★4以上を1枚入れるか
+    for (let i = 0; i < 300; i++) {
       const f = pickOne(['錨', '零', '矢']), src = kind === 'mono' ? pool.filter((c) => c.faction === f) : pool;
-      const ids = shuffled(src).slice(0, 3).map((c) => c.id);
+      const hi = src.filter((c) => rarityOf(c) >= 4), lo = src.filter((c) => rarityOf(c) < 4);
+      if (high && !hi.length) continue;
+      const ids = shuffled([...(high ? [pickOne(hi)] : []), ...shuffled(lo).slice(0, high ? 2 : 3)]).map((c) => c.id);
       if (ok(ids)) return { kind, ids };
     }
   }
