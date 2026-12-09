@@ -6602,12 +6602,13 @@ function pvpLeave() {
 const RND = { searching: false, peer: null, t0: 0, timer: 0, tick: 0, botT: 0 };
 // フリー戦で20秒たっても相手が見つからないとき:人のように見せたボット(CPUの「ボス」、性格は毎回くじで3つ)と当たる
 const BOT = { on: false, name: '', kinds: [], team: [] };
-// ボットのデッキ:環境デッキ(大会シミュレーションで使った12種)だけ。並びは1番手→3番手
+// ボットのデッキ:環境デッキ(大会シミュレーションで使った12種+零単カジ)。並びは1番手→3番手
 const META_DECKS = [
   ['零単レイ', ['q_rizu', 'p_awai', 'rei']], ['恐れヘイト', ['moyai', 'g_a3a', 'k_osore']], ['アグロフルパワー', ['k_hare', 'g_y4', 'yajiri']],
   ['鏡カウンター', ['moyai', 'g_a3a', 'g_z4']], ['セツナバンプ', ['k_setsuna', 'q_emo', 'q_rizu']], ['錨単カジ', ['moyai', 'g_a3a', 'p_kaji_shi']],
   ['ゼノ二段構え', ['q_emo', 'g_a3a', 'p_xeno']], ['連勝イサミ', ['hane', 'k_isami', 'g_y3b']], ['ウツロあいこ', ['k_utsuro', 'q_emo', 'k_yuragi']],
   ['トモシコントロール', ['mio', 'g_a3a', 'g_a4']], ['仮面ワンショット', ['g_z5', 'k_hare', 'haya']], ['天眼ブレイカー', ['p_tsuru_ten', 'k_hare', 'q_emo']],
+  ['零単カジ', ['q_rizu', 'st_kaji_mukae', 'st_rei_sugao']],
 ];
 // ボットが手を出すまでの間:すぐ・2秒・10秒を 1:10:1
 const BOT_WAIT = [0, ...Array(10).fill(2000), 10000];
