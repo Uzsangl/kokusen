@@ -6314,6 +6314,7 @@ async function cpuBreak(forced) {
   await WazaCut.play(null, BREAK_NAME, 'purple', 1600, true);   // 相手のBREAKは紫(左右逆)
   const b = before();
   const pickB = () => (S.cpuLevel >= 2 ? aiBreakHand(S, 1) : pickBreakHand(S, 1));
+  if (S.botFree && !forced) { setResult('相手が手を選んでいます…'); await new Promise((r) => setTimeout(r, botWait(S, true))); }   // ボット:BREAKの手を考える時間
   const h = forced || (S.coop ? coopRng('b', pickB) : pickB());   // 共闘降臨:3人の端末で同じくじを引く
   if (!PVP.on && !S.spectate) whRec({ t: 'b', s: 1, h });
   breakRally(S, 1, h, logLater);
@@ -6342,7 +6343,7 @@ async function play(hand) {
     if (S.teams[0].breakReady) await playerBreak(hand);
     else {
       const ai = aiHand(S, 1, S.cpuLevel);   // CPUは、あなたの今回の手を見ずに決める
-      if (S.botFree) { setResult('相手が手を選んでいます…'); await new Promise((r) => setTimeout(r, pickOne(BOT_WAIT))); await normalRally(hand, ai.hand, null); }   // ボット:考える時間(すぐ・2秒・10秒を1:10:1)。セリフは出さない
+      if (S.botFree) { setResult('相手が手を選んでいます…'); await new Promise((r) => setTimeout(r, botWait(S, false))); await normalRally(hand, ai.hand, null); }   // ボット:考える時間(テンポの癖ごとの秒数。botWait)。セリフは出さない
       else {
         bossHint(S);   // ★5のボス:いまの性格をにおわせる一言をログに
         await normalRally(hand, ai.hand, ai.why);
@@ -6610,8 +6611,24 @@ const META_DECKS = [
   ['トモシコントロール', ['mio', 'g_a3a', 'g_a4']], ['仮面ワンショット', ['g_z5', 'k_hare', 'haya']], ['天眼ブレイカー', ['p_tsuru_ten', 'k_hare', 'q_emo']],
   ['零単カジ', ['q_rizu', 'st_kaji_mukae', 'st_rei_sugao']],
 ];
-// ボットが手を出すまでの間:すぐ・2秒・10秒を 1:10:1
-const BOT_WAIT = [0, ...Array(10).fill(2000), 10000];
+// ボットが手を出すまでの間:試合ごとに「テンポの癖」をくじで決める(w は出る割合)。
+// ふだんは base の範囲、1割は rare の範囲(秒)。場面で少し足す(botWait)。いちばん長くて15秒
+const BOT_TEMPO = [
+  { name: 'せっかち', w: 25, base: [0.3, 1.5], rare: [3, 3] },
+  { name: 'ふつう', w: 40, base: [1.5, 4], rare: [6, 8] },
+  { name: 'じっくり', w: 20, base: [3, 7], rare: [10, 15] },
+  { name: 'ムラ', w: 15, base: [0, 12], rare: null },
+];
+function botTempo() { let r = Math.random() * BOT_TEMPO.reduce((a, t) => a + t.w, 0); return BOT_TEMPO.find((t) => (r -= t.w) < 0) || BOT_TEMPO[1]; }
+// 1ラリー目は+1〜2秒、BREAKの手を選ぶときは+1〜3秒、どちらかが倒れそう(残りHP15%以下)なら+0〜2秒
+function botWait(S, isBreak) {
+  const t = BOT.tempo || BOT_TEMPO[1], rnd = ([a, b]) => a + Math.random() * (b - a);
+  let sec = t.rare && Math.random() < 0.1 ? rnd(t.rare) : rnd(t.base);
+  if (!S.rally) sec += rnd([1, 2]);
+  if (isBreak) sec += rnd([1, 3]);
+  if (S.teams.some((tm) => { const c = active(tm); return c && c.hp > 0 && c.hp <= c.max * 0.15; })) sec += rnd([0, 2]);
+  return Math.round(Math.min(15, sec) * 1000);
+}
 // ボットの名前:ひらがなの組を50%、ほかの4組(カタカナ・漢字・英字・数字入り)を12.5%ずつ。組の中は等しくくじ
 const BOT_NAMES = {
   hira: ['はるか', 'そらまめ', 'ゆずぽん', 'みずき', 'こたつ', 'もちもち', 'ひなた', 'あおば', 'ねむねむ', 'つむぎ', 'りんご飴', 'ふわり', 'しろくま', 'のどか', 'さくら餅', 'かえで', 'ぽてと', 'ゆきんこ', 'まひる', 'こはく'],
@@ -6645,7 +6662,7 @@ function rndBot() {
   if (!RND.searching) return;
   RND.searching = false; clearTimeout(RND.timer); clearInterval(RND.tick); clearTimeout(RND.botT); rndDrop();
   const deck = botDeck();
-  Object.assign(BOT, { on: true, name: botName(), kinds: shuffled(BOSS_KINDS).slice(0, 3), team: deck.ids.map(charById), deck: deck.kind });
+  Object.assign(BOT, { on: true, tempo: botTempo(), name: botName(), kinds: shuffled(BOSS_KINDS).slice(0, 3), team: deck.ids.map(charById), deck: deck.kind });
   MODE = 'cpu'; PVP.on = false;
   Sound.click(); renderMode(); setStep('pick');
   $('pickNet').textContent = `相手が見つかりました:${BOT.name}。キャラを選んでください。`;
