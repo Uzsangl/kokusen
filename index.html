@@ -6600,7 +6600,7 @@ function pvpLeave() {
 // 先に探し始めた人が待ち合わせのIDを持って待ち、あとから来た人がそこへつなぐ。組めたら、待っていた人が合言葉を決めて渡し、
 // 二人でその合言葉の部屋に入る。待ち合わせのIDにはゲームの版を入れるので、同じ版の人どうしだけが当たる
 const RND = { searching: false, peer: null, t0: 0, timer: 0, tick: 0, botT: 0 };
-// フリー戦で30秒たっても相手が見つからないとき:人のように見せたボット(CPUの「ボス」、性格は毎回くじで3つ)と当たる
+// フリー戦で20秒たっても相手が見つからないとき:人のように見せたボット(CPUの「ボス」、性格は毎回くじで3つ)と当たる
 const BOT = { on: false, name: '', kinds: [], team: [] };
 // ボットのデッキ:環境デッキ(大会シミュレーションで使った12種)だけ。並びは1番手→3番手
 const META_DECKS = [
@@ -6639,7 +6639,7 @@ function rndFind() {
   if (RND.searching || PVP.phase !== 'idle' || !PVP.room || !PVP.room.direct || !window.Peer) return;
   RND.searching = true; RND.t0 = Date.now();
   clearInterval(RND.tick); RND.tick = setInterval(rndStatus, 1000);
-  clearTimeout(RND.botT); RND.botT = setTimeout(rndBot, 30000);
+  clearTimeout(RND.botT); RND.botT = setTimeout(rndBot, 20000);
   renderMode(); rndStatus();
   rndTry();
 }
