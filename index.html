@@ -6193,7 +6193,8 @@ async function finale() {
     if (walletOn()) {   // 報酬はサーバーが決めて財布に入れる(フリー戦の上限もサーバーが数える。ランク戦はレートの記録がある対戦だけ)
       let r = null;
       const rk = ACC.rankKey || {};
-      if (base > 0) { try { r = await verRpc('pvp_reward', { p_rank: !free, p_win: S.winner === 0, p_key: free ? null : rk.key || null, p_foe: free ? null : rk.foeId || null }); } catch (e) { if (e.code === 'KV001') verOld(); } }
+      if (!free && RB.on) { if (rating) await rating; r = ACC.botReward; ACC.botReward = null; }   // レート戦のボット:決着(bot_rate_finish)で受け取る
+      else if (base > 0) { try { r = await verRpc('pvp_reward', { p_rank: !free, p_win: S.winner === 0, p_key: free ? null : rk.key || null, p_foe: free ? null : rk.foeId || null }); } catch (e) { if (e.code === 'KV001') verOld(); } }
       walletSet(r);
       n = r ? r.given : 0; total = shardCount(); capped = !!(r && r.capped);
     } else {
@@ -6743,6 +6744,7 @@ const RANK = { searching: false, timer: 0, t0: 0 };
 function rankDraftReset() { PVP.draft = { ban: null, banSalt: rnd(), foeBanSeal: null, bans: null, picks: [], foePicks: [], first: null, orderInit: false, err: '' }; }
 async function rankFind() {
   if (!ACC.profile || RANK.searching || PVP.phase !== 'idle') return;
+  { const sn = stamNow(); if (sn && sn.val < RATE_STAMINA) { openStamina(RATE_STAMINA); return; } }   // レート戦はスタミナを使う(始めた時点でサーバーが引く)
   RANK.searching = true; RANK.t0 = Date.now(); renderMode();
   pvpStatus('相手を探しています…');
   const tick = async () => {
@@ -6756,10 +6758,86 @@ async function rankFind() {
     }
     if (!RANK.searching) { sbFetch('/rest/v1/rpc/rank_leave', { method: 'POST', body: {} }).catch(() => null); return; }
     if (typeof code === 'string' && /^[0-9A-Z]{4,11}$/.test(code)) { RANK.searching = false; rankStart(code); return; }
+    if (Date.now() - RANK.t0 >= RATE_BOT_AFTER) {   // 20秒見つからない:ボットと当たる
+      RANK.searching = false; sbFetch('/rest/v1/rpc/rank_leave', { method: 'POST', body: {} }).catch(() => null);
+      rankBotStart(); return;
+    }
     pvpStatus(`相手を探しています…(${Math.round((Date.now() - RANK.t0) / 1000)}秒)`);
     RANK.timer = setTimeout(tick, 2000);
   };
   tick();
+}
+// ----- レート戦のボット:20秒相手が見つからないと、人のふりをしたボットと当たる -----
+// 人との対戦と同じ仕組み(BAN・取り合い・手の印と明かし)にそのまま乗せるため、通信の窓口(PVP.room)をボット用に差し替える。
+// 打ち方は「ボス」(性格3つ)。デッキはガチ編成(META_DECKS)だけ。自分のレートが1600以上なら上位のデッキ(RATE_BOT_TOP)だけ。
+// 上位は、環境デッキどうしの総当たり(手はでたらめ・各600戦)で平均勝率53%以上の6つ
+const RATE_STAMINA = 10, RATE_BOT_AFTER = 20000, RATE_BOT_TOPR = 1600;
+const RATE_BOT_TOP = ['零単カジ', '天眼ブレイカー', '零単レイ', 'ウツロあいこ', 'トモシコントロール', '連勝イサミ'];
+const RB = { on: false, real: null, id: '', name: '', foeR: 0 };
+function rateBotDeck() {
+  const top = ACC.profile && ACC.profile.rating >= RATE_BOT_TOPR;
+  const list = META_DECKS.filter(([n, ids]) => (!top || RATE_BOT_TOP.includes(n)) && ids.every((id) => charById(id)) && !teamNg(ids, 'advance'));
+  return pickOne(list)[1].slice();
+}
+function rankBotStart() {
+  RB.real = PVP.room; RB.on = true; BOT.tempo = botTempo();
+  PVP.room = makeBotRoom();
+  rankStart('B' + rnd().replace(/[^0-9a-z]/g, '').slice(0, 8).toUpperCase());
+}
+function makeBotRoom() {
+  const mine = {}, foe = {};
+  const metaIds = [...new Set(META_DECKS.flatMap(([, ids]) => ids))];
+  const bot = { deck: rateBotDeck(), kinds: shuffled(BOSS_KINDS).slice(0, 3), banSalt: rnd(), teamSalt: rnd(), picks: [], ban: null, ds: -1, hand: null, busy: false, timer: 0 };
+  RB.id = 'bot-' + rnd().slice(0, 12); RB.name = botName(); RB.foeR = 0;
+  const secs = (a, b) => Math.round((a + Math.random() * (b - a)) * 1000);
+  const setFoe = (patch) => { Object.assign(foe, patch); setTimeout(pvpStep, 0); };
+  const can = (id) => { const D = PVP.draft, c = charById(id); return !!c && !rankBanned(id) && !D.picks.includes(id) && !bot.picks.includes(id) && !(c.storyOnly && !c.pub) && !teamNg(bot.picks.concat(id), 'advance'); };
+  // BAN:自分のデッキに入っていない、環境デッキのキャラから
+  const banOf = () => { const l = metaIds.filter((id) => !bot.deck.includes(id) && charById(id)); return l.length ? pickOne(l) : metaIds[0]; };
+  // 取る:デッキの順に。取られていたら、環境デッキのキャラ → ほかのキャラから代わりを取る
+  const pickOf = () => bot.deck.find(can) || pickOne(shuffled(metaIds).filter(can)) || pickOne(ALL_CHARS.map((c) => c.id).filter(can)) || null;
+  const later = (ms, f) => { bot.busy = true; clearTimeout(bot.timer); bot.timer = setTimeout(() => { bot.busy = false; if (RB.on && PVP.room === room) { f(); drive(); } }, ms); };
+  const drive = () => {
+    if (!RB.on || bot.busy || !mine.g) return;
+    if (foe.g !== mine.g) return later(secs(0.6, 1.5), () => setFoe({ g: mine.g, v: RULES_VER, k: 'rated', fm: 'advance', nm: RB.name, acc: { id: RB.id }, n: null }));
+    const R = PVP.rank, D = PVP.draft;
+    if ((PVP.phase === 'lobby' || PVP.phase === 'ready') && R && D) {
+      if (bot.ds !== R.ds) { bot.ds = R.ds; bot.ban = banOf(); bot.picks = []; bot.teamSalt = rnd(); foe.ts = null; foe.t = null; }
+      const ds = R.ds;
+      if (!foe.d || foe.d.ds !== ds) return later(secs(2, 5), () => setFoe({ d: { ds, b: seal(bot.banSalt + '|' + ds + '|' + bot.ban), br: null, p: [] } }));
+      if (!foe.d.br && mine.d && mine.d.ds === ds && mine.d.b) return later(secs(0.3, 0.8), () => setFoe({ d: { ...foe.d, br: { id: bot.ban, s: bot.banSalt } } }));
+      if (D.bans && D.first !== null && rankStage() === 'pick' && !rankMyTurn() && bot.picks.length < TEAM_SIZE && D.foePicks.length === bot.picks.length) {
+        return later(secs(2, 6), () => { const id = pickOf(); if (id) { bot.picks.push(id); setFoe({ d: { ...foe.d, p: bot.picks.slice() } }); } });
+      }
+      if (bot.picks.length === TEAM_SIZE && D.foePicks.length === TEAM_SIZE) {
+        const order = bot.picks.slice().sort((a, b) => (bot.deck.indexOf(a) + 9) % 9 - (bot.deck.indexOf(b) + 9) % 9);
+        if (!foe.ts) return later(secs(3, 8), () => setFoe({ ts: seal(bot.teamSalt + '|' + order.join(',')), n: 0 }));
+        if (!foe.t && mine.t) return later(secs(0.3, 0.8), () => setFoe({ t: { ids: order, s: bot.teamSalt }, n: 0 }));
+      }
+      return;
+    }
+    if (PVP.phase !== 'play' || !S || S.over || PVP.applying) return;
+    if (!S.cpuBoss) S.cpuBoss = cpuBossTable(bot.kinds);   // 打ち方は「ボス」
+    const k = PVP.n;
+    if (foe.n !== k) { Object.assign(foe, { last: foe.n != null ? { n: foe.n, r: foe.r, c: foe.c, b: foe.b } : null, n: k, c: null, r: null, b: null }); bot.hand = null; }
+    const turn = pvpTurn();
+    if (turn === 'foe' && !foe.b) return later(botWait(S, true), () => { if (PVP.n === k) setFoe({ b: aiBreakHand(S, 1) }); });
+    if (turn === 'pick' && !foe.c) return later(botWait(S, false), () => { if (PVP.n !== k) return; const h = aiHand(S, 1, 4).hand, s0 = rnd(); bot.hand = { h, s: s0 }; setFoe({ c: seal(s0 + '|' + k + '|' + h) }); });
+    if (turn === 'pick' && foe.c && !foe.r && bot.hand && mine.r && mine.n === k) return later(secs(0.2, 0.6), () => { if (PVP.n === k) setFoe({ r: { h: bot.hand.h, s: bot.hand.s } }); });
+  };
+  const room = {
+    direct: true, bot: true,
+    join() {},
+    leave() { RB.on = false; clearTimeout(bot.timer); clearInterval(bot.iv); if (PVP.room === room) PVP.room = RB.real; RB.real = null; },
+    presence(patch) { Object.assign(mine, patch); setTimeout(drive, 0); return Promise.resolve(); },
+    peers() { const me = { isMe: true, sameTab: true, presence: mine }; return foe.g ? [me, { isMe: false, sameTab: false, presence: foe }] : [me]; },
+    onPeers() { return () => {}; },
+    connected: () => true,
+    status: () => '接続中',
+    specCount: () => 0,
+  };
+  bot.iv = setInterval(() => { if (RB.on && PVP.room === room) drive(); }, 1500);   // 取りこぼしがあっても、少しずつ進める
+  return room;
 }
 function rankCancel() {
   if (!RANK.searching) return;
@@ -6949,7 +7027,8 @@ async function pvpStep() {
     const reuse = PVP.rank && PVP.rank.accP;
     PVP.foeAccP = reuse || accVerifyFoe(fp.acc).then(async (v) => {
       if (!rated) { logLater(`フリー戦(レートは変わりません)${v ? `。対戦相手:${v.name}` : ''}`); return null; }   // フリー戦はレートを動かさない
-      const lim = !!v && await accRateStart(v, [PVP.teamSalt, String(t.s)].sort().join('|').slice(0, 100)) === 'limit';
+      const rs = v ? await accRateStart(v, [PVP.teamSalt, String(t.s)].sort().join('|').slice(0, 100)) : null, lim = rs === 'limit';
+      if (rs === 'stamina') { logLater(`スタミナが足りないため、この対戦ではレートは変わりません。対戦相手:${v.name}`); return v; }
       logLater(lim ? `同じ相手とのランク戦でレートが動くのは1日5回までです。この対戦ではレートは変わりません。対戦相手:${v.name}` : v ? `ランク戦。対戦相手:${titleOf(v.title) ? `〔${titleOf(v.title).name}〕` : ''}${v.name}(レート${v.r})` : '相手のアカウントを確かめられなかったため、レーティングなしの対戦です');
       return v;
     });
@@ -7452,17 +7531,26 @@ async function accRateStart(foe, key) {
   }
   ACC.pendingP = (async () => {
     try {
-      await verRpc('rate_start', { p_key: key, p_foe: foe.id });
-      pd.mode = 'server';
+      if (foe.bot) {   // レート戦のボット(SQLの29回目):ボットのレートはサーバーが決める
+        ACC.botReward = null;
+        const r = await verRpc('bot_rate_start', { p_key: key });
+        if (r && typeof r.foe_r === 'number') { pd.foeRating = foe.r = RB.foeR = r.foe_r; }
+        pd.mode = 'bot';
+      } else {
+        await verRpc('rate_start', { p_key: key, p_foe: foe.id });
+        pd.mode = 'server';
+      }
     } catch (e) {
       if (e.code === 'KV001') { verOld(); return; }   // 古い版:サーバーがレートを動かさない
+      if (e.code === 'KS002') { pd.stamina = true; return; }   // スタミナが足りない:この対戦ではレートを動かさない
+      if (foe.bot) return;
       if (e.code === 'KS001') pd.limit = true;   // 同じ相手とのレート戦は1日5回まで(supabase/schema.sql の7回目)
       if (!isMissingFn(e)) return;   // サーバーに断られた・つながらなかった:この対戦ではレートを動かさない
       try { await ratePatch(rateAfter(base, foe.r, 0)); pd.mode = 'legacy'; } catch (e2) { /* 保存できなければレートを動かさない */ }
     }
   })();
   await ACC.pendingP;
-  return pd.limit ? 'limit' : pd.mode;
+  return pd.limit ? 'limit' : pd.stamina ? 'stamina' : pd.mode;
 }
 async function accRateFinish(score) {
   const pd = ACC.pending, p = ACC.profile;
@@ -7471,7 +7559,12 @@ async function accRateFinish(score) {
   if (!pd.mode) return null;
   try {
     let next;
-    if (pd.mode === 'server') {
+    if (pd.mode === 'bot') {
+      const r = await verRpc('bot_rate_finish', { p_key: pd.key, p_score: score });
+      if (!r || typeof r.rating !== 'number') return null;
+      ACC.botReward = r;   // 勝ったときのカケラ(given・shards)
+      next = { rating: r.rating, wins: r.wins, losses: r.losses };
+    } else if (pd.mode === 'server') {
       const r = await sbFetch('/rest/v1/rpc/rate_finish', { method: 'POST', body: { p_key: pd.key, p_foe: pd.foeId, p_score: score } });
       if (!r || typeof r.rating !== 'number') return null;
       next = { rating: r.rating, wins: r.wins, losses: r.losses };
@@ -7497,6 +7590,7 @@ async function accRateFinish(score) {
 // 対人の相手が名乗ったアカウントを、サーバーの情報で確かめる。
 // 実在しない・自分自身・どちらかがログインしていない場合は null(レーティングなし)
 async function accVerifyFoe(acc) {
+  if (RB.on && acc && acc.id === RB.id && ACC.profile) return { id: RB.id, r: RB.foeR || ACC.profile.rating, name: RB.name, title: '', bot: true };   // レート戦のボット
   if (!ACC.profile || !acc || typeof acc.id !== 'string' || !/^[0-9a-zA-Z-]{1,64}$/.test(acc.id) || acc.id === ACC.profile.id) return null;
   try {
     const rows = await sbFetch(`/rest/v1/profiles?id=eq.${encodeURIComponent(acc.id)}&select=*`);
