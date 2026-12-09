@@ -6777,8 +6777,15 @@ const RB = { on: false, real: null, id: '', name: '', foeR: 0 };
 function rateBotDeck() {
   const top = ACC.profile && ACC.profile.rating >= RATE_BOT_TOPR;
   const list = META_DECKS.filter(([n, ids]) => (!top || RATE_BOT_TOP.includes(n)) && ids.every((id) => charById(id)) && !teamNg(ids, 'advance'));
-  return pickOne(list)[1].slice();
+  const [name, ids] = pickOne(list);
+  return { name, ids: ids.slice() };
 }
+// ボットのBAN:使うデッキの苦手キャラ。環境デッキどうしの総当たり(手はでたらめ・各600戦)で、
+// そのキャラが入ったデッキに対して一番勝率が低いキャラ(同じくらいなら★が高い・デッキの名前のキャラ・後ろの番手を選ぶ)
+const RATE_BOT_BAN = {
+  零単レイ: 'k_utsuro', 恐れヘイト: 'st_kaji_mukae', アグロフルパワー: 'g_a4', 鏡カウンター: 'g_a4', セツナバンプ: 'k_utsuro', 錨単カジ: 'k_isami',
+  ゼノ二段構え: 'g_a4', 連勝イサミ: 'st_kaji_mukae', ウツロあいこ: 'g_a4', トモシコントロール: 'rei', 仮面ワンショット: 'st_kaji_mukae', 天眼ブレイカー: 'st_kaji_mukae', 零単カジ: 'rei',
+};
 function rankBotStart() {
   RB.real = PVP.room; RB.on = true; BOT.tempo = botTempo();
   PVP.room = makeBotRoom();
@@ -6787,13 +6794,13 @@ function rankBotStart() {
 function makeBotRoom() {
   const mine = {}, foe = {};
   const metaIds = [...new Set(META_DECKS.flatMap(([, ids]) => ids))];
-  const bot = { deck: rateBotDeck(), kinds: shuffled(BOSS_KINDS).slice(0, 3), banSalt: rnd(), teamSalt: rnd(), picks: [], ban: null, ds: -1, hand: null, busy: false, timer: 0 };
+  const dk = rateBotDeck(), bot = { deck: dk.ids, deckName: dk.name, kinds: shuffled(BOSS_KINDS).slice(0, 3), banSalt: rnd(), teamSalt: rnd(), picks: [], ban: null, ds: -1, hand: null, busy: false, timer: 0 };
   RB.id = 'bot-' + rnd().slice(0, 12); RB.name = botName(); RB.foeR = 0;
   const secs = (a, b) => Math.round((a + Math.random() * (b - a)) * 1000);
   const setFoe = (patch) => { Object.assign(foe, patch); setTimeout(pvpStep, 0); };
   const can = (id) => { const D = PVP.draft, c = charById(id); return !!c && !rankBanned(id) && !D.picks.includes(id) && !bot.picks.includes(id) && !(c.storyOnly && !c.pub) && !teamNg(bot.picks.concat(id), 'advance'); };
-  // BAN:自分のデッキに入っていない、環境デッキのキャラから
-  const banOf = () => { const l = metaIds.filter((id) => !bot.deck.includes(id) && charById(id)); return l.length ? pickOne(l) : metaIds[0]; };
+  // BAN:使うデッキの苦手キャラ(RATE_BOT_BAN)。表にないときは、自分のデッキに入っていない環境デッキのキャラから
+  const banOf = () => { const w = RATE_BOT_BAN[bot.deckName]; if (w && charById(w) && !bot.deck.includes(w)) return w; const l = metaIds.filter((id) => !bot.deck.includes(id) && charById(id)); return l.length ? pickOne(l) : metaIds[0]; };
   // 取る:デッキの順に。取られていたら、環境デッキのキャラ → ほかのキャラから代わりを取る
   const pickOf = () => bot.deck.find(can) || pickOne(shuffled(metaIds).filter(can)) || pickOne(ALL_CHARS.map((c) => c.id).filter(can)) || null;
   const later = (ms, f) => { bot.busy = true; clearTimeout(bot.timer); bot.timer = setTimeout(() => { bot.busy = false; if (RB.on && PVP.room === room) { f(); drive(); } }, ms); };
