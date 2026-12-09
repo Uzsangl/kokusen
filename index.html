@@ -6619,13 +6619,28 @@ const BOT_NAMES = {
   roma: ['sora', 'kaito', 'yuu', 'nagi', 'haru_7', 'Ren', 'minato', 'akira', 'Tsubasa', 'rinrin', 'kuro', 'shiro', 'mochi', 'yuzu', 'natsu', 'Rio', 'hikari', 'tomo', 'Sena', 'leo'],
   mix: ['はる123', 'ソラ_07', 'yuki2525', 'レン★', 'みなと0312', 'kaito88', 'ねこ太郎', 'たこやき3', 'リク@休憩中', '蒼_0', 'ゆう♪', 'mochi_01', 'ハヤテ2', 'kuro9', 'ナギ_', 'ひなた〜', 'sora_x', '晴れ男', 'ポチ', '名無しさん'],
 };
+// ボットのデッキの組み方(打ち方はどれも「ボス」。強さは編成で変える):
+//   適当編成 40%:使えるキャラから好きに3枚 / 単色編成 40%:錨・零・矢のどれか1つの陣営だけで3枚 / ガチ編成 20%:環境デッキ(META_DECKS)
+const BOT_DECK_RATE = { rand: 0.4, mono: 0.4, meta: 0.2 };
+function botDeck() {
+  const ok = (ids) => ids.length === 3 && new Set(ids).size === 3 && ids.every((id) => charById(id)) && !teamNg(ids, 'advance');
+  const r = Math.random(), kind = r < BOT_DECK_RATE.rand ? 'rand' : r < BOT_DECK_RATE.rand + BOT_DECK_RATE.mono ? 'mono' : 'meta';
+  if (kind !== 'meta') {
+    const pool = ALL_CHARS.filter((c) => !(c.storyOnly && !c.pub));   // まだ出ていない章のキャラは使わない
+    for (let i = 0; i < 200; i++) {
+      const f = pickOne(['錨', '零', '矢']), src = kind === 'mono' ? pool.filter((c) => c.faction === f) : pool;
+      const ids = shuffled(src).slice(0, 3).map((c) => c.id);
+      if (ok(ids)) return { kind, ids };
+    }
+  }
+  return { kind: 'meta', ids: pickOne(META_DECKS.filter(([, ids]) => ok(ids)))[1] };
+}
 const botName = () => pickOne(BOT_NAMES[Math.random() < 0.5 ? 'hira' : pickOne(['kata', 'kanji', 'roma', 'mix'])]);
 function rndBot() {
   if (!RND.searching) return;
   RND.searching = false; clearTimeout(RND.timer); clearInterval(RND.tick); clearTimeout(RND.botT); rndDrop();
-  const decks = META_DECKS.filter(([, ids]) => ids.every((id) => charById(id)) && !teamNg(ids, 'advance'));
-  const team = pickOne(decks)[1].map(charById);
-  Object.assign(BOT, { on: true, name: botName(), kinds: shuffled(BOSS_KINDS).slice(0, 3), team });
+  const deck = botDeck();
+  Object.assign(BOT, { on: true, name: botName(), kinds: shuffled(BOSS_KINDS).slice(0, 3), team: deck.ids.map(charById), deck: deck.kind });
   MODE = 'cpu'; PVP.on = false;
   Sound.click(); renderMode(); setStep('pick');
   $('pickNet').textContent = `相手が見つかりました:${BOT.name}。キャラを選んでください。`;
