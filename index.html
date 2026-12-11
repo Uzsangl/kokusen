@@ -5177,7 +5177,7 @@ function teamHead(el, t) {
   const streak = t.breakReady
     ? `<span class="break">${BREAK_NAME}!</span>`
     : '●'.repeat(t.streak) + '○'.repeat(Math.max(0, BREAK_STREAK - t.streak)) + (reach ? ' リーチ!' : '');
-  el.innerHTML = `<div class="head"><span><span class="hn">${escHtml(t.label)}${t === S.teams[1] && !PVP.on && !S.botFree ? `(${S.stage ? (S.stage.rush ? '連戦' : S.stage.kr ? '刻練場' : S.stage.lt ? '修行' : '★'.repeat(S.stage.stars)) : AI_LEVELS[S.cpuLevel].name})` : ''}</span> <span class="score">撃破${t.wins}</span></span>
+  el.innerHTML = `<div class="head"><span><span class="hn">${escHtml(t.label)}${t === S.teams[1] && !PVP.on && !S.botFree ? `(${S.stage ? (S.stage.rush ? '連戦' : S.stage.kr ? '刻練場' : S.stage.lt ? '修行' : S.stage.challenge ? 'チャレンジ' : '★'.repeat(S.stage.stars)) : AI_LEVELS[S.cpuLevel].name})` : ''}</span> <span class="score">撃破${t.wins}</span></span>
     <span class="streak${reach ? ' reach' : ''}">${streak}</span></div>
     <div class="chips">${chips}</div>`;
 }
@@ -7855,7 +7855,7 @@ function pageTitle(panel) {
 function showSoloHub() {
   soloHubTags();
   { const b = document.querySelector('#soloHub [data-sf="story"]'); if (b) b.classList.add('hidden'); }
-  { const b = document.querySelector('#soloHub [data-sf="challenge"]'); if (b) b.classList.toggle('hidden', !IS_MASTER); }   // チャレンジは保留中:マスターだけに見せる   // 物語 三・四章(仮)のボタンは使わない(マスターはストーリーモードの章から入る)
+  { const b = document.querySelector('#soloHub [data-sf="challenge"]'); if (b) b.classList.remove('hidden'); }   // チャレンジ:みんなに公開(ver2.50〜)   // 物語 三・四章(仮)のボタンは使わない(マスターはストーリーモードの章から入る)
   $('hub').classList.add('hidden'); $('select').classList.add('hidden'); $('groupHub').classList.add('hidden'); $('soloHub').classList.remove('hidden');
   window.scrollTo(0, 0);
   mountTop($('soloHub'));
