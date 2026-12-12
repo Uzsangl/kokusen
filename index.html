@@ -11304,7 +11304,7 @@ init();
   #dotBattle .mon { position: absolute; transform-origin: 50% 100%; will-change: transform, opacity; }
   #dotBattle .mon .inner { transform-origin: 50% 100%; }
   #dotBattle .mon img { display: block; width: 100%; height: auto; pointer-events: none; image-rendering: pixelated; }
-  #dotBattle #dbFoe img { transform: scaleX(-1); filter: grayscale(1) brightness(1.18); }
+  #dotBattle #dbFoe img { transform: scaleX(-1); }
   #dotBattle .shadow { position: absolute; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.55), rgba(0,0,0,0) 70%); transform: translate(-50%, -50%); pointer-events: none; }
   #dotBattle .box { position: absolute; z-index: 20; width: 58%; padding: 7px 12px 8px 14px; background: linear-gradient(135deg, rgba(14,18,32,.92), rgba(26,32,54,.92)); border: 1px solid rgba(210,180,110,.7); box-shadow: 0 3px 0 rgba(0,0,0,.5); clip-path: polygon(0 0, 100% 0, 100% 70%, 93% 100%, 0 100%); transition: border-color .4s, box-shadow .4s, background .4s; }
   #dotBattle #dbBoxF { left: 3%; top: 5%; }
@@ -11399,7 +11399,7 @@ const DotBattle = (() => {
     <div class="shadow" id="dbShF"></div><div class="shadow" id="dbShM"></div>
     <div class="mon" id="dbFoe"><div class="inner"><img id="dbImgF" alt=""></div></div><div class="mon" id="dbMe"><div class="inner"><img id="dbImgM" alt=""></div></div><div class="haze"></div></div>
     <canvas class="dfx"></canvas><div class="hands" id="dbHM"></div><div class="hands" id="dbHF"></div>
-    <div class="box" id="dbBoxF"><div class="row"><span class="nm">ゼノ(仮の絵)</span><span class="lv">刻 ★5</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillF"></div></div></div><div class="hpnum" id="dbNumF"></div><div class="pips" id="dbPipF"><i></i><i></i><i></i></div></div>
+    <div class="box" id="dbBoxF"><div class="row"><span class="nm">ゼノ</span><span class="lv">刻 ★5</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillF"></div></div></div><div class="hpnum" id="dbNumF"></div><div class="pips" id="dbPipF"><i></i><i></i><i></i></div></div>
     <div class="box" id="dbBoxM"><div class="row"><span class="nm">カジ</span><span class="lv">刻 ★3</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillM"></div></div></div><div class="hpnum" id="dbNumM"></div><div class="pips" id="dbPipM"><i></i><i></i><i></i></div></div>
     </div><div class="ui"><div class="msg"><span id="dbTxt"></span></div>
     <div class="cmd off"><button data-h="rock"><span class="h">✊</span>堰切り<span class="p">特大</span></button><button data-h="scissors"><span class="h">✌️</span>踏み越し<span class="p">小+強化</span></button><button data-h="paper"><span class="h">🖐</span>構え直し<span class="p">強化(大)</span></button></div></div>
@@ -11416,12 +11416,13 @@ const DotBattle = (() => {
   // コマ:自分(手前)は後ろ姿12コマ、相手(奥)は正面8コマ。動きの名前でコマを選ぶ
   const SHEET = [
     { src: (n) => `img/dot/kaji_b_${n}.webp`, n: 12, idle: [1, 2, 3, 2], wind: 4, dash: 5, s1: 6, s2: 7, follow: 8, hit: 9, heavy: 10, buff: 11, win: 12 },
-    { src: (n) => `img/dot/kaji_${n}.webp`, n: 8, idle: [1, 2], wind: 3, dash: 4, s1: 5, s2: 6, follow: 6, hit: 7, heavy: 7, buff: 8, win: 8 },
+    // ゼノ:✊圧し止めは文字盤→手のひらの衝撃波、✌️先喰いは突進→時計の針の刃で2連斬り、🖐呑み戻しは針の逆回り
+    { src: (n) => `img/dot/zeno_${n}.webp`, n: 12, idle: [1, 2, 3, 2], wind: 4, dash: 6, s1: 7, s2: 8, follow: 8, hit: 10, heavy: 11, buff: 9, win: 12, strike: { rock: 5, paper: 9 } },
   ];
   SHEET.forEach((sh) => { for (let n = 1; n <= sh.n; n++) new Image().src = sh.src(n); });
   const IMG = ['dbImgM', 'dbImgF'], MON = ['dbMe', 'dbFoe'], KEY = ['M', 'F'], pose = ['idle', 'idle'], idx = [0, 0];
-  const setP = (i, name) => { pose[i] = name; const sh = SHEET[i], v = sh[name]; $(IMG[i]).src = sh.src(Array.isArray(v) ? v[idx[i] % v.length] : v); };
-  const POS = { F: { x: .70, y: .56, w: .30 }, M: { x: .30, y: .96, w: .58 } };
+  const setP = (i, name, frame) => { pose[i] = name; const sh = SHEET[i], v = frame || sh[name]; $(IMG[i]).src = sh.src(Array.isArray(v) ? v[idx[i] % v.length] : v); };
+  const POS = { F: { x: .70, y: .57, w: .40 }, M: { x: .30, y: .96, w: .58 } };
   const platSvg = (c) => `<svg viewBox="-100 -30 200 60"><ellipse rx="98" ry="28" fill="${c}" fill-opacity=".18" stroke="${c}" stroke-opacity=".8" stroke-width="1.2"/><ellipse rx="78" ry="21" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width=".8" stroke-dasharray="2 5"/>${Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<line x1="${Math.cos(a) * 86}" y1="${Math.sin(a) * 24}" x2="${Math.cos(a) * 95}" y2="${Math.sin(a) * 27}" stroke="${c}" stroke-width="${i % 3 ? 1 : 2.2}"/>`; }).join('')}</svg>`;
   let cv, g;
   function layout() {
@@ -11491,7 +11492,7 @@ const DotBattle = (() => {
     await anim(i, [{ transform: `translate(${i ? 12 : -12}px,${i ? -6 : 8}px) scale(.96,1.03)` }, { transform: `translate(${dx}px,${dy}px) scale(${i ? 1.18 : .92})` }], { duration: pw >= 3 ? 130 : 170, easing: 'cubic-bezier(.6,0,1,.6)' }).finished;
     const hits = pw === 1 ? 3 : 1, big = pw >= 3 || isBreak;
     for (let h = 0; h < hits; h++) {
-      const ang = (h % 2 ? 1 : -1) * (.6 + Math.random() * .25); setP(i, h % 2 ? 's2' : 's1'); setP(ti, big ? 'heavy' : 'hit');
+      const ang = (h % 2 ? 1 : -1) * (.6 + Math.random() * .25); const ov = (SHEET[i].strike || {})[hand]; if (ov) setP(i, 's1', ov); else setP(i, h % 2 ? 's2' : 's1'); setP(ti, big ? 'heavy' : 'hit');
       slash(T.x, T.y, ang, T.w * (1.3 + pw * .3), 8 + pw * 5, i ? '255,90,120' : '255,200,90', .28);
       if (big) { slash(T.x, T.y, -ang + .25, T.w * 1.6, 14, '255,240,170', .34); ring(T.x, T.y, T.w * 1.4, '255,255,255', .4, .5, 9); }
       burst(T.x, T.y, 20 + pw * 12, i ? '255,100,130' : '255,200,100', 5 + pw * 2.2);
