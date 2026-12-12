@@ -387,6 +387,7 @@
   .act { border: 1px dashed var(--line); background: #0f1228; color: var(--sub); }
   /* 手のボタン:大きな丸い3つ(押す=出す・長押し=くわしい説明)。相手の技は上の1行(押すと くわしい説明) */
   #battle .cols { display: flex; flex-direction: column-reverse; gap: 4px; }
+  #battle .cols > .col { width: 100%; } #battle #hands, #battle #cpuActs { width: 100%; box-sizing: border-box; }
   #battle #hands { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   #battle #hands button { flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 2px; height: auto; min-height: 7.4rem; padding: 8px 4px; border-radius: 18px; font-size: .8rem; }
   #battle #hands .ico { font-size: 2.6rem; line-height: 1.1; }
