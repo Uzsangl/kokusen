@@ -385,6 +385,13 @@
     padding: 4px 6px; border-radius: 8px; font-size: .68rem; line-height: 1.3; height: 3.7rem; overflow: hidden;
   }
   .act { border: 1px dashed var(--line); background: #0f1228; color: var(--sub); }
+  /* チュートリアルの吹き出し・とばす */
+  #tutTip { position: absolute; z-index: 60; max-width: 260px; padding: 10px 14px; border-radius: 14px; background: linear-gradient(#fff3c8, #ffd66a); color: #2a1a00; font-weight: 800; font-size: .92rem; line-height: 1.45; box-shadow: 0 6px 18px #000a, 0 0 0 3px #f0c040; pointer-events: none; animation: pulse .7s ease-in-out infinite alternate; }
+  #tutTip .ta { position: absolute; bottom: -10px; width: 0; height: 0; transform: translateX(-50%); border: 10px solid transparent; border-top-color: #ffd66a; border-bottom: 0; }
+  #tutTip.below .ta { bottom: auto; top: -10px; border-top: 0; border-bottom: 10px solid #fff3c8; }
+  #tutSkip { position: fixed; right: 10px; top: 10px; z-index: 61; min-height: 0; padding: 6px 12px; font-size: .8rem; border-radius: 999px; }
+  #battle .foot.endfoot #tutNext { order: 0; flex: 1 1 100%; min-height: 3.4rem; font-size: 1.05rem; font-weight: 900; color: #1a1300; background: linear-gradient(#ffe08a, #e0a83a) !important; }
+  .gd-tut { width: 100%; margin-bottom: 10px; font-weight: 800; } .gd-tut small { display: block; font-size: .65rem; color: var(--sub); font-weight: 500; }
   /* 終わったあとの3つのボタン(再戦する・キャラ選択に戻る・クエスト選択に戻る)は、縦に大きく。ログは一番下 */
   #battle .foot.endfoot { flex-wrap: wrap; }
   #battle .foot.endfoot #rematch, #battle .foot.endfoot #retry, #battle .foot.endfoot #toQuest { flex: 1 1 100%; min-height: 3.2rem; font-size: 1rem; font-weight: 800; }
@@ -1352,6 +1359,7 @@
     </div>
   </section>
 
+  <div id="tutTip" class="hidden"><span class="tt"></span><i class="ta"></i></div><button id="tutSkip" class="hidden">とばす ▶</button>
   <section id="groupHub" class="panel hidden">
     <div class="hubbig" id="groupBtns"></div>
   </section>
@@ -1445,6 +1453,7 @@
     <div class="foot">
       <button id="logBtn">ログを見る</button>
       <button id="resign" class="resign">リタイア</button>
+      <button id="tutNext" class="hidden">次はストーリーへ ▶</button>
       <button id="rematch" class="hidden">再戦する</button>
       <button id="retry" class="hidden">キャラ選択に戻る</button>
       <button id="toQuest" class="hidden">クエスト選択に戻る</button>
@@ -5437,8 +5446,16 @@ function render(view) {
   $('resign').classList.toggle('hidden', S.over && !S.spectate);
   $('resign').textContent = S.spectate ? '観戦をやめる' : 'リタイア';
   $('retry').classList.toggle('hidden', !S.over || !!S.spectate);
+  // チュートリアル:終わったら「次はストーリーへ」だけ
+  if (S.tutorial || S.tutEnded) {
+    if (S.over) { S.tutEnded = true; S.tutorial = false; tutMark(); $('tutSkip').classList.add('hidden'); }
+    $('tutNext').classList.toggle('hidden', !S.over);
+    ['rematch', 'retry', 'toQuest'].forEach((id) => $(id).classList.add('hidden'));
+    document.querySelector('#battle .foot').classList.toggle('endfoot', S.over);
+    setTimeout(tutTick, 0);
+  } else { $('tutNext').classList.add('hidden'); }
   // 終わったあと(ソロ・CPU戦):再戦する/キャラ選択に戻る/クエスト選択に戻る を縦に大きく並べる
-  { const solo = MODE === 'solo' && !(S.stage && S.stage.lt), endOk = S.over && !S.spectate && !PVP.on && !S.botFree && !S.coop;
+  if (!S.tutEnded) { const solo = MODE === 'solo' && !(S.stage && S.stage.lt), endOk = S.over && !S.spectate && !PVP.on && !S.botFree && !S.coop;
     $('rematch').classList.toggle('hidden', !(endOk && (solo || MODE === 'cpu')));
     $('toQuest').classList.toggle('hidden', !(endOk && solo));
     document.querySelector('#battle .foot').classList.toggle('endfoot', endOk && (solo || MODE === 'cpu')); }
@@ -6418,12 +6435,14 @@ async function play(hand) {
   if (S && S.coop) return coopPick(hand);   // 共闘降臨:手は全員に送ってから、全員の端末で同じ順に計算する
   if (busy || !S || S.over) return;
   busy = true;
+  if (S.tutorial && S.tutNow) { S.tutSeen[S.tutNow] = true; S.tutNow = null; $('tutTip').classList.add('hidden'); }   // 手を押したら、いまの吹き出しは済み
   Sound.lever();
   render();
   try {
     if (S.teams[0].breakReady) await playerBreak(hand);
     else {
       const ai = aiHand(S, 1, S.cpuLevel);   // CPUは、あなたの今回の手を見ずに決める
+      if (S.tutorial && S.tutRig > 0) { S.tutRig--; ai.hand = HANDS[hand].beats; }   // チュートリアル:はじめは相手がわざと負ける
       if (S.botFree) { setResult('相手が手を選んでいます…'); await new Promise((r) => setTimeout(r, botWait(S, false))); await normalRally(hand, ai.hand, null); }   // ボット:考える時間(テンポの癖ごとの秒数。botWait)。セリフは出さない
       else {
         bossHint(S);   // ★5のボス:いまの性格をにおわせる一言をログに
@@ -7988,6 +8007,54 @@ const chapterOpen = (g) => g === '1' || IS_MASTER || (g === '2' && (CH2_PUBLIC |
 const chapterLockText = (g) => g === '2' ? (CH2_PUBLIC || IS_MASTER ? '第一章の★★★★★「始まりの前」でゼノを倒すと挑める' : '準備中') : 'まだ開いていません';
 // 二章の決戦:残党・村・寺の★〜★★★をすべてクリアすると挑める(見届け役の after と同じ)
 const groupOpen = (g) => g !== '2:決戦' || IS_MASTER || corrOpen(STAGES.find((x) => x.id === 's2_4'));
+// ----- チュートリアル(練習バトル):はじめての人に、バトルで4つだけ教える -----
+// いまはマスターだけ(メニューに来た最初の1回と、道しるべの「チュートリアルを試す」)。TUTORIAL_PUBLIC を true にすると、みんなにメニューに来た最初の1回で出す
+const TUTORIAL_PUBLIC = false;
+const TUT_TEAM = ['kaji', 'rei', 'tsuru'];   // タイトルの絵の3人
+const TUT_RIG = 3;   // はじめの3ラリーは相手がわざと負けて、BREAK まで必ず体験できる
+const TUT_TIPS = {
+  hands: ['#hands', '手を選ぼう。勝った手の技が、相手に当たる'],
+  streak: ['#you', '勝つと ● がたまる。3回続けて勝つと BREAK!'],
+  brk: ['#hands', 'BREAK!好きな手を押せば、必ず通る'],
+  ko: ['#cpu', '相手を1体倒した!3体とも倒せば勝ち'],
+};
+const tutDone = () => { try { return localStorage.getItem('kokusen.tutDone') === '1'; } catch (e) { return true; } };
+// メニューに来た最初の1回だけ(ログインしていない人も、している人も)。アカウントにも「済み」を残して、ほかの端末では出さない
+const tutDue = () => (TUTORIAL_PUBLIC || IS_MASTER) && !tutDone() && !(ACC.stats && ACC.stats.tutDone);
+const tutMark = () => {
+  try { localStorage.setItem('kokusen.tutDone', '1'); } catch (e) { /* 保存できなくても動く */ }
+  if (ACC.stats && ACC.progMode === 'table' && !ACC.stats.tutDone) { ACC.stats.tutDone = 1; sbFetch(`/rest/v1/progress?id=eq.${accUid()}`, { method: 'PATCH', prefer: 'return=minimal', body: { stats: ACC.stats } }).catch(() => null); }
+};
+async function tutorialStart() {
+  $('sheet').classList.add('hidden'); $('title').classList.add('hidden'); document.body.classList.remove('on-title');
+  MODE = 'cpu'; BOT.on = false;
+  await startMatch(TUT_TEAM.map(charById), stageFoes(STAGES.find((x) => x.id === 'a1')), '練習相手', { level: 1 });
+  S.tutorial = true; S.tutRig = TUT_RIG; S.tutSeen = {}; S.recorded = true; S.dailyDone = true;   // 称号・勝率・デイリーには数えない
+  $('tutSkip').classList.remove('hidden');
+  render();
+}
+// いま出す吹き出し(手を押すまで出したまま)
+function tutTick() {
+  const tip = $('tutTip');
+  if (!S || !S.tutorial || S.over || busy || S.spectate) { tip.classList.add('hidden'); return; }
+  const seen = S.tutSeen, k = S.teams[0].breakReady && !seen.brk ? 'brk' : S.teams[1].idx > 0 && !seen.ko ? 'ko' : S.teams[0].streak >= 1 && !seen.streak ? 'streak' : !seen.hands ? 'hands' : null;
+  if (!k) { tip.classList.add('hidden'); return; }
+  S.tutNow = k;
+  const [sel, text] = TUT_TIPS[k], el = document.querySelector(sel); if (!el) return;
+  tip.querySelector('.tt').textContent = text; tip.classList.remove('hidden');
+  const r = el.getBoundingClientRect(), h = tip.offsetHeight, below = sel === '#you' || sel === '#cpu';
+  tip.classList.toggle('below', below);
+  tip.style.left = Math.max(10, Math.min(window.innerWidth - tip.offsetWidth - 10, r.left + r.width / 2 - tip.offsetWidth / 2)) + 'px';
+  tip.style.top = (below ? r.bottom + 12 : r.top - h - 12) + window.scrollY + 'px';
+  tip.querySelector('.ta').style.left = (r.left + r.width / 2 - parseFloat(tip.style.left)) + 'px';
+}
+function tutLeave(toStory) {
+  tutMark(); $('tutTip').classList.add('hidden'); $('tutSkip').classList.add('hidden');
+  if (S) { S.over = true; S.tutorial = false; }
+  clearTimeout(tickTimer); Bgm.play('menu');
+  $('battle').classList.add('hidden'); document.body.classList.remove('in-battle');
+  if (toStory) showGroupHub('basic'); else showTitle(false);
+}
 // ----- ソロの地図:ステージを道でつないで見せる(ベーシック第一章・アドバンスの刻の回廊・第二章) -----
 // x・y は横360の地図の上の位置。e は道 [から, へ, 種類]。種類 'chain' は「勝つとそのまま続けて挑む」、'hide' はくじに当たったときだけの隠しの道
 // order は「次はここ」を探す順番(挑めて、まだクリアしていない最初のステージ)
@@ -8277,8 +8344,10 @@ function openGuide(tab) {
     const gList = GUIDE.map((x, i) => `<div class="st ${guideDone(x) ? 'done' : sn < 0 && i === n ? 'now' : 'lock'}">${ic(x.ids[0], 'md')}<div><div class="n">${guideName(x)}</div><div class="d">${x.how}</div></div><div class="r">${guideDone(x) ? '✓ 済み' : sn < 0 && i === n ? 'いまここ' : 'まだ'}</div></div>`).join('');
     body = `${now}<div class="gd-list${sn >= 0 ? ' later' : ''}">${gList}</div>`;
   }
-  openSheet('🔰 道しるべ', `${tabs}${page === 'team' && !ACC.profile ? '<p class="sub" style="margin:0 0 8px">キャラが仲間になるのは、ログインしているときだけです。</p>' : ''}${body}`);
+  const tutBtn = IS_MASTER || TUTORIAL_PUBLIC ? `<button id="tutTry" class="gd-tut">🎓 チュートリアル(練習バトル)を試す${TUTORIAL_PUBLIC ? '' : '<small>マスターだけ</small>'}</button>` : '';
+  openSheet('🔰 道しるべ', `${tutBtn}${tabs}${page === 'team' && !ACC.profile ? '<p class="sub" style="margin:0 0 8px">キャラが仲間になるのは、ログインしているときだけです。</p>' : ''}${body}`);
   $('sheetBody').querySelectorAll('[data-gt]').forEach((bt) => { bt.onclick = () => { Sound.click(); openGuide(bt.dataset.gt); }; });
+  if ($('tutTry')) $('tutTry').onclick = () => { Sound.click(); tutorialStart(); };
   if ($('guideNext')) $('guideNext').onclick = () => { Sound.click(); openGuide('team'); };
   if ($('guideGo')) $('guideGo').onclick = () => { $('sheet').classList.add('hidden'); if (page === 'start' && st) st.go(); else if (page === 'ch2') { const m = CH2_MISSIONS.find((x) => !x.soon && !missionDone(x)); if (m && m.st) guideGo(typeof m.st === 'function' ? m.st() : m.st); } else guideGo(g.st); };
   if ($('guideSkip')) $('guideSkip').onclick = () => { try { localStorage.setItem('kokusen.guideSkip', JSON.stringify([...new Set([...guideSkips(), st.key])])); } catch (e) { /* 保存できなければ飛ばせない */ } Sound.click(); openGuide('start'); };
@@ -10941,7 +11010,9 @@ function init() {
     $('battle').classList.add('hidden'); $('select').classList.remove('hidden'); document.body.classList.remove('in-battle');
     setStep('menu'); showNewTitles();
   };
-  $('rematch').onclick = () => { Sound.click(); retryMatch(); };   // 同じパーティ・同じ相手で、もう一度
+  $('rematch').onclick = () => { Sound.click(); retryMatch(); };
+  $('tutNext').onclick = () => { Sound.click(); tutLeave(true); };   // チュートリアルのあと:第一章の地図へ
+  $('tutSkip').onclick = () => { Sound.click(); tutLeave(false); };   // 同じパーティ・同じ相手で、もう一度
   $('toQuest').onclick = () => {   // ステージ(地図)・陣営の選択に戻る
     clearTimeout(tickTimer); Sound.click(); Bgm.play('menu');
     $('battle').classList.add('hidden'); $('select').classList.remove('hidden'); document.body.classList.remove('in-battle');
@@ -10996,7 +11067,7 @@ function init() {
   // タイトル画面
   $('tVer').textContent = `ver ${APP_VER}`;
   $('tVer').title = `ルール ${RULES_VER.slice(0, 6)}`;   // 対人の版合わせに使うルールの番号
-  $('tPlay').onclick = () => { Sound.wake(); Bgm.unlock && Bgm.unlock(); showTitle(false); setTimeout(() => { if ($('sheet').classList.contains('hidden')) coopAd(); }, 400); };   // 刻むを押したら、共闘降臨の案内(1日1回。デイリーが開いていれば出さない)
+  $('tPlay').onclick = () => { Sound.wake(); Bgm.unlock && Bgm.unlock(); showTitle(false); if (tutDue()) { tutorialStart(); return; } setTimeout(() => { if ($('sheet').classList.contains('hidden')) coopAd(); }, 400); };   // 刻むを押したら、共闘降臨の案内(1日1回。デイリーが開いていれば出さない)
   $('toTitle').onclick = () => {   // ハブ → タイトル、ソロの入り口 → ハブ、メニュー → ハブ(ソロはソロの入り口)
     if (!$('hub').classList.contains('hidden')) showTitle(true);
     else if (!$('groupHub').classList.contains('hidden')) { if (groupFmt === 'basic' || groupFmt === 'ch2') showGroupHub('chapters'); else showSoloHub(); }
