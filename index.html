@@ -11352,6 +11352,26 @@ init();
   #dotBattle.gold .msg { border-color: #c9952a; box-shadow: inset 0 0 0 2px #ffe9a8, 0 0 14px rgba(255,190,60,.6), 0 3px 0 #000; }
   #dotBattle.gold .cmd button { --tint: 255,205,90; border-color: rgba(255,230,160,.8); }
   #dotBattle.gold .lv, #dotBattle.gold .gauge b { color: #fff3c4; }
+
+  /* 枠の質感:暗い半透明・段差のある形・光るふち・角のフレア・ふちを走る光(あとひと刻で金) */
+  #dotBattle .tf { background: transparent !important; border: none !important; box-shadow: none !important; clip-path: none !important; }
+  #dotBattle .tf > svg.tfr { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); pointer-events: none; overflow: visible; z-index: 0; }
+  #dotBattle .tf > *:not(svg.tfr) { position: relative; z-index: 1; }
+  #dotBattle .tfr .fillp { fill: rgba(6,14,34,.74); }
+  #dotBattle .tfr .edge { fill: none; stroke: #7fd8ff; stroke-width: 1.6; filter: drop-shadow(0 0 3px #39b8ff) drop-shadow(0 0 8px #1e7bff); }
+  #dotBattle .tfr .inner { fill: none; stroke: rgba(127,216,255,.25); stroke-width: 1; }
+  #dotBattle .tfr .run { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; filter: drop-shadow(0 0 4px #aee8ff) drop-shadow(0 0 10px #39b8ff); }
+  #dotBattle .tfr .flare { fill: #fff; filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px #8fdcff) drop-shadow(0 0 18px #2f8cff); animation: tfFlare 2.4s ease-in-out infinite; }
+  #dotBattle .tfr .ray { stroke: #dff6ff; stroke-width: 1; opacity: .9; animation: tfFlare 2.4s ease-in-out infinite; }
+  @keyframes tfRun { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -1000; } }
+  @keyframes tfFlare { 0%, 100% { opacity: .55; transform-box: fill-box; } 50% { opacity: 1; } }
+  #dotBattle .msg.tf { color: #e8f6ff; text-shadow: 0 0 6px rgba(80,180,255,.6), 0 1px 2px #000; }
+  #dotBattle.gold .tfr .fillp { fill: rgba(34,22,4,.78); }
+  #dotBattle.gold .tfr .edge { stroke: #ffd36a; filter: drop-shadow(0 0 3px #ffb02e) drop-shadow(0 0 8px #ff8a00); }
+  #dotBattle.gold .tfr .inner { stroke: rgba(255,211,106,.3); }
+  #dotBattle.gold .tfr .run { filter: drop-shadow(0 0 4px #fff0c0) drop-shadow(0 0 10px #ffb02e); }
+  #dotBattle.gold .tfr .flare { filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 10px #ffd36a) drop-shadow(0 0 18px #ff9d2e); }
+  #dotBattle.gold .msg.tf { color: #fff6dc; text-shadow: 0 0 6px rgba(255,190,60,.7), 0 1px 2px #000; }
   @keyframes dbGoldPulse { from { box-shadow: 0 3px 0 rgba(0,0,0,.5), 0 0 6px rgba(255,200,80,.4); } to { box-shadow: 0 3px 0 rgba(0,0,0,.5), 0 0 18px rgba(255,200,80,.95); } }
 </style>
 <script>
@@ -11523,6 +11543,30 @@ const DotBattle = (() => {
     ['dbBoxF', 'dbBoxM'].forEach((id, k) => $(id).animate([{ transform: `translateX(${k ? 120 : -120}%)` }, { transform: 'none' }], { duration: 500, delay: 300 + k * 150, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
     setHud(); await say('ゼノが 刻の向こうに 立ちはだかる。', 600); await prompt();
   }
+
+  // 枠:段差のある形をSVGで描く(大きさが変わったら描き直す)
+  function frame(el, mode) {
+    el.classList.add('tf');
+    const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('class', 'tfr'); el.prepend(sv);
+    const draw = () => {
+      const w = el.offsetWidth + 12, h = el.offsetHeight + 12, o = 6, st = Math.min(12, h * .18), cut = Math.min(14, h * .22), sx = w * (mode === 'r' ? .38 : .58);
+      // 上辺の途中で一段上がる(左が低く右が高い)、右下は斜めに切る
+      const pts = mode === 'r'
+        ? [[o + cut, o], [w - sx, o], [w - sx + st, o + st], [w - o, o + st], [w - o, h - o], [o, h - o], [o, o + cut]]
+        : [[o, o + st], [sx, o + st], [sx + st, o], [w - o, o], [w - o, h - o - cut], [w - o - cut, h - o], [o, h - o]];
+      const d = 'M' + pts.map((p) => p.join(',')).join(' L') + ' Z';
+      const ins = pts.map(([x, y]) => [x + (x < w / 2 ? 4 : -4), y + (y < h / 2 ? 4 : -4)]);
+      const di = 'M' + ins.map((p) => p.join(',')).join(' L') + ' Z';
+      const fx = mode === 'r' ? w - sx + st : sx + st, fy = o;   // 角のフレア:段差の上の角
+      let len = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; len += Math.hypot(b[0] - a[0], b[1] - a[1]); }
+      sv.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      sv.innerHTML = `<path class="fillp" d="${d}"/><path class="inner" d="${di}"/><path class="edge" d="${d}"/>
+        <path class="run" d="${d}" stroke-dasharray="${Math.round(len * .12)} ${Math.round(len * .88)}" style="animation-duration:${(len / 160).toFixed(1)}s;--l:${len}"/>
+        <g transform="translate(${fx},${fy})"><line class="ray" x1="-22" y1="0" x2="22" y2="0"/><line class="ray" x1="0" y1="-10" x2="0" y2="10"/><circle class="flare" r="2.6"/></g>`;
+      sv.querySelector('.run').animate([{ strokeDashoffset: 0 }, { strokeDashoffset: -len }], { duration: len / 0.16, iterations: Infinity });
+    };
+    draw(); new ResizeObserver(draw).observe(el);
+  }
   let idleT = 0;
   setInterval(() => { if (!root.classList.contains('on')) return; idleT ^= 1; for (const i of [0, 1]) if (pose[i] <= 2) setF(i, 1 + ((idleT + i) % 2)); }, 420);
   return {
@@ -11531,6 +11575,7 @@ const DotBattle = (() => {
       if (!root.parentNode) $('main').appendChild(root);
       cv = q('canvas.dfx'); g = cv.getContext('2d');
       root.classList.add('on'); setF(0, 1); setF(1, 1);
+      if (!root.dataset.framed) { root.dataset.framed = 1; frame(q('.msg'), 'l'); frame($('dbBoxF'), 'l'); frame($('dbBoxM'), 'r'); }
       q('.cmd').querySelectorAll('button').forEach((b) => { b.onclick = () => rally(b.dataset.h); });
       addEventListener('resize', layout);
       requestAnimationFrame(() => { layout(); requestAnimationFrame(tick); });
