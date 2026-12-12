@@ -385,6 +385,11 @@
     padding: 4px 6px; border-radius: 8px; font-size: .68rem; line-height: 1.3; height: 3.7rem; overflow: hidden;
   }
   .act { border: 1px dashed var(--line); background: #0f1228; color: var(--sub); }
+  /* 終わったあとの3つのボタン(再戦する・キャラ選択に戻る・クエスト選択に戻る)は、縦に大きく。ログは一番下 */
+  #battle .foot.endfoot { flex-wrap: wrap; }
+  #battle .foot.endfoot #rematch, #battle .foot.endfoot #retry, #battle .foot.endfoot #toQuest { flex: 1 1 100%; min-height: 3.2rem; font-size: 1rem; font-weight: 800; }
+  #battle .foot.endfoot #rematch { order: 1; color: var(--gold); } #battle .foot.endfoot #retry { order: 2; } #battle .foot.endfoot #toQuest { order: 3; }
+  #battle .foot.endfoot #chain { order: 0; flex: 1 1 100%; } #battle .foot.endfoot #logBtn { order: 4; flex: 1 1 100%; }
 
   /* ===== ソロの地図 ===== */
   #groupHub.gmap #groupBtns { display: block; }
@@ -1440,7 +1445,9 @@
     <div class="foot">
       <button id="logBtn">ログを見る</button>
       <button id="resign" class="resign">リタイア</button>
+      <button id="rematch" class="hidden">再戦する</button>
       <button id="retry" class="hidden">キャラ選択に戻る</button>
+      <button id="toQuest" class="hidden">クエスト選択に戻る</button>
       <button id="ltBack" class="hidden">一覧に戻る</button>
       <span id="specBadge" class="hidden"></span>
       <button id="chain" class="hidden">続けて【始】に挑む</button>
@@ -5430,6 +5437,11 @@ function render(view) {
   $('resign').classList.toggle('hidden', S.over && !S.spectate);
   $('resign').textContent = S.spectate ? '観戦をやめる' : 'リタイア';
   $('retry').classList.toggle('hidden', !S.over || !!S.spectate);
+  // 終わったあと(ソロ・CPU戦):再戦する/キャラ選択に戻る/クエスト選択に戻る を縦に大きく並べる
+  { const solo = MODE === 'solo' && !(S.stage && S.stage.lt), endOk = S.over && !S.spectate && !PVP.on && !S.botFree && !S.coop;
+    $('rematch').classList.toggle('hidden', !(endOk && (solo || MODE === 'cpu')));
+    $('toQuest').classList.toggle('hidden', !(endOk && solo));
+    document.querySelector('#battle .foot').classList.toggle('endfoot', endOk && (solo || MODE === 'cpu')); }
   $('ltBack').classList.toggle('hidden', !S.over || !!S.spectate || !(S.stage && S.stage.lt));   // ブレイクラッシュ:「もう一度挑む」のほかに、一覧へ戻る道
   $('retry').textContent = S && S.stage && S.stage.lt ? 'もう一度挑む' : MODE === 'pvp' && PVP.rank ? (PVP.rank.over ? 'ランク戦を終える' : '次の試合へ') : 'キャラ選択に戻る';
   // 観戦者の人数(プレイヤーにも見せる)。ホストは自分で数え、相手は相手の知らせを見る
@@ -10928,6 +10940,12 @@ function init() {
     clearTimeout(tickTimer); Sound.click(); Bgm.play('menu');
     $('battle').classList.add('hidden'); $('select').classList.remove('hidden'); document.body.classList.remove('in-battle');
     setStep('menu'); showNewTitles();
+  };
+  $('rematch').onclick = () => { Sound.click(); retryMatch(); };   // 同じパーティ・同じ相手で、もう一度
+  $('toQuest').onclick = () => {   // ステージ(地図)・陣営の選択に戻る
+    clearTimeout(tickTimer); Sound.click(); Bgm.play('menu');
+    $('battle').classList.add('hidden'); $('select').classList.remove('hidden'); document.body.classList.remove('in-battle');
+    setStep('menu'); showNewTitles(); backToHub();
   };
   $('retry').onclick = () => {
     clearTimeout(tickTimer);
