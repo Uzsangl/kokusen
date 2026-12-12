@@ -8051,7 +8051,7 @@ function tutTick() {
 // 練習バトルのあと:第一章・錨の★1「港の見回り」をクリアするまで、吹き出しで案内する(TUT_GUIDE)。
 // 画面の様子を0.4秒ごとに見て、いま押すところを指す(地図の印 → 「挑む」 → キャラ3人 → 「戦う」 → 手 → クリア)
 const TUT_STAGE = 'a1';
-let TUT_GUIDE = null;
+let TUT_GUIDE = null, S0tryTut = false;
 function tutPoint(el, text, below) {
   const tip = $('tutTip');
   if (!el || !el.offsetParent) { tip.classList.add('hidden'); return; }
@@ -8091,7 +8091,7 @@ function tutLeave(toStory) {
   if (S) { S.over = true; S.tutorial = false; }
   clearTimeout(tickTimer); Bgm.play('menu');
   $('battle').classList.add('hidden'); document.body.classList.remove('in-battle');
-  if (toStory && !SOLO.cleared.includes(TUT_STAGE)) { TUT_GUIDE = 'go'; $('tutSkip').classList.remove('hidden'); }   // ★1をクリアするまで案内する
+  if (toStory && (!SOLO.cleared.includes(TUT_STAGE) || S0tryTut)) { TUT_GUIDE = 'go'; $('tutSkip').classList.remove('hidden'); }   // ★1をクリアするまで案内する
   if (toStory) showGroupHub('basic'); else showTitle(false);
 }
 // ----- ソロの地図:ステージを道でつないで見せる(ベーシック第一章・アドバンスの刻の回廊・第二章) -----
@@ -8120,6 +8120,8 @@ const SOLO_MAPS = {
       ['s2a3', 's2_4'], ['s2b3', 's2_4'], ['s2c3', 's2_4'], ['s2_4', 's2_5'], ['s2_4', 's2_q4'], ['s2_q4', 's2_6', 'chain', '勝つとそのまま続けて'], ['s2_5', 's2_rush'], ['s2_6', 's2_rush']],
     order: ['s2a1', 's2b1', 's2c1', 's2a2', 's2b2', 's2c2', 's2a3', 's2b3', 's2c3', 's2_4', 's2_5', 's2_q4', 's2_6', 's2_rush'] },
 };
+// そのステージが載っている地図('basic'・'advance'・'ch2')。地図にないステージは null
+const mapKeyOf = (id) => Object.keys(SOLO_MAPS).find((k) => SOLO_MAPS[k].n[id]) || null;
 // 地図の上のステージの状態:done クリア / next 次はここ / open 挑める / lock まだ / chain 前のステージから続けて挑む / hide 隠しの道
 function mapState(id, M) {
   const st = STAGES.find((x) => x.id === id); if (!st) return 'lock';
@@ -8386,7 +8388,7 @@ function openGuide(tab) {
   const tutBtn = IS_MASTER || TUTORIAL_PUBLIC ? `<button id="tutTry" class="gd-tut">🎓 チュートリアル(練習バトル)を試す${TUTORIAL_PUBLIC ? '' : '<small>マスターだけ</small>'}</button>` : '';
   openSheet('🔰 道しるべ', `${tutBtn}${tabs}${page === 'team' && !ACC.profile ? '<p class="sub" style="margin:0 0 8px">キャラが仲間になるのは、ログインしているときだけです。</p>' : ''}${body}`);
   $('sheetBody').querySelectorAll('[data-gt]').forEach((bt) => { bt.onclick = () => { Sound.click(); openGuide(bt.dataset.gt); }; });
-  if ($('tutTry')) $('tutTry').onclick = () => { Sound.click(); tutorialStart(); };
+  if ($('tutTry')) $('tutTry').onclick = () => { Sound.click(); S0tryTut = true; tutorialStart(); };   // 試すときは、クリア済みでも★1の案内まで
   if ($('guideNext')) $('guideNext').onclick = () => { Sound.click(); openGuide('team'); };
   if ($('guideGo')) $('guideGo').onclick = () => { $('sheet').classList.add('hidden'); if (page === 'start' && st) st.go(); else if (page === 'ch2') { const m = CH2_MISSIONS.find((x) => !x.soon && !missionDone(x)); if (m && m.st) guideGo(typeof m.st === 'function' ? m.st() : m.st); } else guideGo(g.st); };
   if ($('guideSkip')) $('guideSkip').onclick = () => { try { localStorage.setItem('kokusen.guideSkip', JSON.stringify([...new Set([...guideSkips(), st.key])])); } catch (e) { /* 保存できなければ飛ばせない */ } Sound.click(); openGuide('start'); };
@@ -11237,7 +11239,8 @@ function init() {
   [...$('pvpKinds').children].forEach((b) => { b.onclick = () => { if (b.disabled) return; if (b.dataset.k !== 'rated') rankCancel(); if (b.dataset.k !== 'random') rndCancel(); PVP.kind = b.dataset.k; try { localStorage.setItem('kokusen.pvpKind', PVP.kind); } catch (e) { /* 保存できなくても動く */ } Sound.click(); renderMode(); }; });
   try { const k = localStorage.getItem('kokusen.pvpKind'); if (k === 'rated' || k === 'free' || k === 'random') PVP.kind = k; } catch (e) { /* 読めなければフリー戦 */ }
   $('toPick').onclick = () => { if (canPick()) { Sound.click(); setStep('pick'); } };
-  $('toMenu').onclick = () => { botOff(); if (MODE === 'pvp' && PVP.phase !== 'idle') { pvpLeave(); renderMode(); } Sound.click(); setStep('menu'); };
+  $('toMenu').onclick = () => { if (MODE === 'solo' && mapKeyOf(SOLO.stage)) { Sound.click(); showGroupHub(mapKeyOf(SOLO.stage)); return; }   // 地図から来たステージは、地図に戻る
+    botOff(); if (MODE === 'pvp' && PVP.phase !== 'idle') { pvpLeave(); renderMode(); } Sound.click(); setStep('menu'); };
   $('mysetBtn').onclick = () => openMyset();
   $('starterBtn').onclick = () => openStarter();
   [...$('formats').children].forEach((b) => { b.onclick = () => { if (b.disabled) return;
