@@ -4684,7 +4684,7 @@ const Aura = (() => {
       $('aura').innerHTML = '<b class="flame l"></b><b class="flame r"></b>';
       tick = 0;
       timer = setInterval(() => {
-        if (!S || S.over || $('battle').classList.contains('hidden')) { Aura.stop(); return; }
+        if (!window.DOT_MODE && (!S || S.over || $('battle').classList.contains('hidden'))) { Aura.stop(); return; }   // ドット絵バトルの試作では止めない
         shard(); if (Math.random() < 0.6) shard(); shard(true);
         // ときどき、縁がぐっと光って破片が一気に吹き上がる
         if (++tick % 30 === 0) { const a = $('aura'); a.classList.remove('surge'); void a.offsetWidth; a.classList.add('surge'); for (let k = 0; k < 10; k++) shard(k % 3 === 0); }
@@ -11225,7 +11225,7 @@ function init() {
     await glass;
     Bgm.play('title');   // ガラスが砕け終わってから、タイトル曲を頭から流す
     setTimeout(() => { sp.remove(); document.body.classList.remove('title-burst'); }, 500);
-    DAILY.splashed = true; setTimeout(dailyIntro, 600);   // 割れたあと、まずデイリー
+    if (!window.DOT_MODE) { DAILY.splashed = true; setTimeout(dailyIntro, 600); }   // 割れたあと、まずデイリー(ドット絵バトルの試作では出さない)
   };
   $('splash').addEventListener('click', splashGo);
   $('splash').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') splashGo(); });
@@ -11290,5 +11290,247 @@ function init() {
 }
 init();
 </script>
+<!-- ===== ドット絵バトルの試作(URLに ?dot を付けたときだけ。スプラッシュを割ると開く) ===== -->
+<style>
+  #dotBattle { position: fixed; inset: 0; z-index: 4; background: #04060b; display: none; }
+  #dotBattle.on { display: block; }
+  #dotBattle .app { position: relative; width: 100%; max-width: 460px; height: 100%; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; }
+  #dotBattle .scene { position: relative; flex: 0 0 64%; overflow: hidden; background: #0a1020; }
+  #dotBattle .world { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; will-change: transform; }
+  #dotBattle .bg { position: absolute; left: -15%; top: -12%; width: 130%; height: 124%; background: url(bg/tower.webp) center 30%/cover; filter: brightness(.62) saturate(.95); }
+  #dotBattle .haze { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,20,50,.15), rgba(5,8,18,0) 50%, rgba(5,8,18,.55)); pointer-events: none; }
+  #dotBattle .plat { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
+  #dotBattle .plat svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  #dotBattle .mon { position: absolute; transform-origin: 50% 100%; will-change: transform, opacity; }
+  #dotBattle .mon .inner { transform-origin: 50% 100%; }
+  #dotBattle .mon img { display: block; width: 100%; height: auto; pointer-events: none; image-rendering: pixelated; }
+  #dotBattle #dbFoe img { transform: scaleX(-1); filter: grayscale(1) brightness(1.18); }
+  #dotBattle .shadow { position: absolute; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.55), rgba(0,0,0,0) 70%); transform: translate(-50%, -50%); pointer-events: none; }
+  #dotBattle .box { position: absolute; z-index: 20; width: 58%; padding: 7px 12px 8px 14px; background: linear-gradient(135deg, rgba(14,18,32,.92), rgba(26,32,54,.92)); border: 1px solid rgba(210,180,110,.7); box-shadow: 0 3px 0 rgba(0,0,0,.5); clip-path: polygon(0 0, 100% 0, 100% 70%, 93% 100%, 0 100%); transition: border-color .4s, box-shadow .4s, background .4s; }
+  #dotBattle #dbBoxF { left: 3%; top: 5%; }
+  #dotBattle #dbBoxM { right: 3%; top: 69%; clip-path: polygon(7% 0, 100% 0, 100% 100%, 0 100%, 0 30%); }
+  #dotBattle .row { display: flex; align-items: baseline; justify-content: space-between; }
+  #dotBattle .nm { font-weight: 800; font-size: 15px; letter-spacing: .06em; text-shadow: 0 1px 0 #000; color: #eef; }
+  #dotBattle .lv { font-size: 11px; color: #e8c880; }
+  #dotBattle .gauge { margin-top: 5px; display: flex; align-items: center; gap: 6px; }
+  #dotBattle .gauge b { font-size: 9px; font-weight: 900; color: #e8c880; }
+  #dotBattle .track { flex: 1; height: 7px; background: #20232e; border: 1px solid #000; border-radius: 4px; overflow: hidden; }
+  #dotBattle .fill { height: 100%; width: 100%; border-radius: 3px; background: linear-gradient(180deg, #7ff08a, #2fb14a); }
+  #dotBattle .fill.mid { background: linear-gradient(180deg, #ffe27a, #d9a21b); }
+  #dotBattle .fill.low { background: linear-gradient(180deg, #ff8a7a, #d23a2a); }
+  #dotBattle .hpnum { text-align: right; font-size: 14px; font-weight: 800; margin-top: 2px; color: #eef; font-variant-numeric: tabular-nums; }
+  #dotBattle .pips { display: flex; gap: 4px; margin-top: 4px; }
+  #dotBattle .pips i { width: 12px; height: 12px; transform: rotate(45deg) scale(.75); border: 1px solid #e8c880; }
+  #dotBattle .pips i.on { background: #ffd36a; box-shadow: 0 0 6px #ffb02e; }
+  #dotBattle .ui { position: relative; flex: 1; background: linear-gradient(180deg, #141a2b, #0b0f1a); border-top: 3px solid #b89a5a; padding: 10px 10px max(10px, env(safe-area-inset-bottom)); transition: border-color .4s, background .4s; }
+  #dotBattle .msg { position: relative; height: 74px; padding: 10px 14px; background: #f4efe2; color: #222; border-radius: 8px; border: 3px solid #3b3a52; box-shadow: inset 0 0 0 2px #d7cfb6, 0 3px 0 #000; font-size: 16px; line-height: 1.55; font-weight: 700; transition: border-color .4s, box-shadow .4s; }
+  #dotBattle .cmd { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+  #dotBattle .cmd button { position: relative; height: 84px; border: none; border-radius: 10px; color: #fff; font-weight: 800; font-size: 13px; box-shadow: 0 4px 0 rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.35); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-family: inherit; }
+  #dotBattle .cmd button .h { font-size: 28px; line-height: 1; }
+  #dotBattle .cmd button .p { font-size: 10px; opacity: .85; }
+  #dotBattle .cmd button:active { transform: translateY(3px); }
+  #dotBattle .cmd button[data-h=rock] { background: linear-gradient(180deg, #d9573a, #8e2414); }
+  #dotBattle .cmd button[data-h=scissors] { background: linear-gradient(180deg, #3a8fd9, #164f8e); }
+  #dotBattle .cmd button[data-h=paper] { background: linear-gradient(180deg, #3fb26a, #16703a); }
+  #dotBattle .cmd.off button { filter: grayscale(.8) brightness(.55); pointer-events: none; }
+  #dotBattle canvas.dfx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
+  #dotBattle .hands { position: absolute; z-index: 25; font-size: 46px; opacity: 0; filter: drop-shadow(0 2px 4px #000); }
+  #dotBattle .start { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); color: #ffe9a8; font-size: 20px; font-weight: 900; letter-spacing: .2em; }
+  #dotBattle .dmg { position: absolute; z-index: 26; font-weight: 900; font-style: italic; color: #fff; -webkit-text-stroke: 2px #b30; text-shadow: 0 0 12px rgba(255,120,0,.9); pointer-events: none; white-space: nowrap; }
+  /* あとひと刻:UIが金色に変わる */
+  #dotBattle.gold .box { border-color: #ffd36a; background: linear-gradient(135deg, rgba(60,40,6,.94), rgba(30,20,4,.94)); animation: dbGoldPulse 1.2s ease-in-out infinite alternate; }
+  #dotBattle.gold .ui { border-top-color: #ffd36a; background: linear-gradient(180deg, #3a2806, #140c02); }
+  #dotBattle.gold .msg { border-color: #c9952a; box-shadow: inset 0 0 0 2px #ffe9a8, 0 0 14px rgba(255,190,60,.6), 0 3px 0 #000; }
+  #dotBattle.gold .cmd button { background: linear-gradient(180deg, #ffe08a, #c98a12) !important; color: #3a2400; text-shadow: 0 1px 0 rgba(255,255,255,.5); box-shadow: 0 4px 0 #6a4300, 0 0 12px rgba(255,200,80,.6), inset 0 1px 0 #fff6d0; }
+  #dotBattle.gold .lv, #dotBattle.gold .gauge b { color: #fff3c4; }
+  @keyframes dbGoldPulse { from { box-shadow: 0 3px 0 rgba(0,0,0,.5), 0 0 6px rgba(255,200,80,.4); } to { box-shadow: 0 3px 0 rgba(0,0,0,.5), 0 0 18px rgba(255,200,80,.95); } }
+</style>
+<script>
+// ドット絵バトルの試作。ゲームの本物のカットイン(WazaCut)・効果音(Sound)・BREAK(shatter と GlassFall)・あとひと刻(金のカットイン・オーラ・Sign of Victory)をそのまま使う
+window.DOT_MODE = /[?&]dot\b/.test(location.search);
+const DotBattle = (() => {
+  if (!window.DOT_MODE) return { on: false };
+  const sleep2 = (ms) => new Promise((r) => setTimeout(r, ms));
+  const root = document.createElement('section'); root.id = 'dotBattle';
+  root.innerHTML = `<div class="app"><div class="scene"><div class="world"><div class="bg"></div><div class="plat" id="dbPlatF"></div><div class="plat" id="dbPlatM"></div>
+    <div class="shadow" id="dbShF"></div><div class="shadow" id="dbShM"></div>
+    <div class="mon" id="dbFoe"><div class="inner"><img id="dbImgF" alt=""></div></div><div class="mon" id="dbMe"><div class="inner"><img id="dbImgM" alt=""></div></div><div class="haze"></div></div>
+    <canvas class="dfx"></canvas><div class="hands" id="dbHM"></div><div class="hands" id="dbHF"></div>
+    <div class="box" id="dbBoxF"><div class="row"><span class="nm">ゼノ(仮の絵)</span><span class="lv">刻 ★5</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillF"></div></div></div><div class="hpnum" id="dbNumF"></div><div class="pips" id="dbPipF"><i></i><i></i><i></i></div></div>
+    <div class="box" id="dbBoxM"><div class="row"><span class="nm">カジ</span><span class="lv">刻 ★3</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillM"></div></div></div><div class="hpnum" id="dbNumM"></div><div class="pips" id="dbPipM"><i></i><i></i><i></i></div></div>
+    </div><div class="ui"><div class="msg"><span id="dbTxt"></span></div>
+    <div class="cmd off"><button data-h="rock"><span class="h">✊</span>堰切り<span class="p">特大</span></button><button data-h="scissors"><span class="h">✌️</span>踏み越し<span class="p">小+強化</span></button><button data-h="paper"><span class="h">🖐</span>構え直し<span class="p">強化(大)</span></button></div></div>
+    <div class="start">タップで開始</div></div>`;
+  const q = (s) => root.querySelector(s);
+  const scene = () => q('.scene'), world = () => q('.world'), W = () => scene().clientWidth, H = () => scene().clientHeight;
+  const HAND = { rock: '✊', scissors: '✌️', paper: '🖐' }, BEATS = { rock: 'scissors', scissors: 'paper', paper: 'rock' };
+  // [技名, 威力の段階(0 ダメージなし・1 通常・2 大・3 特大・4 極大)]
+  const MOVES = [{ rock: ['堰切り', 3], scissors: ['踏み越し', 1], paper: ['構え直し', 0] }, { rock: ['圧し止め', 2], scissors: ['先喰い', 3], paper: ['呑み戻し', 1] }];
+  const KIND = ['white', 'blue', 'green', 'orange', 'red'], HITPOW = [0, 2.5, 3.2, 4, 5];
+  const CH = [{ id: 'kaji', name: 'カジ' }, { id: 'xeno_body', name: 'ゼノ' }], NAME = ['カジ', 'ゼノ'];
+  const D = { hp: [12000, 15000], max: [12000, 15000], st: [0, 0], buff: [0, 0], busy: true, climax: false };
+  const shown = [12000, 15000];
+  const FR = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `img/dot/kaji_${n}.webp`); FR.forEach((u) => { new Image().src = u; });
+  const IMG = ['dbImgM', 'dbImgF'], MON = ['dbMe', 'dbFoe'], KEY = ['M', 'F'], pose = [1, 1];
+  const setF = (i, n) => { pose[i] = n; $(IMG[i]).src = FR[n - 1]; };
+  const POS = { F: { x: .70, y: .56, w: .30 }, M: { x: .31, y: .95, w: .42 } };
+  const platSvg = (c) => `<svg viewBox="-100 -30 200 60"><ellipse rx="98" ry="28" fill="${c}" fill-opacity=".18" stroke="${c}" stroke-opacity=".8" stroke-width="1.2"/><ellipse rx="78" ry="21" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width=".8" stroke-dasharray="2 5"/>${Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<line x1="${Math.cos(a) * 86}" y1="${Math.sin(a) * 24}" x2="${Math.cos(a) * 95}" y2="${Math.sin(a) * 27}" stroke="${c}" stroke-width="${i % 3 ? 1 : 2.2}"/>`; }).join('')}</svg>`;
+  let cv, g;
+  function layout() {
+    const w = W(), h = H();
+    for (const [k, id, pid, sid] of [['F', 'dbFoe', 'dbPlatF', 'dbShF'], ['M', 'dbMe', 'dbPlatM', 'dbShM']]) {
+      const p = POS[k], mw = w * p.w, el = $(id); el.style.width = mw + 'px'; el.style.left = (w * p.x - mw / 2) + 'px'; el.style.top = (h * p.y - el.offsetHeight) + 'px';
+      const pl = $(pid); pl.style.width = mw * 1.35 + 'px'; pl.style.height = mw * 1.35 * .3 + 'px'; pl.style.left = w * p.x + 'px'; pl.style.top = h * p.y - mw * .02 + 'px';
+      const s = $(sid); s.style.width = mw * .8 + 'px'; s.style.height = mw * .16 + 'px'; s.style.left = w * p.x + 'px'; s.style.top = h * p.y + 'px';
+    }
+    cv.width = w * devicePixelRatio; cv.height = h * devicePixelRatio; g.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  }
+  // カメラ:何もしていないときもゆっくり揺れる。攻撃では攻める側→受ける側へ寄る
+  const cam = { x: 0, y: 0, s: 1, tx: 0, ty: 0, ts: 1, idle: 1, sp: .08, sh: 0, sk: 0 };
+  const focus = (k, s, ms) => { const p = POS[k]; cam.tx = p.x * W(); cam.ty = (p.y - .2) * H(); cam.ts = s; cam.idle = 0; cam.sp = ms ? 16 / ms : .12; };
+  const home = () => { cam.tx = W() / 2; cam.ty = H() / 2; cam.ts = 1; cam.idle = 1; cam.sp = .06; };
+  const camShake = (px, ms) => { cam.sh = px; cam.sk = px / (ms / 16); };
+  let parts = [], rings = [], slashes = [];
+  const t0 = performance.now();
+  function toScreen(x, y) { const m = new DOMMatrix(getComputedStyle(world()).transform); return { x: m.a * x + m.e, y: m.d * y + m.f }; }
+  function monC(id, yk = .45) { const el = $(id); return { x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight * yk, w: el.offsetWidth, h: el.offsetHeight }; }
+  function bob(id, t, per, amp, ph) { const el = $(id).firstElementChild; if (el.dataset.lock) return; const k = Math.sin(t * Math.PI * 2 / per + ph); el.style.transform = `translateY(${-k * amp * 40}px) scale(${1 + k * amp * .5},${1 - k * amp * .5})`; }
+  function tick(now) {
+    if (!root.classList.contains('on')) return;
+    const t = (now - t0) / 1000, w = W(), h = H();
+    cam.x += (cam.tx - cam.x) * cam.sp; cam.y += (cam.ty - cam.y) * cam.sp; cam.s += (cam.ts - cam.s) * cam.sp;
+    const ix = cam.idle * Math.sin(t * .35) * w * .05, iy = cam.idle * Math.sin(t * .27 + 1) * h * .025, is = cam.idle * Math.sin(t * .22) * .035;
+    let sx = 0, sy = 0; if (cam.sh > 0) { sx = (Math.random() - .5) * cam.sh * 2; sy = (Math.random() - .5) * cam.sh * 2; cam.sh = Math.max(0, cam.sh - cam.sk); }
+    const s = cam.s + is + .06; world().style.transform = `translate(${w / 2 - (cam.x + ix) * s + sx}px,${h / 2 - (cam.y + iy) * s + sy}px) scale(${s})`;
+    bob('dbMe', t, 1.9, .010, 0); bob('dbFoe', t, 2.4, .012, 1.3);
+    g.clearRect(0, 0, w, h); g.globalCompositeOperation = 'lighter';
+    rings = rings.filter((r) => { r.t += 1 / 60; const k = r.t / r.d; if (k > 1) return false; const p = toScreen(r.x, r.y); g.strokeStyle = `rgba(${r.c},${1 - k})`; g.lineWidth = r.lw * (1 - k) + 1; g.beginPath(); g.ellipse(p.x, p.y, r.r * k, r.r * k * r.fl, 0, 0, Math.PI * 2); g.stroke(); return true; });
+    slashes = slashes.filter((sl) => { sl.t += 1 / 60; const k = sl.t / sl.d; if (k > 1) return false; const p = toScreen(sl.x, sl.y), len = sl.len * Math.min(1, k * 4), a = 1 - Math.max(0, (k - .35) / .65); g.save(); g.translate(p.x, p.y); g.rotate(sl.ang);
+      const gr = g.createLinearGradient(-len / 2, 0, len / 2, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.5, `rgba(${sl.c},${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, len / 2, sl.lw, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.ellipse(0, 0, len * .45, sl.lw * .22, 0, 0, Math.PI * 2); g.fill(); g.restore(); return true; });
+    parts = parts.filter((p) => { p.t += 1 / 60; if (p.t > p.d) return false; p.x += p.vx; p.y += p.vy; p.vy += p.gy; p.vx *= p.dr; p.vy *= p.dr; const qq = toScreen(p.x, p.y), a = 1 - p.t / p.d; g.strokeStyle = `rgba(${p.c},${a})`; g.lineWidth = p.s; g.beginPath(); g.moveTo(qq.x, qq.y); g.lineTo(qq.x - p.vx * p.tr, qq.y - p.vy * p.tr); g.stroke(); return true; });
+    g.globalCompositeOperation = 'source-over';
+    if (Math.random() < .3) parts.push({ x: Math.random() * w, y: h * 1.02, vx: (Math.random() - .5) * .3, vy: -.5 - Math.random() * .7, gy: 0, dr: 1, t: 0, d: 3, s: 1.4, tr: 2, c: D.climax ? '255,215,110' : (Math.random() < .5 ? '255,190,90' : '190,170,255') });
+    requestAnimationFrame(tick);
+  }
+  const burst = (x, y, n, c, v, o = {}) => { for (let i = 0; i < n; i++) { const a = o.ang != null ? o.ang + (Math.random() - .5) * (o.spread || 1) : Math.random() * Math.PI * 2, s = v * (.35 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, gy: o.gy ?? .1, dr: o.dr ?? .95, t: 0, d: (o.d || .45) * (.6 + Math.random() * .6), s: o.s || 1.5 + Math.random() * 2, tr: 2.4, c }); } };
+  const ring = (x, y, r, c, d = .45, fl = .35, lw = 6) => rings.push({ x, y, r, c, d, fl, lw, t: 0 });
+  const slash = (x, y, ang, len, lw, c, d = .3) => slashes.push({ x, y, ang, len, lw, c, d, t: 0 });
+  async function say(t, wait = 500) { const el = $('dbTxt'); el.textContent = ''; for (const ch of t) { el.textContent += ch; await sleep2(26); } await sleep2(wait); }
+  const hpCls = (el, k) => { el.classList.toggle('mid', k <= .5 && k > .2); el.classList.toggle('low', k <= .2); };
+  function setHud() { for (const i of [0, 1]) { const id = i ? 'F' : 'M', k = shown[i] / D.max[i]; $('dbFill' + id).style.width = k * 100 + '%'; hpCls($('dbFill' + id), k); } $('dbNumM').textContent = `${Math.round(shown[0])} / ${D.max[0]}`; $('dbNumF').textContent = `${Math.round(shown[1])} / ${D.max[1]}`; for (const [i, id] of [[0, 'dbPipM'], [1, 'dbPipF']]) [...$(id).children].forEach((p, j) => p.classList.toggle('on', j < D.st[i])); }
+  async function drain(i) { const from = shown[i], to = D.hp[i]; Sound.count(560); for (let s = 1; s <= 24; s++) { shown[i] = from + (to - from) * s / 24; setHud(); await sleep2(22); } }
+  const lock = (i, v) => { const el = $(MON[i]).firstElementChild; if (v) { el.dataset.lock = 1; el.style.transform = ''; } else delete el.dataset.lock; };
+  const anim = (i, kf, o) => $(MON[i]).animate(kf, Object.assign({ fill: 'forwards' }, o));
+  async function blink(i, n = 2) { const el = $(MON[i]); for (let k = 0; k < n; k++) { el.style.opacity = 0; await sleep2(60); el.style.opacity = 1; await sleep2(60); } }
+  function dmgText(x, y, v, big) { const p = toScreen(x, y), d = document.createElement('div'); d.className = 'dmg'; d.textContent = v.toLocaleString(); d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; d.style.fontSize = (big ? 40 : 26) + 'px'; scene().appendChild(d);
+    d.animate([{ transform: 'translate(-50%,0) scale(2.4)', opacity: 0 }, { transform: 'translate(-50%,-10px) scale(.9)', opacity: 1, offset: .15 }, { transform: 'translate(-50%,-16px)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,-46px)', opacity: 0 }], { duration: 1100 }).onfinish = () => d.remove(); }
+  // 技:本物の技名カットイン(色は威力の段階)と効果音のあとに、ドット絵が動く
+  async function doMove(i, hand, isBreak) {
+    const [name, pw] = MOVES[i][hand], ti = 1 - i, A = monC(MON[i]), T = monC(MON[ti]);
+    await say(`${NAME[i]}の ${name}!`, 120);
+    Sound.wazaCut(pw); await WazaCut.play(CH[i], name, KIND[pw], 1300, i === 1);
+    if (isBreak) await breakIn(i);
+    focus(KEY[i], 1.22, 180); await sleep2(200); lock(i, 1);
+    if (pw === 0) {   // 強化技:オーラをまとう(ダメージなし)
+      setF(i, 8); Sound.buff(true);
+      for (let k = 0; k < 3; k++) { ring(A.x, A.y + A.h * .45, A.w * .9, '255,200,90', .55, .3, 5); burst(A.x, A.y + A.h * .4, 26, '255,200,90', 4, { ang: -Math.PI / 2, spread: 1.4, gy: -.05, d: .8, dr: .97 }); await sleep2(160); }
+      D.buff[i] = 2500; await sleep2(450); setF(i, 1); lock(i, 0); home(); await say(`${NAME[i]}の 次の一撃が 強くなった!`, 600); return;
+    }
+    setF(i, 3); await anim(i, [{ transform: 'none' }, { transform: `translate(${i ? 12 : -12}px,${i ? -6 : 8}px) scale(.96,1.03)` }], { duration: 220, easing: 'ease-out' }).finished;
+    const dx = (T.x - A.x) * .72, dy = (T.y - A.y) * .72; setF(i, 4); focus(KEY[ti], 1.15, 260);
+    for (let k = 1; k <= 5; k++) setTimeout(() => burst(A.x + dx * k / 5, A.y + dy * k / 5, 6, i ? '210,200,255' : '255,200,120', 2, { d: .3 }), k * 22);
+    await anim(i, [{ transform: `translate(${i ? 12 : -12}px,${i ? -6 : 8}px) scale(.96,1.03)` }, { transform: `translate(${dx}px,${dy}px) scale(${i ? 1.18 : .92})` }], { duration: pw >= 3 ? 130 : 170, easing: 'cubic-bezier(.6,0,1,.6)' }).finished;
+    const hits = pw === 1 ? 3 : 1, big = pw >= 3 || isBreak;
+    for (let h = 0; h < hits; h++) {
+      const ang = (h % 2 ? 1 : -1) * (.6 + Math.random() * .25); setF(i, h % 2 ? 6 : 5); setF(ti, 7);
+      slash(T.x, T.y, ang, T.w * (1.3 + pw * .3), 8 + pw * 5, i ? '255,90,120' : '255,200,90', .28);
+      if (big) { slash(T.x, T.y, -ang + .25, T.w * 1.6, 14, '255,240,170', .34); ring(T.x, T.y, T.w * 1.4, '255,255,255', .4, .5, 9); }
+      burst(T.x, T.y, 20 + pw * 12, i ? '255,100,130' : '255,200,100', 5 + pw * 2.2);
+      if (isBreak) Sound.breakHit(); else Sound.hit(HITPOW[pw]);
+      if (big) { world().style.filter = 'invert(1) grayscale(1) contrast(2)'; await sleep2(isBreak ? 90 : 60); world().style.filter = ''; }
+      flash(i ? 'rgba(255,40,70,.35)' : 'rgba(255,235,190,.5)'); shake(big); camShake(3 + pw * 3 + (isBreak ? 10 : 0), 260 + pw * 60);
+      focus(KEY[ti], 1.15 + pw * .05 + (isBreak ? .1 : 0), 120);
+      $(MON[ti]).animate([{ transform: 'none' }, { transform: `translate(${(T.x - A.x) * .06}px,${(T.y - A.y) * .06}px) rotate(${i ? -6 : 6}deg)`, offset: .3 }, { transform: 'none' }], { duration: 380 });
+      blink(ti, 2); await sleep2(big ? 140 : 90);
+    }
+    setF(i, 6); setTimeout(() => { setF(i, 1); setF(ti, 1); }, 260);
+    anim(i, [{ transform: `translate(${dx}px,${dy}px) scale(${i ? 1.18 : .92})` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished.then(() => { $(MON[i]).getAnimations().forEach((a) => a.cancel()); lock(i, 0); });
+    const base = [0, 900, 1300, 2000, 2600][pw], dmg = Math.round((base + D.buff[i] * .4) * (isBreak ? 2.4 : 1) * (.92 + Math.random() * .16)); D.buff[i] = 0;
+    D.hp[ti] = Math.max(0, D.hp[ti] - dmg); dmgText(T.x, T.y - T.h * .2, dmg, big);
+    await sleep2(220); home(); await drain(ti);
+    if (big) Sound.tier(isBreak ? 2 : 1, 0);
+    await say(big ? `${NAME[ti]}に ${dmg.toLocaleString()}の 大ダメージ!` : `${NAME[ti]}に ${dmg.toLocaleString()}の ダメージ。`, 450);
+  }
+  // BREAK:本物と同じ流れ(ひび→砕ける→ガラスが降る→虹か紫のカットインと「ブレイク」の声)
+  async function breakIn(i) {
+    const ch = i ? { id: 'xeno_body', name: 'ゼノ' } : { id: 'kaji', name: 'カジ' };
+    await shatter(i === 1);
+    await GlassFall.play(ch, i === 1);
+    freeze(true); Sound.breakIn(); Sound.breakVoice(ch);
+    await WazaCut.play(null, BREAK_NAME, i ? 'purple' : 'rainbow', 1700);
+    freeze(false); D.st[i] = 0; setHud();
+  }
+  async function clash() {
+    const a = monC('dbMe'), b = monC('dbFoe'), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; await say('あいこ! 刻と刻が ぶつかる!', 120);
+    cam.tx = mx; cam.ty = my; cam.ts = 1.25; cam.idle = 0; cam.sp = .12; lock(0, 1); lock(1, 1); setF(0, 4); setF(1, 4);
+    const ka = [{ transform: 'none' }, { transform: `translate(${(mx - a.x) * .6}px,${(my - a.y) * .6}px) scale(.85)` }], kb = [{ transform: 'none' }, { transform: `translate(${(mx - b.x) * .6}px,${(my - b.y) * .6}px) scale(1.15)` }];
+    await Promise.all([anim(0, ka, { duration: 160, easing: 'cubic-bezier(.6,0,1,.6)' }).finished, anim(1, kb, { duration: 160, easing: 'cubic-bezier(.6,0,1,.6)' }).finished]);
+    setF(0, 5); setF(1, 5); Sound.tie(); burst(mx, my, 60, '255,240,200', 8); ring(mx, my, 160, '255,255,255', .35, .6, 8); slash(mx, my, Math.PI / 2, 140, 12, '255,255,255', .22); flash('rgba(255,255,255,.6)'); shake(false); camShake(9, 300);
+    await sleep2(90); anim(0, [ka[1], ka[0]], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' }); await anim(1, [kb[1], kb[0]], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished;
+    $('dbMe').getAnimations().forEach((x) => x.cancel()); $('dbFoe').getAnimations().forEach((x) => x.cancel()); setF(0, 1); setF(1, 1); lock(0, 0); lock(1, 0); home(); await sleep2(200);
+  }
+  // あとひと刻:どちらかのHPが25%以下になったら1回だけ。金のカットイン+Sign of Victory+金のオーラ+UIが金色に
+  async function climax() {
+    if (D.climax || !(D.hp[0] <= D.max[0] * .25 || D.hp[1] <= D.max[1] * .25)) return;
+    D.climax = true; Bgm.switchTo('climax'); Aura.start('gold'); flash('#ffd24a'); shake(false); Sound.cue(3);
+    root.classList.add('gold');
+    await cutin('あとひと刻!', '決着は目の前', 'gold', 1400);
+  }
+  async function faint(i) { Sound.lose(); lock(i, 1); setF(i, 7); setF(1 - i, 8); await say(`${NAME[i]}は 倒れた……`, 100); await anim(i, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(40%)', opacity: 0 }], { duration: 700, easing: 'ease-in' }).finished; }
+  function showHands(m, f) {
+    const a = toScreen(monC('dbMe', .15).x, monC('dbMe', .15).y), b = toScreen(monC('dbFoe', .1).x, monC('dbFoe', .1).y);
+    for (const [id, h, p] of [['dbHM', m, a], ['dbHF', f, b]]) { const e = $(id); e.textContent = HAND[h]; e.style.left = p.x - 25 + 'px'; e.style.top = p.y - 60 + 'px'; e.animate([{ opacity: 0, transform: 'translateY(10px) scale(.4)' }, { opacity: 1, transform: 'translateY(-8px) scale(1.25)', offset: .25 }, { opacity: 1, transform: 'scale(1)', offset: .8 }, { opacity: 0 }], { duration: 900, easing: 'ease-out' }); }
+    Sound.click();
+  }
+  async function prompt() { await say('カジは どの手を 出す?', 0); q('.cmd').classList.remove('off'); D.busy = false; }
+  async function rally(mh) {
+    if (D.busy) return; D.busy = true; q('.cmd').classList.add('off');
+    const fh = ['rock', 'scissors', 'paper'][Math.random() * 3 | 0]; showHands(mh, fh); await sleep2(900);
+    if (mh === fh) { D.st = [0, 0]; setHud(); await clash(); }
+    else { const w = BEATS[mh] === fh ? 0 : 1, wh = w ? fh : mh; D.st[w]++; D.st[1 - w] = 0; setHud(); await doMove(w, wh, D.st[w] >= 3); }
+    for (const i of [0, 1]) if (D.hp[i] <= 0) {
+      await faint(i); await say(i ? 'ゼノを 退けた!' : 'カジは 力尽きた……', 1200);
+      D.hp = [...D.max]; shown[0] = D.max[0]; shown[1] = D.max[1]; D.st = [0, 0]; D.climax = false; root.classList.remove('gold'); Aura.stop();
+      $(MON[i]).getAnimations().forEach((a) => a.cancel()); lock(i, 0); setF(0, 1); setF(1, 1); setHud(); Bgm.play('xeno'); await intro(); return;
+    }
+    await climax();
+    await prompt();
+  }
+  async function intro() {
+    layout(); home(); cam.x = W() / 2; cam.y = H() / 2;
+    for (const [id, dir] of [['dbPlatF', 1], ['dbShF', 1], ['dbFoe', 1], ['dbPlatM', -1], ['dbShM', -1], ['dbMe', -1]]) { const el = $(id), base = getComputedStyle(el).transform; el.animate([{ transform: `${base === 'none' ? '' : base} translateX(${dir * -120}%)` }, { transform: base === 'none' ? 'none' : base }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+    await sleep2(500); flash('#ffffff'); Sound.stop();
+    ['dbBoxF', 'dbBoxM'].forEach((id, k) => $(id).animate([{ transform: `translateX(${k ? 120 : -120}%)` }, { transform: 'none' }], { duration: 500, delay: 300 + k * 150, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
+    setHud(); await say('ゼノが 刻の向こうに 立ちはだかる。', 600); await prompt();
+  }
+  let idleT = 0;
+  setInterval(() => { if (!root.classList.contains('on')) return; idleT ^= 1; for (const i of [0, 1]) if (pose[i] <= 2) setF(i, 1 + ((idleT + i) % 2)); }, 420);
+  return {
+    on: true,
+    open() {
+      if (!root.parentNode) $('main').appendChild(root);
+      cv = q('canvas.dfx'); g = cv.getContext('2d');
+      root.classList.add('on'); setF(0, 1); setF(1, 1);
+      q('.cmd').querySelectorAll('button').forEach((b) => { b.onclick = () => rally(b.dataset.h); });
+      addEventListener('resize', layout);
+      requestAnimationFrame(() => { layout(); requestAnimationFrame(tick); });
+      q('.start').onclick = async () => { q('.start').remove(); Sound.wake(); Bgm.unlock(); Sound.preload(); Bgm.play('xeno'); await intro(); };
+    },
+  };
+})();
+if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() => DotBattle.open(), 1300));
+</script>
+
 </body>
 </html>
