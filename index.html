@@ -385,6 +385,23 @@
     padding: 4px 6px; border-radius: 8px; font-size: .68rem; line-height: 1.3; height: 3.7rem; overflow: hidden;
   }
   .act { border: 1px dashed var(--line); background: #0f1228; color: var(--sub); }
+  /* 手のボタン:大きな丸い3つ(押す=出す・長押し=くわしい説明)。相手の技は上の1行(押すと くわしい説明) */
+  #battle .cols { display: flex; flex-direction: column-reverse; gap: 4px; }
+  #battle #hands { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  #battle #hands button { flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 2px; height: auto; min-height: 7.4rem; padding: 8px 4px; border-radius: 18px; font-size: .8rem; }
+  #battle #hands .ico { font-size: 2.6rem; line-height: 1.1; }
+  #battle #hands .tn { font-weight: 800; color: var(--text); font-size: .8rem; line-height: 1.2; }
+  #battle #hands .tt { font-weight: 800; font-size: .78rem; }
+  #battle #hands button::after { display: none; }
+  #battle #hands::after { content: '押して出す・長押しで技のくわしい説明'; grid-column: 1 / -1; text-align: center; font-size: .68rem; color: var(--sub); margin-top: -4px; }
+  .t-max { color: #ff5a5a; } .t-huge { color: #ffa94d; } .t-big { color: #5be38a; } .t-n { color: #6ab0ff; } .t-0 { color: #d8dbe8; }
+  #cpuActs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: .7rem; color: var(--sub); background: rgba(255,255,255,.04); border: 1px dashed rgba(255,255,255,.18); border-radius: 10px; padding: 6px 8px; cursor: pointer; position: relative; z-index: 6; }
+  #battle #cpuActs { flex-direction: row; justify-content: flex-start; text-align: left; }
+  #battle #hands { align-content: start; align-self: start; } #battle #cpuActs { align-self: start; height: auto; }   /* パソコンの横長の画面でも、縦に伸ばさない */
+  #cpuActs .fsl { font-weight: 700; color: #ccd; } #cpuActs .fsi { white-space: nowrap; } #cpuActs i { font-style: normal; font-weight: 700; }
+  #cpuActs .fsm { margin-left: auto; color: var(--gold); font-weight: 700; white-space: nowrap; }
+  .ciacts { display: flex; flex-direction: column; gap: 4px; } .ciact { height: auto !important; min-height: 3rem; } .ciact.hl { border: 2px solid var(--gold); box-shadow: 0 0 10px rgba(255,200,80,.5); }
+  #hpYou .who, #hpCpu .who, #you [data-ci], #cpu [data-ci] { cursor: pointer; }
   /* 手のボタンと相手の技は、あとひと刻のガラスの破片(#aura、z-index 5)よりも手前に出す(破片はボタンの後ろを通る) */
   /* ガラスの破片は、真ん中の大きな戦いの欄(.stage)だけ手前を通り、ほかの画面の部品(上の見出し・チーム・結果の文字・特性・技・下のボタン)の後ろを通る */
   body.in-battle header, #battle > *:not(.stage), #battle .hands button, #battle .act { position: relative; z-index: 6; }
@@ -5171,7 +5188,7 @@ function teamHead(el, t) {
     if (c.ch.hiddenUntilActive && i > t.idx) return '';   // ★5の精神離脱体は、出てくるまで隠す
     if (S.stage && (S.stage.quest || S.stage.justice) && t === S.teams[1] && i > t.idx && i < 3) return `<span class="chip">？</span>`;   // 降臨・四章の道:前の3体の顔ぶれ(ジャスティスの数)は、出てくるまで伏せる
     const cls = c.result === 'lose' ? 'chip ko' : i === t.idx && !c.result ? 'chip on' : 'chip';
-    return `<span class="${cls}">${dispName(c.ch)}${c.result ? mark[c.result] : ''}</span>`;
+    return `<span class="${cls}" data-ci="${i}">${dispName(c.ch)}${c.result ? mark[c.result] : ''}</span>`;
   }).join('');
   const reach = !t.breakReady && t.streak >= BREAK_STREAK - 1;
   const streak = t.breakReady
@@ -5302,12 +5319,14 @@ function statusList(t, f) {
   return st;
 }
 // 場のカードの詳しい情報(特性の全文と、かかっている効果の一覧)。side:0=自分、1=相手
-function openCardInfo(side) {
+function openCardInfo(side, hl) {
   if (!S) return;
-  const t = S.teams[side], f = active(t), st = statusList(t, f);
+  const t = S.teams[side], f = active(t), st = statusList(t, f), o = active(S.teams[1 - side]);
   const tr = traitsOf(f.ch);
+  const acts = HAND_KEYS.map((h) => { const r = actHtml(f, o, h, t.breakReady); return `<div class="act ciact${r.hot ? ' hot' : r.warm ? ' warm' : ''}${h === hl ? ' hl' : ''}">${r.html}</div>`; }).join('');
   openSheet(`${nameOf(f)}`, `
     <p class="sub" style="margin:0"><span class="s-hp">HP ${f.hp} / ${f.max}</span>　${statNow('ATK', shownAtk(t, f), f.atk)}　${statNow('DFS', baseDfs(f), f.dfs)}</p>
+    <h3>技</h3><div class="ciacts">${acts}</div>
     <h3>特性</h3>${tr.length ? tr.map((x) => `<p><b style="color:#c9b8ff">「${escHtml(x.name)}」</b>${escHtml(x.desc)}</p>`).join('') : '<p>なし</p>'}
     <h3>かかっている効果</h3>${st.length ? `<ul class="stl">${st.map((x) => `<li class="${x.k}">${x.l}</li>`).join('')}</ul>` : '<p>なし</p>'}`);
 }
@@ -5324,6 +5343,22 @@ function actHtml(card, foe, h, isBreak) {
   return { hot, warm, html: `<span class="ico">${HANDS[h].icon}</span><span class="txt"><b>${HANDS[h].power}「${a.name}」</b>${describe(a, changed ? rate : 0, true)}${nul ? '(棄却:効果なし)' : ''}</span>` };
 }
 
+// 手のボタン(大きな3つ)の中身:手・技の名前・強さだけ。強さの色はカットインと同じ(赤 極大/オレンジ 特大/緑 大/青 通常/白 ダメージなし)
+const TIER_CLS = (rate) => (rate >= RATE.max ? 't-max' : rate >= RATE.huge ? 't-huge' : rate >= RATE.big ? 't-big' : rate ? 't-n' : 't-0');
+function actTile(card, foe, h, isBreak) {
+  const nul = h === 'scissors' && foe && traitOf(foe, 'nullScissors') && card.actions[h].rate;
+  const a = nul ? { name: card.actions[h].name, rate: RATE.big } : card.actions[h];
+  const rate = a.rate ? rateOf(a, card, foe, card.turn + 1, isBreak) : 0, hot = rate >= RATE.max, warm = !hot && rate >= RATE.huge;
+  const wd = S && wanedAct(S, card, h);   // 欠け
+  const shown = wd ? wd.a : a, r = wd ? (wd.a && wd.a.rate ? rateOf(wd.a, card, foe, card.turn + 1, isBreak) : 0) : rate;
+  const tier = wd && !wd.a ? '欠け' : r ? RATE_SHORT[r] || '' : shown && shown.heal ? '回復' : 'ダメージなし';
+  const tcls = wd && !wd.a ? 't-0' : TIER_CLS(r);
+  return { hot, warm, tier, tcls, name: (shown || a).name, html: `<span class="ico">${HANDS[h].icon}</span><span class="tn">${escHtml((shown || a).name)}</span><span class="tt ${tcls}">${tier}</span>` };
+}
+// 相手の技を1行にまとめる(押すと くわしい説明)
+function foeStrip(foe, me, isBreak) {
+  return `<span class="fsl">相手の技</span>${HAND_KEYS.map((h) => { const r = actTile(foe, me, h, isBreak); return `<span class="fsi">${HANDS[h].icon}${escHtml(r.name)}・<i class="${r.tcls}">${r.tier}</i></span>`; }).join('')}<span class="fsm">くわしく ▸</span>`;
+}
 // view を渡すと、場のカードの代わりにそのカードを表示する(倒れた直後に、倒れたカードを見せ続けるため)
 function render(view) {
   if (!$('logPanel').classList.contains('hidden')) renderHandStats();   // ログを開いているあいだは、手の集計も更新する
@@ -5343,16 +5378,13 @@ function render(view) {
   $('traitYou').innerHTML = traitNames(me.ch);
   $('traitCpu').innerHTML = traitNames(foe.ch);
   document.querySelectorAll('#hands button').forEach((b) => {
-    const r = actHtml(me, foe, b.dataset.hand, you.breakReady);
+    const r = actTile(me, foe, b.dataset.hand, you.breakReady);
     b.innerHTML = r.html;
     b.classList.toggle('hot', r.hot);
     b.classList.toggle('warm', r.warm);
     b.disabled = S.over || busy || pvpLocked() || S.spectate || coopLocked();
   });
-  $('cpuActs').innerHTML = HAND_KEYS.map((h) => {
-    const r = actHtml(foe, me, h, cpu.breakReady);
-    return `<div class="act${r.hot ? ' hot' : r.warm ? ' warm' : ''}">${r.html}</div>`;
-  }).join('');
+  $('cpuActs').innerHTML = foeStrip(foe, me, cpu.breakReady);
   $('hands').classList.toggle('breaking', you.breakReady && !busy);
   coopBar();
   $('retry').classList.toggle('hidden', !S.over);
@@ -10760,7 +10792,7 @@ function init() {
     const b = document.createElement('button');
     b.dataset.hand = h;
     b.dataset.key = String(HAND_KEYS.indexOf(h) + 1);   // パソコンではキーボードの番号を出す
-    b.onclick = () => play(h);
+    bindPress(b, () => play(h), () => openCardInfo(0, h));   // 長押しで技のくわしい説明
     $('hands').appendChild(b);
   });
   $('start').onclick = start;
@@ -10855,6 +10887,10 @@ function init() {
   // 対戦画面:特性やバフ・デバフを押すと、全文と一覧が出る
   $('traitYou').onclick = () => openCardInfo(0);
   $('traitCpu').onclick = () => openCardInfo(1);
+  $('cpuActs').onclick = () => { Sound.click(); openCardInfo(1); };   // 相手の技の1行:くわしい説明
+  // 上の対戦の欄の顔・名前、チームの名前を押すと、そのキャラのカード(控えのキャラも見られる)
+  ['hpYou', 'hpCpu'].forEach((id, side) => $(id).addEventListener('click', (e) => { if (S && e.target.closest('.who')) { Sound.click(); openCharDetail(active(S.teams[side]).ch); } }));
+  ['you', 'cpu'].forEach((id, side) => $(id).addEventListener('click', (e) => { const c = e.target.closest('[data-ci]'); if (S && c) { const card = S.teams[side].cards[+c.dataset.ci]; if (card) { Sound.click(); openCharDetail(card.ch); } } }));
   $('hpYou').addEventListener('click', (e) => { if (e.target.closest('.status')) openCardInfo(0); });
   $('hpCpu').addEventListener('click', (e) => { if (e.target.closest('.status')) openCardInfo(1); });
   $('selRank').onclick = openRanking;
