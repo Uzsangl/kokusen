@@ -8866,6 +8866,7 @@ function soloFixStage() {
   $('krStages').classList.toggle('hidden', !krSel());
   $('storyStages').classList.toggle('hidden', !storySel());
   if (krSel() || questSel() || storySel()) { $('stages').classList.add('hidden'); $('corrStages').classList.add('hidden'); return; }   // スコアアタックは一覧を出さない
+  if (challengeSel()) { $('stages').classList.remove('hidden'); $('corrStages').classList.add('hidden'); return; }   // チャレンジは区分けに関係なく、そのステージのまま(回廊のあとに開いても ★2 に書き換えない)
   if (adv !== soloCorr()) SOLO.stage = adv ? 'r1_2' : 'a1';
   $('stages').classList.toggle('hidden', adv);
   $('corrStages').classList.toggle('hidden', !adv);
@@ -11057,7 +11058,9 @@ function init() {
   $('toQuest').onclick = () => {   // ステージ(地図)・陣営の選択に戻る
     clearTimeout(tickTimer); Sound.click(); Bgm.play('menu');
     $('battle').classList.add('hidden'); $('select').classList.remove('hidden'); document.body.classList.remove('in-battle');
-    setStep('menu'); showNewTitles(); backToHub();
+    setStep('menu'); showNewTitles();
+    if (MODE === 'solo' && (krSel() || SOLO.group === 'challenge')) { renderStages(); return; }   // スコアアタック・チャレンジは、その一覧のまま(ソロの入口まで戻さない)
+    backToHub();
   };
   $('retry').onclick = () => {
     clearTimeout(tickTimer);
