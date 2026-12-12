@@ -5956,7 +5956,9 @@ async function stageFx(o) {
       render();
     }
     if (e.type === 'rewind') {
-      Bgm.switchTo('xeno');
+      // 刻が戦いの前に戻る:曲・オーラもそのステージの始まりの状態に戻す(ゼノ【適応】は黒翼の魔女。決め打ちの 'xeno' だと別の曲になっていた)
+      Bgm.switchTo((S.stage && S.stage.bgm) || 'xeno');
+      if (S.stage && S.stage.aura) Aura.start(S.stage.aura); else Aura.stop();   // オーラも始まりの状態に(「あとひと刻」は1試合1回のまま)
       S.breakHint = false;
       freeze(true); flash('#3a0010'); shake(true); Sound.transform();
       await cutin('刻が、巻き戻る', `${nameOf(active(S.teams[1]))}のDFSが${e.dfs}に下がった`, 'evil', 1800);
