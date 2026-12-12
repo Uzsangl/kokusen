@@ -5353,7 +5353,7 @@ function actTile(card, foe, h, isBreak) {
   const shown = wd ? wd.a : a, r = wd ? (wd.a && wd.a.rate ? rateOf(wd.a, card, foe, card.turn + 1, isBreak) : 0) : rate;
   const tier = wd && !wd.a ? '欠け' : r ? RATE_SHORT[r] || '' : shown && shown.heal ? '回復' : 'ダメージなし';
   const tcls = wd && !wd.a ? 't-0' : TIER_CLS(r);
-  return { hot, warm, tier, tcls, name: (shown || a).name, html: `<span class="ico">${HANDS[h].icon}</span><span class="tn">${escHtml((shown || a).name)}</span><span class="tt ${tcls}">${tier}</span>` };
+  return { hot, warm, tier, tcls, name: (shown || a).name, html: `<span class="ico">${HANDS[h].icon}</span><span class="tn">${escHtml((shown || a).name)}</span><span class="tt ${tcls}">${r && !(wd && !wd.a) ? tier + 'ダメージ' : tier}</span>` };   // 手のボタンは「通常ダメージ」「大ダメージ」まで書く(相手の1行は短く)
 }
 // 相手の技を1行にまとめる(押すと くわしい説明)
 function foeStrip(foe, me, isBreak) {
