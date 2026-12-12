@@ -385,6 +385,41 @@
     padding: 4px 6px; border-radius: 8px; font-size: .68rem; line-height: 1.3; height: 3.7rem; overflow: hidden;
   }
   .act { border: 1px dashed var(--line); background: #0f1228; color: var(--sub); }
+
+  /* ===== ソロの地図 ===== */
+  #groupHub.gmap #groupBtns { display: block; }
+  .smap { width: 100%; max-width: 420px; margin: 0 auto; }
+  .smhead { display: flex; align-items: center; justify-content: space-between; padding: 8px 4px 10px; border-bottom: 1px solid rgba(240,192,64,.4); }
+  .smhead b { font-size: 1.15rem; letter-spacing: .08em; } .smhead small { display: block; font-size: .7rem; color: var(--sub); }
+  .smrest { font-size: .8rem; font-weight: 800; color: #0b0d1c; background: linear-gradient(#ffe08a, #e0a83a); padding: 4px 10px; border-radius: 999px; }
+  .smbody { position: relative; width: 100%; margin-top: 6px; }
+  .smbody svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; } .smbody .mn, .smbody .mroad { z-index: 1; }
+  .mstart { fill: #f0c040; }
+  .mp { fill: none; stroke: #8a7a4a; stroke-width: 3.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .mp.on { stroke: #f0c040; stroke-width: 4.5; } .mp.dim { stroke: #3a3f63; stroke-dasharray: 6 7; }
+  .mp.chain { stroke-dasharray: 2 6; } .mp.hide { stroke: #4a3f73; stroke-dasharray: 6 7; }
+  .mpt { font-size: 9px; fill: #f0c040; font-weight: 700; }
+  .mroad { position: absolute; transform: translate(-50%, -50%); font-size: .72rem; font-weight: 800; color: var(--gold); letter-spacing: .08em; white-space: nowrap; }
+  #groupBtns .smbody .mn { position: absolute !important; transform: translate(-50%, -50%); width: 64px; height: 46px; letter-spacing: 0; font-size: 1rem; display: block; padding: 0; margin: 0; min-height: 0; border: none !important; background: none !important; box-shadow: none !important; overflow: visible; }
+  .mn .mdot { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 36px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: .72rem; font-weight: 900; color: #5a3e00;
+    background: #3a3f70; border: 3px solid #c9b27a; box-sizing: border-box; }
+  .mn.done .mdot { background: #f0c040; border-color: #7a5a10; }
+  .mn.next .mdot { background: #c79bff; border-color: #6a3ab0; box-shadow: 0 0 0 5px rgba(199,155,255,.35), 0 0 16px #b07cff; animation: pulse .8s ease-in-out infinite alternate; }
+  .mn.lock .mdot, .mn.hide .mdot { background: #22253f; border-color: #3a3f63; }
+  .mn.chain .mdot { background: #2c2a4a; border-color: #c9b27a; border-style: dashed; }
+  .mn .mlb { position: absolute; left: 50%; top: calc(50% + 15px); transform: translateX(-50%); width: 92px; text-align: center; font-size: .62rem; line-height: 1.25; color: #c8cbe0; text-shadow: 0 1px 3px #000; }
+  .mn .mlb i { display: block; font-style: normal; color: var(--gold); font-size: .58rem; letter-spacing: -.5px; }
+  .mn.lock .mlb, .mn.hide .mlb { color: #6c7090; } .mn.lock .mlb i, .mn.hide .mlb i { color: #7a6a3a; }
+  .mn .mban { position: absolute; left: 50%; bottom: calc(50% + 14px); transform: translateX(-50%); padding: 3px; border-radius: 7px; background: linear-gradient(#f3e2b0, #c9a55a); box-shadow: 0 2px 6px #000a; line-height: 0; }
+  .mn .mban::after { content: ''; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); border: 6px solid transparent; border-top-color: #c9a55a; border-bottom: 0; }
+  .mn .mban .cico { width: 38px; height: 38px; border-radius: 5px; }
+  .mn .mban.dark .cico { filter: grayscale(1) brightness(.3); }
+  .mn .mban .mbq { display: grid; place-items: center; width: 38px; height: 38px; font-size: 1.2rem; font-weight: 900; color: #3a2a00; line-height: 1; }
+  .mn .mnext { position: absolute; left: 50%; top: calc(50% + 44px); transform: translateX(-50%); font-size: .66rem; font-weight: 800; color: #0b0d1c; background: #c79bff; border-radius: 999px; padding: 2px 8px; white-space: nowrap; box-shadow: 0 0 10px #b07cff; }
+  .mn.next::before { content: '▼'; position: absolute; left: 50%; bottom: calc(50% + 8px); transform: translate(20px, 0); font-size: 1.3rem; color: #7dff8a; text-shadow: 0 0 8px #3f3; animation: pulse .6s ease-in-out infinite alternate; }
+  .smkey { display: flex; justify-content: space-around; gap: 6px; font-size: .66rem; color: var(--sub); padding: 10px 0 4px; }
+  .smkey .k { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; margin-right: 3px; }
+  .smkey .k.done { background: #f0c040; } .smkey .k.next { background: #c79bff; } .smkey .k.open { background: #3a3f70; border: 2px solid #c9b27a; width: 6px; height: 6px; }
   /* 手のボタン:大きな丸い3つ(押す=出す・長押し=くわしい説明)。相手の技は上の1行(押すと くわしい説明) */
   #battle .cols { display: flex; flex-direction: column-reverse; gap: 4px; }
   #battle .cols > .col { width: 100%; } #battle #hands, #battle #cpuActs { width: 100%; box-sizing: border-box; }
@@ -7941,12 +7976,96 @@ const chapterOpen = (g) => g === '1' || IS_MASTER || (g === '2' && (CH2_PUBLIC |
 const chapterLockText = (g) => g === '2' ? (CH2_PUBLIC || IS_MASTER ? '第一章の★★★★★「始まりの前」でゼノを倒すと挑める' : '準備中') : 'まだ開いていません';
 // 二章の決戦:残党・村・寺の★〜★★★をすべてクリアすると挑める(見届け役の after と同じ)
 const groupOpen = (g) => g !== '2:決戦' || IS_MASTER || corrOpen(STAGES.find((x) => x.id === 's2_4'));
+// ----- ソロの地図:ステージを道でつないで見せる(ベーシック第一章・アドバンスの刻の回廊・第二章) -----
+// x・y は横360の地図の上の位置。e は道 [から, へ, 種類]。種類 'chain' は「勝つとそのまま続けて挑む」、'hide' はくじに当たったときだけの隠しの道
+// order は「次はここ」を探す順番(挑めて、まだクリアしていない最初のステージ)
+const SOLO_MAPS = {
+  basic: { title: '第一章', sub: 'ストーリーモード・ベーシック', h: 860, fmt: 'basic',
+    roads: [['錨の道', 60, 62], ['零の道', 180, 62], ['矢の道', 300, 62]],
+    n: { a1: [60, 120], a2: [60, 230], a3: [60, 365], z1: [180, 120], z2: [180, 230], z3: [180, 365], y1: [300, 120], y2: [300, 230], y3: [300, 365],
+      t4: [180, 500], k4: [70, 630], k5: [70, 770], x5: [220, 650], rush: [310, 780] },
+    e: [['s', 'a1'], ['s', 'z1'], ['s', 'y1'], ['a1', 'a2'], ['a2', 'a3'], ['z1', 'z2'], ['z2', 'z3'], ['y1', 'y2'], ['y2', 'y3'], ['a3', 't4'], ['z3', 't4'], ['y3', 't4'],
+      ['t4', 'k4'], ['k4', 'k5', 'chain', '勝つとそのまま続けて'], ['t4', 'x5'], ['x5', 'rush']],
+    order: ['a1', 'z1', 'y1', 'a2', 'z2', 'y2', 'a3', 'z3', 'y3', 't4', 'k4', 'k5', 'x5', 'rush'] },
+  advance: { title: '刻の回廊', sub: 'アドバンス・すべてのキャラが使える', h: 740, fmt: 'advance',
+    roads: [['刻喰い', 48, 58], ['鏡', 136, 58], ['流星', 224, 58], ['灯と天眼', 312, 58]],
+    n: { r1_2: [48, 120], r1_3: [48, 250], r1_4: [48, 380], r1_5: [48, 510], r2_2: [136, 120], r2_3: [136, 250], r2_4: [136, 380], r2_5: [136, 510],
+      r3_2: [224, 120], r3_3: [224, 250], r3_4: [224, 380], r3_5: [224, 510], r4_2: [312, 120], r4_3: [312, 250], r4_4: [312, 380], r4_5: [312, 510], xs5: [120, 650] },
+    e: [['s', 'r1_2'], ['s', 'r2_2'], ['s', 'r3_2'], ['s', 'r4_2'], ['r1_2', 'r1_3'], ['r1_3', 'r1_4'], ['r1_4', 'r1_5'], ['r2_2', 'r2_3'], ['r2_3', 'r2_4'], ['r2_4', 'r2_5'],
+      ['r3_2', 'r3_3'], ['r3_3', 'r3_4'], ['r3_4', 'r3_5'], ['r4_2', 'r4_3'], ['r4_3', 'r4_4'], ['r4_4', 'r4_5'], ['r1_5', 'xs5', 'hide', '勝って当たれば続けて']],
+    order: ['r1_2', 'r2_2', 'r3_2', 'r4_2', 'r1_3', 'r2_3', 'r3_3', 'r4_3', 'r1_4', 'r2_4', 'r3_4', 'r4_4', 'r1_5', 'r2_5', 'r3_5', 'r4_5'] },
+  ch2: { title: '第二章 零の紛争', sub: 'ストーリーモード・ベーシック', h: 920, fmt: 'story',
+    roads: [['残党の道', 60, 62], ['村の道', 180, 62], ['寺の道', 300, 62]],
+    n: { s2a1: [60, 120], s2a2: [60, 230], s2a3: [60, 365], s2b1: [180, 120], s2b2: [180, 230], s2b3: [180, 365], s2c1: [300, 120], s2c2: [300, 230], s2c3: [300, 365],
+      s2_4: [180, 500], s2_5: [90, 640], s2_q4: [270, 630], s2_6: [270, 770], s2_rush: [170, 850] },
+    e: [['s', 's2a1'], ['s', 's2b1'], ['s', 's2c1'], ['s2a1', 's2a2'], ['s2a2', 's2a3'], ['s2b1', 's2b2'], ['s2b2', 's2b3'], ['s2c1', 's2c2'], ['s2c2', 's2c3'],
+      ['s2a3', 's2_4'], ['s2b3', 's2_4'], ['s2c3', 's2_4'], ['s2_4', 's2_5'], ['s2_4', 's2_q4'], ['s2_q4', 's2_6', 'chain', '勝つとそのまま続けて'], ['s2_5', 's2_rush'], ['s2_6', 's2_rush']],
+    order: ['s2a1', 's2b1', 's2c1', 's2a2', 's2b2', 's2c2', 's2a3', 's2b3', 's2c3', 's2_4', 's2_5', 's2_q4', 's2_6', 's2_rush'] },
+};
+// 地図の上のステージの状態:done クリア / next 次はここ / open 挑める / lock まだ / chain 前のステージから続けて挑む / hide 隠しの道
+function mapState(id, M) {
+  const st = STAGES.find((x) => x.id === id); if (!st) return 'lock';
+  if (SOLO.cleared.includes(id)) return 'done';
+  if (st.chainOnly) return 'hide';
+  if (!corrOpen(st)) return 'lock';
+  if (chainLock(st)) return 'chain';
+  return 'open';
+}
+function mapFace(st) {
+  if (!st || st.rush || !(st.stars >= 3)) return '';
+  if (st.story && !storySeen(st)) return '<span class="mbq">？</span>';
+  let fs = []; try { fs = stageFoes(st).filter((f) => !f.hiddenUntilActive); } catch (e) { /* 出せなければ顔なし */ }
+  const star = (st.feature && fs.find((f) => f.id === st.feature)) || fs.filter((f) => f.boss).pop() || fs[fs.length - 1];
+  return star ? iconHtml(star, 'md') : '';
+}
+function renderSoloMap(f) {
+  const M = SOLO_MAPS[f], ids = Object.keys(M.n), S0 = {};
+  ids.forEach((id) => { S0[id] = mapState(id, M); });
+  const nx = M.order.find((id) => S0[id] === 'open'); if (nx) S0[nx] = 'next';
+  const left = ids.filter((id) => S0[id] !== 'done' && S0[id] !== 'hide').length;
+  const P = (x, y) => `left:${(x / 360) * 100}%;top:${(y / M.h) * 100}%`;
+  const pos = (id) => (id === 's' ? [180, 26] : M.n[id]);
+  const lit = (a, b) => (a === 's' || S0[a] === 'done') && ['done', 'next'].includes(S0[b]);
+  const paths = M.e.map(([a, b, k, t]) => {
+    const [x1, y1] = pos(a), [x2, y2] = pos(b), my = (y1 + y2) / 2, on = lit(a, b), dim = ['lock', 'hide'].includes(S0[b]) || k === 'hide';
+    return `<path d="M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}" class="mp${on ? ' on' : ''}${dim ? ' dim' : ''}${k ? ' ' + k : ''}"/>`
+      + (t ? `<text x="${(x1 + x2) / 2 + 6}" y="${my}" class="mpt">${t}</text>` : '');
+  }).join('');
+  const nodes = ids.map((id) => {
+    const st = STAGES.find((x) => x.id === id), s0 = S0[id], [x, y] = M.n[id], face = mapFace(st), hide = s0 === 'hide';
+    const name = hide ? 'ゼノ【適応】' : st.name;
+    return `<button class="mn ${s0}" data-mid="${id}" style="${P(x, y)}" aria-label="${escHtml(name)}">`
+      + (face ? `<span class="mban${hide || (s0 === 'lock' && st.story) ? ' dark' : ''}">${face}</span>` : '')
+      + `<span class="mdot">${s0 === 'done' ? '✓' : s0 === 'lock' || hide ? '🔒' : ''}</span>`
+      + `<span class="mlb">${st.stars ? `<i>${'★'.repeat(st.stars)}</i>` : ''}${escHtml(name)}</span>`
+      + (s0 === 'next' ? '<span class="mnext">次はここ</span>' : '') + '</button>';
+  }).join('');
+  const roads = M.roads.map(([t, x, y]) => `<span class="mroad" style="${P(x, y)}">${t}</span>`).join('');
+  $('groupBtns').innerHTML = `<div class="smap"><div class="smhead"><div><b>${M.title}</b><small>${M.sub}</small></div><span class="smrest">のこり:${left}</span></div>`
+    + `<div class="smbody" style="aspect-ratio:360/${M.h}"><svg viewBox="0 0 360 ${M.h}" preserveAspectRatio="none"><circle cx="180" cy="26" r="8" class="mstart"/>${paths}</svg>${roads}${nodes}</div>`
+    + `<div class="smkey"><span><i class="k done"></i>クリア</span><span><i class="k next"></i>次はここ</span><span><i class="k open"></i>挑める</span><span>🔒 まだ</span></div></div>`;
+  $('groupBtns').querySelectorAll('[data-mid]').forEach((b) => { b.onclick = () => { Sound.click(); mapStage(b.dataset.mid, f, S0[b.dataset.mid]); }; });
+  const nb = nx && $('groupBtns').querySelector(`[data-mid="${nx}"]`); if (nb) setTimeout(() => nb.scrollIntoView({ block: 'center', behavior: 'smooth' }), 150);   // 「次はここ」まで動かす
+}
+// 地図のステージを押したとき:説明と「挑む」
+function mapStage(id, f, s0) {
+  const st = STAGES.find((x) => x.id === id), M = SOLO_MAPS[f]; if (!st) return;
+  if (s0 === 'hide') { openSheet('？？？', '<p class="sub">刻の回廊★★★★★「巻き戻らぬ刻」に勝つと、ときどき、このまま続けて挑める相手が現れる。</p>'); return; }
+  const from = st.chainFrom && STAGES.find((x) => x.id === st.chainFrom);
+  const why = s0 === 'lock' ? `<p class="sub" style="color:var(--gold)">🔒 ${escHtml(st.afterText || (corrPrev(st) ? `ひとつ前の「${corrPrev(st).name}」をクリアすると挑める` : 'まだ挑めない'))}</p>`
+    : s0 === 'chain' && from ? `<p class="sub" style="color:var(--gold)">「${escHtml(from.name)}」に勝つと、結果の画面から、そのまま続けて挑める(ここから直接は始められない)</p>` : '';
+  const sc = STAM.on && stageStamina(st), go = s0 === 'open' || s0 === 'next' || (s0 === 'done' && !chainLock(st));
+  openSheet(st.name, `${why}<p>${stageNoteHtml(st)}</p>${storySeen(st) ? bossPersonaHtml(st) : ''}${sc ? `<p class="rbnote">消費 ⚡${sc.cost} ・ 経験値 ${sc.exp}(クリアしたとき)</p>` : ''}${go ? '<div class="row"><button id="mapGo" class="btn-next">挑む ▶</button></div>' : ''}`);
+  if (go) $('mapGo').onclick = () => { $('sheet').classList.add('hidden'); openSolo(M.fmt, f === 'advance' ? st.corridor : stageGroup(st)); SOLO.stage = id; renderStages(); goPickNow(); };
+}
 function showGroupHub(f) {
   groupFmt = f;
   ['hub', 'soloHub', 'select'].forEach((id) => $(id).classList.add('hidden'));
   $('groupHub').classList.remove('hidden');
   $('groupHub').classList.toggle('gq', f === 'quest');
+  $('groupHub').classList.toggle('gmap', !!SOLO_MAPS[f]);
   window.scrollTo(0, 0);
+  if (SOLO_MAPS[f]) { renderSoloMap(f); mountTop($('groupHub')); return; }   // 第一章・刻の回廊・第二章は地図で見せる
   const named = f === 'advance' || f === 'quest' || f === 'story';   // 回廊・降臨は名前と説明、陣営は陣営の名前と説明
   const named2 = named || f === 'chapters' || f === 'ch2';
   const lockOf = (g) => (f === 'chapters' ? !chapterOpen(g) : f === 'ch2' ? !groupOpen(g) : false);

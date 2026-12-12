@@ -98,6 +98,7 @@ Codex や Claude Code などのAIエージェントが、このリポジトリ�
   - キャラの絵は大きい顔の絵 `img/face/<id>.webp`(`FACE_HI`・`faceSrc`)。試合の前に `preloadMatch` で読み込む。
 - **BREAK のガラス**:`GlassFall.play(ch, foe, opt)`。割れたあと破片が降り、最後の大きい破片に顔が映る(`FACE_OF`:カジ系→ナギ(どの姿も。`isKajiCh()` は sameAs が kaji か名前が「カジ」で始まる)、レイ→アワイ、ツル系→赤い目のツル)。こちら青・相手紫。
 - **ガチャ**:★5が入っているときは板のひびのプチュンなし。割れたあとの破片にナギが映れば★5確定(★5の33%、`GACHA_NAGI_RATE`)。
+- **ソロの地図(ver2.51〜)**:`showGroupHub('basic'|'advance'|'ch2')` は陣営・回廊・道のボタンの代わりに地図(`renderSoloMap()`、地図のデータは `SOLO_MAPS`:位置 n・道 e(`chain`=勝つとそのまま続けて、`hide`=くじの隠しの道)・「次はここ」を探す順 order)。状態は `mapState()`(done/open/lock/chain/hide、next は order の最初の open)。ボスの顔の札は `mapFace()`(★3以上、物語は `storySeen()` まで？)。押すと `mapStage()`:説明+「挑む」→ `openSolo()` してそのステージでキャラ選択へ。第一章は鍵なしのまま(見た目で順番を示すだけ。オーナー決定)。
 - **バトルの手のボタン(ver2.51〜)**:`#hands` は大きな3つ(`actTile()`:手・技の名前・強さ。強さの色 `TIER_CLS`=カットインと同じ)。`bindPress` で押す=`play()`・長押し=`openCardInfo(0, h)`(技の欄を足した。長押しした手を `hl` で目立たせる)。相手の技は `#cpuActs` に1行(`foeStrip()`、押すと `openCardInfo(1)`)。上の対戦の欄の顔(`.who`)・チームの名前(`data-ci`)を押すと `openCharDetail()`。スマホは `.cols` を縦(相手の1行が上)、パソコンは前の並びのまま。
 - **BREAKボイスの試聴**:`openCharDetail()` のアイコンの角に🔊(`#cdVoice`・`.cdvoice`。声があるキャラだけ=`Sound.voiceKey(ch)`)。押すと `Sound.playVoice(ch)`(読み込んでから鳴らす)。`breakVoice()` も `voiceKey()` を使う。
 - **効果音**:`Sound`(WebAudio で合成)。技のカットインは `Sound.wazaCut(lv)`(白0〜赤4。どの色も「シャーン+チャラララン」で、上の色ほど音が増えて高くなる)。曲は `Bgm`。CPU戦・対人の曲の試聴は `openBgmList()`(`BgmPrev` で別の Audio を鳴らし、そのあいだ `Bgm.hush(true)`。`openSheet()`・閉じると `bgmPrevStop()`。鍵つき `bgmOpen()` は試聴不可)。
