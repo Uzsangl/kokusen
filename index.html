@@ -44,6 +44,8 @@
   input { font-size: 16px !important; }
   body {
     margin: 0; padding: 16px; color: var(--text);
+    /* スマホの時計・電池の帯やカメラの切り欠き(viewport-fit=cover で画面の端まで使うので、そのぶんよける) */
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
     background: radial-gradient(1200px 600px at 50% -10%, #1c2250 0%, var(--bg) 60%) fixed var(--bg);
     font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
     line-height: 1.5; overflow-x: hidden;
@@ -328,7 +330,7 @@
   .hidden { display: none; }
 
   /* 対戦画面:スクロールなしで全部見えるように詰める */
-  body.in-battle { padding: 6px 8px; }
+  body.in-battle { padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
   body.in-battle header { margin-bottom: 5px; }
   body.in-battle h1 { font-size: 1.05rem; }
   body.in-battle .clock { width: 20px; height: 20px; }
@@ -609,11 +611,11 @@
   .acct .who b { color: var(--text); }
   .acct .rate { color: var(--gold); font-weight: 900; }
   .acct button { padding: 5px 12px; font-size: .8rem; border-radius: 16px; }
-  .modal { position: fixed; inset: 0; z-index: 60; background: #000a; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal { position: fixed; inset: 0; z-index: 60; background: #000a; display: flex; align-items: center; justify-content: center; padding: 16px; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
   .modal.hidden { display: none; }
   .modal .box * { touch-action: pan-y; }   /* iPhone:ボタンの上から指を動かしても、中身がスクロールするように */
   body.sheet-open { overflow: hidden; }
-  .modal .box { width: 100%; max-width: 420px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .modal .box { width: 100%; max-width: 420px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
   .modal label { display: block; font-size: .8rem; color: var(--sub); margin: 10px 0 4px; }
   .modal input { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: #0b0d1c; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
   .modal .row { display: flex; gap: 8px; margin-top: 12px; }
