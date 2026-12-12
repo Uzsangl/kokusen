@@ -386,10 +386,10 @@
   }
   .act { border: 1px dashed var(--line); background: #0f1228; color: var(--sub); }
   /* チュートリアルの吹き出し・とばす */
-  #tutTip { position: absolute; z-index: 60; max-width: 260px; padding: 10px 14px; border-radius: 14px; background: linear-gradient(#fff3c8, #ffd66a); color: #2a1a00; font-weight: 800; font-size: .92rem; line-height: 1.45; box-shadow: 0 6px 18px #000a, 0 0 0 3px #f0c040; pointer-events: none; animation: pulse .7s ease-in-out infinite alternate; }
+  #tutTip { position: absolute; z-index: 400; max-width: 260px; padding: 10px 14px; border-radius: 14px; background: linear-gradient(#fff3c8, #ffd66a); color: #2a1a00; font-weight: 800; font-size: .92rem; line-height: 1.45; box-shadow: 0 6px 18px #000a, 0 0 0 3px #f0c040; pointer-events: none; animation: pulse .7s ease-in-out infinite alternate; }
   #tutTip .ta { position: absolute; bottom: -10px; width: 0; height: 0; transform: translateX(-50%); border: 10px solid transparent; border-top-color: #ffd66a; border-bottom: 0; }
   #tutTip.below .ta { bottom: auto; top: -10px; border-top: 0; border-bottom: 10px solid #fff3c8; }
-  #tutSkip { position: fixed; right: 10px; top: 10px; z-index: 61; min-height: 0; padding: 6px 12px; font-size: .8rem; border-radius: 999px; }
+  #tutSkip { position: fixed; right: 10px; top: 10px; z-index: 401; min-height: 0; padding: 6px 12px; font-size: .8rem; border-radius: 999px; }
   #battle .foot.endfoot #tutNext { order: 0; flex: 1 1 100%; min-height: 3.4rem; font-size: 1.05rem; font-weight: 900; color: #1a1300; background: linear-gradient(#ffe08a, #e0a83a) !important; }
   .gd-tut { width: 100%; margin-bottom: 10px; font-weight: 800; } .gd-tut small { display: block; font-size: .65rem; color: var(--sub); font-weight: 500; }
   /* 終わったあとの3つのボタン(再戦する・キャラ選択に戻る・クエスト選択に戻る)は、縦に大きく。ログは一番下 */
@@ -8036,7 +8036,7 @@ async function tutorialStart() {
 // いま出す吹き出し(手を押すまで出したまま)
 function tutTick() {
   const tip = $('tutTip');
-  if (!S || !S.tutorial || S.over || busy || S.spectate) { tip.classList.add('hidden'); return; }
+  if (!S || !S.tutorial || S.over || busy || S.spectate) { if (!TUT_GUIDE) tip.classList.add('hidden'); return; }
   const seen = S.tutSeen, k = S.teams[0].breakReady && !seen.brk ? 'brk' : S.teams[1].idx > 0 && !seen.ko ? 'ko' : S.teams[0].streak >= 1 && !seen.streak ? 'streak' : !seen.hands ? 'hands' : null;
   if (!k) { tip.classList.add('hidden'); return; }
   S.tutNow = k;
@@ -8048,11 +8048,50 @@ function tutTick() {
   tip.style.top = (below ? r.bottom + 12 : r.top - h - 12) + window.scrollY + 'px';
   tip.querySelector('.ta').style.left = (r.left + r.width / 2 - parseFloat(tip.style.left)) + 'px';
 }
+// 練習バトルのあと:第一章・錨の★1「港の見回り」をクリアするまで、吹き出しで案内する(TUT_GUIDE)。
+// 画面の様子を0.4秒ごとに見て、いま押すところを指す(地図の印 → 「挑む」 → キャラ3人 → 「戦う」 → 手 → クリア)
+const TUT_STAGE = 'a1';
+let TUT_GUIDE = null;
+function tutPoint(el, text, below) {
+  const tip = $('tutTip');
+  if (!el || !el.offsetParent) { tip.classList.add('hidden'); return; }
+  tip.querySelector('.tt').textContent = text; tip.classList.remove('hidden'); tip.classList.toggle('below', !!below);
+  const r = el.getBoundingClientRect(), h = tip.offsetHeight;
+  const left = Math.max(10, Math.min(window.innerWidth - tip.offsetWidth - 10, r.left + r.width / 2 - tip.offsetWidth / 2));
+  tip.style.left = left + 'px';
+  tip.style.top = (below ? r.bottom + 12 : r.top - h - 12) + window.scrollY + 'px';
+  tip.querySelector('.ta').style.left = (r.left + r.width / 2 - left) + 'px';
+}
+function guideTick() {
+  if (!TUT_GUIDE) return;
+  $('guideTip').classList.add('hidden');   // 案内のあいだは「まずはここを見てみよう」を出さない
+  const tip = $('tutTip'), vis = (id) => !$(id).classList.contains('hidden'), st = STAGES.find((x) => x.id === TUT_STAGE);
+  if (S && S.tutorial) return;   // 練習バトルの中は tutTick が出す
+  if (vis('battle') && S && S.stage && S.stage.id === TUT_STAGE) {
+    if (S.over) {
+      if (S.winner === 0) { TUT_GUIDE = 'end'; tutPoint($('toQuest'), 'クリア!基本はばっちり。地図に戻って、次のステージへ進もう'); }
+      else tutPoint($('rematch'), 'おしい!「再戦する」で、もう一度挑もう');
+    } else if (!busy && S.rally === 0) tutPoint($('hands'), '練習と同じように、手を選んで戦おう!');
+    else tip.classList.add('hidden');
+    return;
+  }
+  if (TUT_GUIDE === 'end') { TUT_GUIDE = null; tip.classList.add('hidden'); $('tutSkip').classList.add('hidden'); return; }   // クリアのあと、ほかの画面へ進んだら案内はおしまい
+  if (vis('sheet')) { const go = $('mapGo'); if (go && $('sheetTitle').textContent === st.name) tutPoint(go, '「挑む」を押して、戦うキャラを選ぼう'); else tip.classList.add('hidden'); return; }
+  if (vis('select') && $('select').dataset.step === 'pick' && SOLO.stage === TUT_STAGE) {
+    if (picked.length < TEAM_SIZE) tutPoint($('charList'), `戦うキャラを3人、押して選ぼう(あと${TEAM_SIZE - picked.length}人)`);
+    else tutPoint($('start'), '「この順番でステージに挑む」を押して、バトル開始!');
+    return;
+  }
+  if (vis('groupHub') && document.querySelector('.smap')) { tutPoint(document.querySelector(`[data-mid="${TUT_STAGE}"]`), '錨の道の★1「港の見回り」を押そう', true); return; }
+  tip.classList.add('hidden');
+}
+setInterval(guideTick, 400);
 function tutLeave(toStory) {
   tutMark(); $('tutTip').classList.add('hidden'); $('tutSkip').classList.add('hidden');
   if (S) { S.over = true; S.tutorial = false; }
   clearTimeout(tickTimer); Bgm.play('menu');
   $('battle').classList.add('hidden'); document.body.classList.remove('in-battle');
+  if (toStory && !SOLO.cleared.includes(TUT_STAGE)) { TUT_GUIDE = 'go'; $('tutSkip').classList.remove('hidden'); }   // ★1をクリアするまで案内する
   if (toStory) showGroupHub('basic'); else showTitle(false);
 }
 // ----- ソロの地図:ステージを道でつないで見せる(ベーシック第一章・アドバンスの刻の回廊・第二章) -----
@@ -11012,7 +11051,7 @@ function init() {
   };
   $('rematch').onclick = () => { Sound.click(); retryMatch(); };
   $('tutNext').onclick = () => { Sound.click(); tutLeave(true); };   // チュートリアルのあと:第一章の地図へ
-  $('tutSkip').onclick = () => { Sound.click(); tutLeave(false); };   // 同じパーティ・同じ相手で、もう一度
+  $('tutSkip').onclick = () => { Sound.click(); if (S && S.tutorial) tutLeave(false); else { TUT_GUIDE = null; $('tutTip').classList.add('hidden'); $('tutSkip').classList.add('hidden'); } };   // 同じパーティ・同じ相手で、もう一度
   $('toQuest').onclick = () => {   // ステージ(地図)・陣営の選択に戻る
     clearTimeout(tickTimer); Sound.click(); Bgm.play('menu');
     $('battle').classList.add('hidden'); $('select').classList.remove('hidden'); document.body.classList.remove('in-battle');
