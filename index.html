@@ -11376,6 +11376,7 @@ init();
   /* 手のボタンは枠の質感(光るふち・段差・フレア・走る光)。色は手ごと、あとひと刻で金 */
   #dotBattle .cmd button.tf { overflow: visible; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   #dotBattle .cmd button.tf::before, #dotBattle .cmd button.tf::after { display: none; }
+  #dotBattle .cmd button.tf .tfr .run { display: none; }   /* ふちを回る白い光は出さない */
   #dotBattle .cmd button.tf .tfr .edge { stroke: rgb(var(--tint)); filter: drop-shadow(0 0 3px rgb(var(--tint))) drop-shadow(0 0 8px rgba(var(--tint),.8)); }
   #dotBattle .cmd button.tf .tfr .inner { stroke: rgba(var(--tint),.3); }
   #dotBattle .cmd button.tf .tfr .fillp { fill: rgba(6,12,30,.62); }
