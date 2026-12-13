@@ -6871,7 +6871,7 @@ async function rankFind() {
   tick();
 }
 // ----- レート戦のボット:20秒相手が見つからないと、人のふりをしたボットと当たる -----
-// 人との対戦と同じ仕組み(BAN・取り合い・手の印と明かし)にそのまま乗せるため、通信の窓口(PVP.room)をボット用に差し替える。
+// 人との対戦と同じ仕組み(BAN・交互のピック・手の印と明かし)にそのまま乗せるため、通信の窓口(PVP.room)をボット用に差し替える。
 // 打ち方は「ボス」(性格3つ)。デッキはガチ編成(META_DECKS)だけ。自分のレートが1600以上なら上位のデッキ(RATE_BOT_TOP)だけ。
 // 上位は、環境デッキどうしの総当たり(手はでたらめ・各600戦)で平均勝率53%以上の6つ
 const RATE_STAMINA = 10, RATE_BOT_AFTER = 20000, RATE_BOT_TOPR = 1600;
@@ -6901,7 +6901,7 @@ function makeBotRoom() {
   RB.id = 'bot-' + rnd().slice(0, 12); RB.name = botName(); RB.foeR = 0;
   const secs = (a, b) => Math.round((a + Math.random() * (b - a)) * 1000);
   const setFoe = (patch) => { Object.assign(foe, patch); setTimeout(pvpStep, 0); };
-  const can = (id) => { const D = PVP.draft, c = charById(id); return !!c && !rankBanned(id) && !D.picks.includes(id) && !bot.picks.includes(id) && !(c.storyOnly && !c.pub) && !teamNg(bot.picks.concat(id), 'advance'); };
+  const can = (id) => { const D = PVP.draft, c = charById(id); return !!c && !rankBanned(id) && !bot.picks.includes(id) && !(c.storyOnly && !c.pub) && !teamNg(bot.picks.concat(id), 'advance'); };
   // BAN:使うデッキの苦手キャラ(RATE_BOT_BAN)。表にないときは、自分のデッキに入っていない環境デッキのキャラから
   const banOf = () => { const w = RATE_BOT_BAN[bot.deckName]; if (w && charById(w) && !bot.deck.includes(w)) return w; const l = metaIds.filter((id) => !bot.deck.includes(id) && charById(id)); return l.length ? pickOne(l) : metaIds[0]; };
   // 取る:デッキの順に。取られていたら、環境デッキのキャラ → ほかのキャラから代わりを取る
@@ -6978,13 +6978,13 @@ function rankPublish() {
   const D = PVP.draft, R = PVP.rank;
   pvpPublish({ d: { ds: R.ds, b: D.ban ? seal(D.banSalt + '|' + R.ds + '|' + D.ban) : null, br: D.ban && D.foeBanSeal ? { id: D.ban, s: D.banSalt } : null, p: D.picks.slice() } });
 }
-// 相手のピックが正しいか(区分け・BAN・取り合い・★4以上1枚・順番)
+// 相手のピックが正しいか(区分け・BAN・★4以上1枚・順番)。自分と同じキャラを取ってもよい(BANだけがお互いに使えない)
 function rankFoePicksNg(list) {
   const D = PVP.draft;
   if (!Array.isArray(list) || list.length > TEAM_SIZE || new Set(list).size !== list.length) return true;
   for (let i = 0; i < list.length; i++) {
     const c = charById(list[i]);
-    if (!c || !inFormat(c, FORMAT) || rankBanned(c.id) || D.picks.includes(c.id) || teamNg(list.slice(0, i + 1), FORMAT)) return true;
+    if (!c || !inFormat(c, FORMAT) || rankBanned(c.id) || teamNg(list.slice(0, i + 1), FORMAT)) return true;
   }
   const pre = RANK_SEQ.slice(0, D.picks.length + list.length), foeL = D.first ? 'O' : 'F';
   return pre.split('').filter((x) => x === foeL).length !== list.length;
@@ -7014,8 +7014,8 @@ function rankDraftStep(fp) {
   if (fl.length > D.foePicks.length) Sound.click();
   D.foePicks = fl;
   const st = rankStage();
-  if (st === 'pick') pvpStatus(rankMyTurn() ? `あなたの番です。キャラを1体取ってください(あと${TEAM_SIZE - D.picks.length}体)。` : '相手がキャラを選んでいます…');
-  else pvpStatus('取り合いが終わりました。出す順番を決めて「準備完了」を押してください(下の3枚を押すと外せます)。');
+  if (st === 'pick') pvpStatus(rankMyTurn() ? `あなたの番です。キャラを1体選んでください(あと${TEAM_SIZE - D.picks.length}体)。` : '相手がキャラを選んでいます…');
+  else pvpStatus('ピックが終わりました。出す順番を決めて「準備完了」を押してください(下の3枚を押すと外せます)。');
   done();
 }
 // キャラのボタンの状態(ランク戦のBAN・ピック中)
@@ -7024,10 +7024,10 @@ function rankTileState(ch, dr) {
   if (dr === 'order') return { off: !D.picks.includes(ch.id) || PVP.phase !== 'lobby', tag: rankBanned(ch.id) ? 'BAN' : D.foePicks.includes(ch.id) ? '相手' : '', foe: D.foePicks.includes(ch.id) };
   if (dr === 'ban') return { off: !!D.ban, tag: D.ban === ch.id ? 'BAN' : '' };
   if (rankBanned(ch.id)) return { off: true, tag: 'BAN' };
-  if (D.foePicks.includes(ch.id)) return { off: true, tag: '相手', foe: true };
   if (D.picks.includes(ch.id)) return { off: false, tag: '' };
+  const fo = D.foePicks.includes(ch.id);   // 相手が取ったキャラも取れる(被ってよい)。印だけ出す
   const ng = !charUnlocked(ch) || !rankMyTurn() || D.picks.length >= TEAM_SIZE || !!teamNg(D.picks.concat(ch.id), FORMAT);
-  return { off: ng, tag: '' };
+  return { off: ng, tag: fo ? '相手' : '', foe: fo };
 }
 async function rankTap(ch, dt) {
   const D = PVP.draft, dr = rankStage();
@@ -7039,7 +7039,7 @@ async function rankTap(ch, dt) {
     D.ban = ch.id;
   } else if (dr === 'pick') {
     if (D.picks.includes(ch.id) || !rankMyTurn()) return;
-    if (!await askConfirm(`<b>${dispName(ch)}</b>を取りますか?<br>取ったキャラは、相手は使えなくなります。`, '取る')) return;
+    if (!await askConfirm(`<b>${dispName(ch)}</b>を選びますか?<br>(相手も同じキャラを選べます)`, '選ぶ')) return;
     if (PVP.draft !== D || !rankMyTurn() || rankTileState(ch, 'pick').off) return;
     D.picks.push(ch.id);
   } else return;
@@ -7060,7 +7060,7 @@ function rankBox(dr) {
   const seq = D.first === null ? '' : RANK_SEQ.split('').map((x, i) => { const me = (x === 'F') === D.first, t = D.picks.length + D.foePicks.length; return `<span style="${i === t && dr === 'pick' ? 'color:var(--gold);font-weight:700' : i < t ? 'opacity:.45' : ''}">${me ? 'あなた' : '相手'}</span>`; }).join(' → ');
   box.innerHTML = `<b>ランク戦(${FORMATS[FORMAT]}・1本勝負)</b><br>`
     + `BAN:あなた ${D.ban ? ic(D.ban) : '未定'} ／ 相手 ${D.bans ? ic(D.bans.foe) : D.foeBanSeal ? '決定済み' : '未定'}<br>`
-    + `相手が取ったキャラ:${D.foePicks.length ? D.foePicks.map(ic).join(' ') : 'まだなし'}<br>`
+    + `相手が選んだキャラ:${D.foePicks.length ? D.foePicks.map(ic).join(' ') : 'まだなし'}<br>`
     + (seq ? `取る順番:${seq}<br>` : '')
     + `<span class="dturn">${turn}</span><br><small>★4以上は1体まで・同じ人物は1体まで${FORMAT === 'basic' ? '・アドバンス専用キャラなし' : ''}</small>`;
 }
@@ -7421,7 +7421,7 @@ function renderMode() {
   $('rankFind').classList.toggle('hidden', !auto || PVP.phase !== 'idle' || !PVP.topPicked);
   $('rankFind').disabled = !PVP.room || (kindNow === 'random' && !PVP.room.direct);
   $('rankFind').textContent = (ranked ? RANK.searching : RND.searching) ? '探すのをやめる' : '対戦相手を探す';
-  $('pvpKindNote').textContent = kindNow === 'rated' ? `ランク戦:レートの近い相手と自動で当たる1本勝負(アドバンス)。お互いにBANを1体ずつ出してから、交互にキャラを取り合う(持っているキャラだけ・★4以上は1体まで)。くわしくはルールブックの「ランク戦」。勝ち負けでレートが動く(勝つと+1のボーナス)。${SHARD_NAME}は勝ち30・負け0。`
+  $('pvpKindNote').textContent = kindNow === 'rated' ? `ランク戦:レートの近い相手と自動で当たる1本勝負(アドバンス)。お互いにBANを1体ずつ出してから(BANしたキャラはお互いに使えない)、交互にキャラを1体ずつ選ぶ(相手と同じキャラを選んでもよい・持っているキャラだけ・★4以上は1体まで)。くわしくはルールブックの「ランク戦」。勝ち負けでレートが動く(勝つと+1のボーナス)。${SHARD_NAME}は勝ち30・負け0。`
     : `${kindNow === 'random' ? 'フリー戦:ランダムな相手と自動で当たる1本勝負(アドバンス)。' : 'プラベ:相手と決めた合言葉で部屋に入る1本勝負。'}レートは動きません。ログインなしでも遊べます。${SHARD_NAME}は勝ち20・負け5(リタイアの負けは0)。フリーとプラベ合わせて1日${FREE_SHARD_CAP}個まで(今日 ${freeShardGot()}/${FREE_SHARD_CAP})。${ACC.profile ? '' : '(レート戦はログインすると選べます)'}`;
   $('specRoom').classList.toggle('hidden', auto || !PVP.topPicked || (!!PVP.room && !PVP.room.spectate));
   $('pvpKindNote').classList.toggle('hidden', !PVP.topPicked);   // 観戦は、端末どうしを直接つなぐ方式のときだけ
@@ -8657,9 +8657,10 @@ const RULEBOOK = {
       <li><b>1本勝負</b>。アドバンス</li>
     </ul>
     <h3>試合の流れ</h3>
-    <div class="rbflow"><span>BAN<small>1体ずつ</small></span><i>›</i><span>取り合い<small>交互に3体</small></span><i>›</i><span>並べる</span></div>
+    <div class="rbflow"><span>BAN<small>1体ずつ</small></span><i>›</i><span>ピック<small>交互に3体</small></span><i>›</i><span>並べる</span></div>
     <ul class="rb sm">
-      <li>取れるのは<b>持っているキャラだけ</b></li>
+      <li>BANしたキャラは<b>お互いに使えない</b></li>
+      <li>ピックは<b>相手と同じキャラでもよい</b>(持っているキャラだけ)</li>
       <li>レートは1試合ごとに動く(勝つと+1)</li>
       <li>同じ相手とは1日5回まで</li>
       <li>途中で抜ける・放置 → <b>負け</b></li>
@@ -10597,7 +10598,7 @@ function renderSelect() {
     // オンライン対人:部屋に入ってからキャラを決める。決めたあとは選び直せない
     const dr2 = PVP.rank && PVP.draft && PVP.phase === 'lobby' ? rankStage() : null;
     $('start').disabled = !full || PVP.phase !== 'lobby' || (!!dr2 && dr2 !== 'order');
-    $('start').textContent = dr2 === 'ban' ? 'BANするキャラを選ぶ' : dr2 === 'pick' ? 'キャラを取り合っています' : PVP.phase === 'idle' ? '先に合言葉で部屋に入る' : PVP.phase === 'ready' ? '準備完了。相手を待っています…' : full ? '準備完了' : `あと${TEAM_SIZE - picked.length}枚選ぶ`;
+    $('start').textContent = dr2 === 'ban' ? 'BANするキャラを選ぶ' : dr2 === 'pick' ? 'キャラを選んでいます' : PVP.phase === 'idle' ? '先に合言葉で部屋に入る' : PVP.phase === 'ready' ? '準備完了。相手を待っています…' : full ? '準備完了' : `あと${TEAM_SIZE - picked.length}枚選ぶ`;
   }
 }
 
