@@ -7138,6 +7138,7 @@ async function pvpStep() {
     PVP.foeAccP = reuse || accVerifyFoe(fp.acc).then(async (v) => {
       if (!rated) { logLater(`フリー戦(レートは変わりません)${v ? `。対戦相手:${v.name}` : ''}`); return null; }   // フリー戦はレートを動かさない
       const rs = v ? await accRateStart(v, [PVP.teamSalt, String(t.s)].sort().join('|').slice(0, 100)) : null, lim = rs === 'limit';
+      if (rs === 'botErr') { logLater(`レートの記録を始められなかったため、この対戦ではレートは変わりません(${ACC.pending && ACC.pending.botErr})。対戦相手:${v.name}`); return v; }
       if (rs === 'stamina') { logLater(`スタミナが足りないため、この対戦ではレートは変わりません。対戦相手:${v.name}`); return v; }
       logLater(lim ? `同じ相手とのランク戦でレートが動くのは1日5回までです。この対戦ではレートは変わりません。対戦相手:${v.name}` : v ? `ランク戦。対戦相手:${titleOf(v.title) ? `〔${titleOf(v.title).name}〕` : ''}${v.name}(レート${v.r})` : '相手のアカウントを確かめられなかったため、レーティングなしの対戦です');
       return v;
@@ -7653,14 +7654,14 @@ async function accRateStart(foe, key) {
     } catch (e) {
       if (e.code === 'KV001') { verOld(); return; }   // 古い版:サーバーがレートを動かさない
       if (e.code === 'KS002') { pd.stamina = true; return; }   // スタミナが足りない:この対戦ではレートを動かさない
-      if (foe.bot) return;
+      if (foe.bot) { pd.botErr = e.code === 'PGRST202' || e.status === 404 ? 'サーバーの準備(SQLの29回目)がまだ' : (e.code || e.message || 'つながらなかった'); return; }   // ボット:だまって止めず、理由をログに出す
       if (e.code === 'KS001') pd.limit = true;   // 同じ相手とのレート戦は1日5回まで(supabase/schema.sql の7回目)
       if (!isMissingFn(e)) return;   // サーバーに断られた・つながらなかった:この対戦ではレートを動かさない
       try { await ratePatch(rateAfter(base, foe.r, 0)); pd.mode = 'legacy'; } catch (e2) { /* 保存できなければレートを動かさない */ }
     }
   })();
   await ACC.pendingP;
-  return pd.limit ? 'limit' : pd.stamina ? 'stamina' : pd.mode;
+  return pd.limit ? 'limit' : pd.stamina ? 'stamina' : pd.botErr ? 'botErr' : pd.mode;
 }
 async function accRateFinish(score) {
   const pd = ACC.pending, p = ACC.profile;
