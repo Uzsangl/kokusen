@@ -11613,7 +11613,10 @@ function makeDotBattle() {
     cam.x += (cam.tx - cam.x) * cam.sp; cam.y += (cam.ty - cam.y) * cam.sp; cam.s += (cam.ts - cam.s) * cam.sp;
     const ix = cam.idle * Math.sin(t * .35) * w * .05, iy = cam.idle * Math.sin(t * .27 + 1) * h * .025, is = cam.idle * Math.sin(t * .22) * .035;
     let sx = 0, sy = 0; if (cam.sh > 0) { sx = (Math.random() - .5) * cam.sh * 2; sy = (Math.random() - .5) * cam.sh * 2; cam.sh = Math.max(0, cam.sh - cam.sk); }
-    const s = cam.s + is + .06; world().style.transform = `translate(${w / 2 - (cam.x + ix) * s + sx}px,${h / 2 - (cam.y + iy) * s + sy}px) scale(${s})`;
+    const s = cam.s + is + .06, clampT = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    // 背景(横は -15%〜115%、縦は -12%〜112%)の外が見えないように、カメラの寄せ方をしぼる(揺れも込み)
+    const tx = clampT(w / 2 - (cam.x + ix) * s + sx, w - 1.15 * w * s, .15 * w * s), ty = clampT(h / 2 - (cam.y + iy) * s + sy, h - 1.12 * h * s, .12 * h * s);
+    world().style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
     bob('dbMe', t, 1.9, .010, 0); bob('dbFoe', t, 2.4, .012, 1.3);
     g.clearRect(0, 0, w, h); g.globalCompositeOperation = 'lighter';
     rings = rings.filter((r) => { r.t += 1 / 60; const k = r.t / r.d; if (k > 1) return false; const p = toScreen(r.x, r.y); g.strokeStyle = `rgba(${r.c},${1 - k})`; g.lineWidth = r.lw * (1 - k) + 1; g.beginPath(); g.ellipse(p.x, p.y, r.r * k, r.r * k * r.fl, 0, 0, Math.PI * 2); g.stroke(); return true; });
@@ -12087,7 +12090,7 @@ function makeDotBattle() {
     embHands(m, f) {
       showHands(m, f);
       const sc = scene().getBoundingClientRect();
-      for (const [hid, mid, dx, dy] of [['dbHM', 'dbMe', .62, .3], ['dbHF', 'dbFoe', .66, .42]]) { const r = $(mid).getBoundingClientRect(), e = $(hid); e.style.left = (r.left - sc.left + r.width * dx) + 'px'; e.style.top = (r.top - sc.top + r.height * dy) + 'px'; }
+      for (const [hid, mid, dx, dy] of [['dbHM', 'dbMe', .62, .3], ['dbHF', 'dbFoe', .66, .42]]) { const r = $(mid).getBoundingClientRect(), e = $(hid), ew = e.offsetWidth || 56, eh = e.offsetHeight || 56; e.style.left = Math.min(sc.width - ew - 14, Math.max(14, r.left - sc.left + r.width * dx)) + 'px'; e.style.top = Math.min(sc.height - eh - 14, Math.max(14, r.top - sc.top + r.height * dy)) + 'px'; }   // 端で切れないように、舞台の中に収める
     },
     // 交代:次の番手が台座の外から駆け込み、着地で光と土けむり
     async embEnter(i) {
@@ -12112,7 +12115,7 @@ if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() =
      つなぎ目:spin(出した手・あいこ)/ strike と wazaCut(勝った側の技。必殺技は専用の演出)/ aftermath(倒れる)/ entryFx(次の番手が出てくる)/ render(HPの札)。
      絵の名前は、キャラのアイコンの名前と同じ(dotIdOf)。絵を足したら DOT_SHEETS に足す(b=後ろ姿あり・f=正面あり)。 -->
 <style>
-  #dotBattle.embed { position: relative; inset: auto; z-index: auto; height: min(56vh, 440px); margin: 0 auto 6px; border-radius: 14px; overflow: hidden; border: 1px solid #f0c04055; }
+  #dotBattle.embed { position: relative; inset: auto; z-index: auto; height: min(56vh, 440px); margin: 0 auto 6px; border-radius: 14px; overflow: hidden; border: 2px solid #d4a43c; box-shadow: 0 0 0 1px #00000088, inset 0 0 0 1px #00000066; }   /* ほかの欄と同じ金の枠 */
   #dotBattle.embed .app { max-width: none; }
   #dotBattle.embed .scene { flex: 1 1 100%; }
   #dotBattle.embed .ui, #dotBattle.embed .start { display: none; }
