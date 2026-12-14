@@ -6889,6 +6889,33 @@ const RATE_BOT_BAN = {
   零単レイ: 'k_utsuro', 恐れヘイト: 'st_kaji_mukae', アグロフルパワー: 'g_a4', 鏡カウンター: 'g_a4', セツナバンプ: 'k_utsuro', 錨単カジ: 'k_isami',
   ゼノ二段構え: 'g_a4', 連勝イサミ: 'st_kaji_mukae', ウツロあいこ: 'g_a4', トモシコントロール: 'rei', 仮面ワンショット: 'st_kaji_mukae', 天眼ブレイカー: 'st_kaji_mukae', 零単カジ: 'rei',
 };
+// ボットのデッキのキャラがBANされたときの代わり(席はそのまま。左から順に、使えるものを入れる)。
+// 環境デッキどうしの総当たり(手はでたらめ・各組み合わせ約1800戦)で、代わりに入れて勝率が高かった上位3体
+const RATE_BOT_SUB = {
+  零単レイ: { q_rizu: ['g_z5', 'st_kaji_mukae', 'k_osore'], p_awai: ['g_z4', 'g_z5', 'k_osore'], rei: ['g_z5', 'k_osore', 'g_z4'] },
+  恐れヘイト: { moyai: ['g_y4', 'k_setsuna', 'k_utsuro'], g_a3a: ['g_z4', 'g_y4', 'k_utsuro'], k_osore: ['st_kaji_mukae', 'p_kaji_shi', 'g_z4'] },
+  アグロフルパワー: { k_hare: ['k_isami', 'k_utsuro', 'p_tsuru_ten'], g_y4: ['k_isami', 'p_tsuru_ten', 'q_emo'], yajiri: ['k_isami', 'p_tsuru_ten', 'g_z4'] },
+  鏡カウンター: { moyai: ['g_y4', 'k_utsuro', 'k_isami'], g_a3a: ['g_y4', 'k_utsuro', 'k_isami'], g_z4: ['st_kaji_mukae', 'p_kaji_shi', 'k_osore'] },
+  セツナバンプ: { k_setsuna: ['k_isami', 'k_utsuro', 'g_y4'], st_rei_sugao: ['k_osore', 'k_isami', 'g_a4'], kaji: ['p_xeno', 'k_osore', 'g_z5'] },
+  錨単カジ: { moyai: ['k_setsuna', 'g_y4', 'k_utsuro'], g_a3a: ['g_z4', 'st_kaji_mukae', 'g_y4'], p_kaji_shi: ['st_kaji_mukae', 'g_z5', 'k_osore'] },
+  ゼノ二段構え: { q_emo: ['k_setsuna', 'k_isami', 'k_utsuro'], g_a3a: ['g_z4', 'k_utsuro', 'g_y4'], p_xeno: ['g_z4', 'k_isami', 'k_osore'] },
+  連勝イサミ: { hane: ['p_tsuru_ten', 'g_y4', 'k_utsuro'], k_isami: ['g_y4', 'p_tsuru_ten', 'q_emo'], g_y3b: ['g_y4', 'p_tsuru_ten', 'q_emo'] },
+  ウツロあいこ: { k_utsuro: ['g_y4', 'k_setsuna', 'k_isami'], q_emo: ['g_z4', 'g_y4', 'k_isami'], k_yuragi: ['g_z4', 'g_y4', 'k_isami'] },
+  トモシコントロール: { mio: ['k_setsuna', 'k_utsuro', 'g_y4'], g_a3a: ['k_setsuna', 'g_z4', 'k_isami'], g_a4: ['st_kaji_mukae', 'g_z5', 'k_isami'] },
+  仮面ワンショット: { g_z5: ['k_isami', 'g_y4', 'p_tsuru_ten'], k_hare: ['g_z4', 'k_utsuro', 'g_y4'], haya: ['g_z4', 'g_y4', 'k_utsuro'] },
+  天眼ブレイカー: { p_tsuru_ten: ['k_isami', 'g_y4', 'k_setsuna'], k_hare: ['k_isami', 'g_y4', 'g_z4'], q_emo: ['g_y4', 'k_isami', 'g_z4'] },
+  零単カジ: { q_rizu: ['g_z5', 'g_z4', 'k_osore'], st_kaji_mukae: ['g_z4', 'g_z5', 'k_osore'], st_rei_sugao: ['g_z4', 'k_utsuro', 'g_z5'] },
+};
+// BANが決まったあとの、ボットのデッキ(BANされた席だけ RATE_BOT_SUB の代わりにする)
+function rateBotEff(name, deck) {
+  const t = deck.slice();
+  deck.forEach((id, i) => {
+    if (!rankBanned(id)) return;
+    const sub = ((RATE_BOT_SUB[name] || {})[id] || []).find((s) => { const c = charById(s); if (!c || rankBanned(s) || t.includes(s)) return false; const u = t.slice(); u[i] = s; return !teamNg(u.filter((x) => !rankBanned(x)), 'advance'); });
+    if (sub) t[i] = sub;
+  });
+  return t;
+}
 function rankBotStart() {
   RB.real = PVP.room; RB.on = true; BOT.tempo = botTempo();
   PVP.room = makeBotRoom();
@@ -6905,22 +6932,23 @@ function makeBotRoom() {
   // BAN:使うデッキの苦手キャラ(RATE_BOT_BAN)。表にないときは、自分のデッキに入っていない環境デッキのキャラから
   const banOf = () => { const w = RATE_BOT_BAN[bot.deckName]; if (w && charById(w) && !bot.deck.includes(w)) return w; const l = metaIds.filter((id) => !bot.deck.includes(id) && charById(id)); return l.length ? pickOne(l) : metaIds[0]; };
   // 取る:デッキの順に。取られていたら、環境デッキのキャラ → ほかのキャラから代わりを取る
-  const pickOf = () => bot.deck.find(can) || pickOne(shuffled(metaIds).filter(can)) || pickOne(ALL_CHARS.map((c) => c.id).filter(can)) || null;
+  const pickOf = () => (bot.eff || bot.deck).find(can) || pickOne(shuffled(metaIds).filter(can)) || pickOne(ALL_CHARS.map((c) => c.id).filter(can)) || null;
   const later = (ms, f) => { bot.busy = true; clearTimeout(bot.timer); bot.timer = setTimeout(() => { bot.busy = false; if (RB.on && PVP.room === room) { f(); drive(); } }, ms); };
   const drive = () => {
     if (!RB.on || bot.busy || !mine.g) return;
     if (foe.g !== mine.g) return later(secs(0.6, 1.5), () => setFoe({ g: mine.g, v: RULES_VER, k: 'rated', fm: 'advance', nm: RB.name, acc: { id: RB.id }, n: null }));
     const R = PVP.rank, D = PVP.draft;
     if ((PVP.phase === 'lobby' || PVP.phase === 'ready') && R && D) {
-      if (bot.ds !== R.ds) { bot.ds = R.ds; bot.ban = banOf(); bot.picks = []; bot.teamSalt = rnd(); foe.ts = null; foe.t = null; }
+      if (bot.ds !== R.ds) { bot.ds = R.ds; bot.ban = banOf(); bot.picks = []; bot.eff = null; bot.teamSalt = rnd(); foe.ts = null; foe.t = null; }
       const ds = R.ds;
       if (!foe.d || foe.d.ds !== ds) return later(secs(2, 5), () => setFoe({ d: { ds, b: seal(bot.banSalt + '|' + ds + '|' + bot.ban), br: null, p: [] } }));
       if (!foe.d.br && mine.d && mine.d.ds === ds && mine.d.b) return later(secs(0.3, 0.8), () => setFoe({ d: { ...foe.d, br: { id: bot.ban, s: bot.banSalt } } }));
+      if (D.bans && !bot.eff) bot.eff = rateBotEff(bot.deckName, bot.deck);   // BANされたキャラの席を、決めた代わりにする
       if (D.bans && D.first !== null && rankStage() === 'pick' && !rankMyTurn() && bot.picks.length < TEAM_SIZE && D.foePicks.length === bot.picks.length) {
         return later(secs(2, 6), () => { const id = pickOf(); if (id) { bot.picks.push(id); setFoe({ d: { ...foe.d, p: bot.picks.slice() } }); } });
       }
       if (bot.picks.length === TEAM_SIZE && D.foePicks.length === TEAM_SIZE) {
-        const order = bot.picks.slice().sort((a, b) => (bot.deck.indexOf(a) + 9) % 9 - (bot.deck.indexOf(b) + 9) % 9);
+        const ef = bot.eff || bot.deck, order = bot.picks.slice().sort((a, b) => (ef.indexOf(a) + 9) % 9 - (ef.indexOf(b) + 9) % 9);
         if (!foe.ts) return later(secs(3, 8), () => setFoe({ ts: seal(bot.teamSalt + '|' + order.join(',')), n: 0 }));
         if (!foe.t && mine.t) return later(secs(0.3, 0.8), () => setFoe({ t: { ids: order, s: bot.teamSalt }, n: 0 }));
       }
