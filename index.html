@@ -8112,9 +8112,9 @@ function tutTick() {
   const seen = S.tutSeen, k = S.teams[0].breakReady && !seen.brk ? 'brk' : S.teams[1].idx > 0 && !seen.ko ? 'ko' : S.teams[0].streak >= 1 && !seen.streak ? 'streak' : !seen.hands ? 'hands' : null;
   if (!k) { tip.classList.add('hidden'); return; }
   S.tutNow = k;
-  const [sel, text] = TUT_TIPS[k], el = document.querySelector(sel); if (!el) return;
+  const [sel0, text] = TUT_TIPS[k], sel = (DOTX.on && { streak: '#dbBoxM', ko: '#dbBoxF' }[k]) || sel0, el = document.querySelector(sel); if (!el) return;   // ドット絵の舞台では、名前の札を指す
   tip.querySelector('.tt').textContent = text; tip.classList.remove('hidden');
-  const r = el.getBoundingClientRect(), h = tip.offsetHeight, below = sel === '#you' || sel === '#cpu';
+  const r = el.getBoundingClientRect(), h = tip.offsetHeight, below = sel === '#you' || sel === '#cpu' || sel === '#dbBoxF';
   tip.classList.toggle('below', below);
   tip.style.left = Math.max(10, Math.min(window.innerWidth - tip.offsetWidth - 10, r.left + r.width / 2 - tip.offsetWidth / 2)) + 'px';
   tip.style.top = (below ? r.bottom + 12 : r.top - h - 12) + window.scrollY + 'px';
@@ -12277,8 +12277,8 @@ let DotBattle = window.DOT_MODE ? makeDotBattle() : { on: false };
 if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() => DotBattle.open(), 1300));
 </script>
 
-<!-- ===== ドット絵バトル(試作・マスターだけ)。本物の試合(rally() と S)はそのままで、上半分の見せ方だけ DotBattle の舞台にする =====
-     設定の「ドット絵バトル(試作)」(kokusen.dotTrial)をオンにすると、ソロ・CPU戦で、場の2人ともにドット絵があるときだけ舞台を出す(どちらかに絵がなければ今の画面)。
+<!-- ===== ドット絵バトル(ver2.63〜 全員)。本物の試合(rally() と S)はそのままで、上半分の見せ方だけ DotBattle の舞台にする =====
+     ソロ・CPU戦(フリー戦のボットも)で、場の2人ともにドット絵があるときだけ舞台を出す(どちらかに絵がなければ今の画面)。
      つなぎ目:spin(出した手・あいこ)/ strike と wazaCut(勝った側の技。必殺技は専用の演出)/ aftermath(倒れる)/ entryFx(次の番手が出てくる)/ render(HPの札)。
      絵の名前は、キャラのアイコンの名前と同じ(dotIdOf)。絵を足したら DOT_SHEETS に足す(b=後ろ姿あり・f=正面あり)。 -->
 <style>
@@ -12347,11 +12347,11 @@ function dotIdOf(card, side) {
   return has.includes(side ? 'f' : 'b') ? id : null;
 }
 const DOTX = { want: false, on: false, bound: [null, null], bdot: [null, null], entering: [false, false], pend: null, db: null };
-try { DOTX.want = localStorage.getItem('kokusen.dotTrial') === '1'; } catch (e) { /* 読めなければ使わない */ }
+DOTX.want = true;   // ver2.63〜 全員がドット絵バトル(切り替えはなくした。オーナー決定)
 const dotDb = () => DOTX.db || (DOTX.db = DotBattle.on ? DotBattle : (DotBattle = makeDotBattle()));
 // 舞台を出してよいか:マスター・切り替えオン・ソロかCPU戦・場の2人ともドット絵がある
 function dotUsable(cs) {
-  if (!DOTX.want || !IS_MASTER || !S || S.spectate || S.coop || PVP.on || !(MODE === 'solo' || MODE === 'cpu') || $('battle').classList.contains('hidden')) return false;
+  if (!DOTX.want || !S || S.spectate || S.coop || PVP.on || !(MODE === 'solo' || MODE === 'cpu') || $('battle').classList.contains('hidden')) return false;
   return [0, 1].every((i) => cs[i] && (dotIdOf(cs[i], i) || DOTX.entering[i]));
 }
 // 本番の火花・数字・崩れる砂は、場の札(slotYou/slotCpu)の位置に出る。舞台のときはドット絵の位置に出す
@@ -12424,8 +12424,6 @@ const DOT_PW = (rate, dmg) => (!dmg ? 0 : rate >= RATE.max ? 4 : rate >= RATE.hu
   return f0(); }; }
 // 試合が始まるとき・終わって画面を出るときは、交代の途中の印を消す
 { const f0 = startMatch; startMatch = function (...a) { DOTX.entering = [false, false]; DOTX.bound = [null, null]; return f0(...a); }; }
-// 設定:マスターだけ「ドット絵バトル(試作)」の切り替え
-{ const f0 = openSettings; openSettings = function () { f0(); if (!IS_MASTER) return; const row = document.createElement('div'); row.className = 'srow'; row.innerHTML = `<div>ドット絵バトル(試作)<small>マスターだけ。ソロ・CPU戦で、場の2人ともドット絵があるとき上半分がドット絵になる(いまはほぼ全員)</small></div><button class="sw${DOTX.want ? ' on' : ''}" id="sDotTrial" aria-pressed="${DOTX.want}"></button>`; const box = $('sheetBody'); box.insertBefore(row, box.firstChild); $('sDotTrial').onclick = () => { DOTX.want = !DOTX.want; try { localStorage.setItem('kokusen.dotTrial', DOTX.want ? '1' : '0'); } catch (e) { /* 保存できなくても動く */ } Sound.click(); if (S && !$('battle').classList.contains('hidden')) render(); openSettings(); }; }; }
 </script>
 
 </body>
