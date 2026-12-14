@@ -12346,7 +12346,7 @@ function dotIdOf(card, side) {
   const has = DOT_SHEETS[id] || '';
   return has.includes(side ? 'f' : 'b') ? id : null;
 }
-const DOTX = { want: false, on: false, bound: [null, null], bdot: [null, null], entering: [false, false], pend: null, db: null };
+const DOTX = { hold: 0, want: false, on: false, bound: [null, null], bdot: [null, null], entering: [false, false], pend: null, db: null };
 DOTX.want = true;   // ver2.63〜 全員がドット絵バトル(切り替えはなくした。オーナー決定)
 const dotDb = () => DOTX.db || (DOTX.db = DotBattle.on ? DotBattle : (DotBattle = makeDotBattle()));
 // 舞台を出してよいか:マスター・切り替えオン・ソロかCPU戦・場の2人ともドット絵がある
@@ -12385,8 +12385,10 @@ function dotSync(view) {
   [0, 1].forEach((i) => {
     const c = cs[i]; if (!c) return;
     if (DOTX.entering[i]) return;   // 交代の途中は、駆け込みの演出で入れ替える
+    if (DOTX.hold > 0 && DOTX.bound[i] && DOTX.bound[i] !== c && DOTX.bound[i].hp <= 0) return;   // ラリーの途中で倒れた子は、倒れる演出(aftermath)まで場に残す(先に次の番手を出さない)
     const did = dotIdOf(c, i);
-    if (DOTX.bound[i] !== c || DOTX.bdot[i] !== did) { DOTX.bound[i] = c; DOTX.bdot[i] = did; dotDb().embBind(i, c.ch, did, c, S.teams[i]); }   // 姿が変わったときも絵を入れ替える
+    const same = DOTX.bound[i] && DOTX.bound[i].ch.id === c.ch.id && DOTX.bdot[i] === did;   // 少し前の写し(view)は別の入れ物なので、キャラと絵で同じかを見る
+    if (!same) { DOTX.bound[i] = c; DOTX.bdot[i] = did; dotDb().embBind(i, c.ch, did, c, S.teams[i]); }   // 姿が変わったときも絵を入れ替える
     else dotDb().embHud(i, c, S.teams[i]);
   });
 }
@@ -12407,6 +12409,8 @@ const DOT_PW = (rate, dmg) => (!dmg ? 0 : rate >= RATE.max ? 4 : rate >= RATE.hu
   if (!dotDb().sigHand(p.side, p.hand, p.isBreak)) await f0(card, name, rate, dealt, foe);
   await dotDb().embMove(p.side, p.hand, p.pw, p.isBreak, p.dmg);
 }; }
+// ラリーの途中(計算の直後〜交代まで)は hold を数える。倒れた子は、倒れる演出のあとまで場に残す
+for (const k of ['normalRally', 'playerBreak', 'cpuBreak']) { const f0 = window[k]; window[k] = async function (...a) { DOTX.hold++; try { return await f0(...a); } finally { DOTX.hold = Math.max(0, DOTX.hold - 1); } }; }
 // 倒れる:倒れた側が沈んで消え、勝った側は勝ちのコマ。次の番手は entryFx で駆け込む
 { const f0 = aftermath; aftermath = async function (o) {
   if (DOTX.on && o.ko) { const down = [0, 1].filter((i) => o.cards[i].hp <= 0); down.forEach((i) => { DOTX.entering[i] = true; }); await Promise.all(down.map((i) => dotDb().embFaint(i))); }
@@ -12423,7 +12427,7 @@ const DOT_PW = (rate, dmg) => (!dmg ? 0 : rate >= RATE.max ? 4 : rate >= RATE.hu
   render();
   return f0(); }; }
 // 試合が始まるとき・終わって画面を出るときは、交代の途中の印を消す
-{ const f0 = startMatch; startMatch = function (...a) { DOTX.entering = [false, false]; DOTX.bound = [null, null]; return f0(...a); }; }
+{ const f0 = startMatch; startMatch = function (...a) { DOTX.entering = [false, false]; DOTX.bound = [null, null]; DOTX.hold = 0; return f0(...a); }; }
 </script>
 
 </body>
