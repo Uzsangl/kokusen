@@ -11184,7 +11184,7 @@ function init() {
   $('selRank').onclick = openRanking;
   $('selTitles').onclick = openTitles;
   $('resign').onclick = () => { if (!busy) askResign(); };
-  $('tSet').onclick = openSettings;
+  $('tSet').onclick = () => openSettings();   // あとから足した設定の項目(新バトルUIなど)も出るように、その時点の openSettings を呼ぶ
   $('tRule').onclick = () => openRulebook();
   $('tRank').onclick = openRanking;
   $('tMail').onclick = () => { Sound.click(); openMail(); };
