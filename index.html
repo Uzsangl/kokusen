@@ -11378,9 +11378,16 @@ init();
   #dotBattle .cmd.off button::after { animation: none; }
   #dotBattle canvas.dfx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
   #dotBattle .hands { position: absolute; z-index: 25; font-size: 46px; opacity: 0; filter: drop-shadow(0 2px 4px #000); }
-  #dotBattle .start { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); color: #ffe9a8; font-size: 20px; font-weight: 900; }
-  #dotBattle .start .pick { display: grid; gap: 12px; text-align: center; }
+  #dotBattle .start { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(4,6,14,.92); color: #ffe9a8; font-size: 20px; font-weight: 900; }
+  #dotBattle .start .pick { display: grid; gap: 10px; text-align: center; width: min(92%, 420px); }
+  #dotBattle .start .pick p { margin: 4px 0 0; font-size: 15px; }
+  #dotBattle .start .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  #dotBattle .start .grid button { min-width: 0; padding: 6px 4px; font-size: 13px; display: flex; flex-direction: column; align-items: center; gap: 3px; border-color: rgba(127,216,255,.35); box-shadow: none; }
+  #dotBattle .start .grid button img { width: 48px; height: 48px; border-radius: 8px; }
+  #dotBattle .start .grid button.on { border-color: #ffd36a; box-shadow: 0 0 10px rgba(255,200,80,.6); background: rgba(60,40,6,.7); }
+  #dotBattle .start .go { margin-top: 6px; border-color: #ffd36a; }
   #dotBattle .start button { min-width: 220px; padding: 14px 18px; font: inherit; font-size: 17px; color: #fff; background: rgba(10,20,40,.7); border: 1px solid #7fd8ff; border-radius: 10px; box-shadow: 0 0 10px rgba(80,180,255,.5); }
+  #dotBattle .dmg.heal { -webkit-text-stroke: 2px #075; text-shadow: 0 0 12px rgba(80,255,150,.9); }
   #dotBattle .dmg { position: absolute; z-index: 26; font-weight: 900; font-style: italic; color: #fff; -webkit-text-stroke: 2px #b30; text-shadow: 0 0 12px rgba(255,120,0,.9); pointer-events: none; white-space: nowrap; }
   /* あとひと刻:UIが金色に変わる */
   #dotBattle.gold .box { border-color: #ffd36a; background: linear-gradient(135deg, rgba(60,40,6,.94), rgba(30,20,4,.94)); animation: dbGoldPulse 1.2s ease-in-out infinite alternate; }
@@ -11457,13 +11464,13 @@ const DotBattle = (() => {
   const root = document.createElement('section'); root.id = 'dotBattle';
   root.innerHTML = `<div class="app"><div class="scene"><div class="world"><div class="bg"></div><div class="plat" id="dbPlatF"></div><div class="plat" id="dbPlatM"></div>
     <div class="shadow" id="dbShF"></div><div class="shadow" id="dbShM"></div>
-    <div class="mon" id="dbFoe"><div class="inner"><img id="dbImgF" alt=""></div></div><div class="mon" id="dbMe"><div class="inner"><img id="dbImgM" alt=""></div></div><div class="haze"></div></div>
+    <div class="mon noflip" id="dbFoe"><div class="inner"><img id="dbImgF" alt=""></div></div><div class="mon" id="dbMe"><div class="inner"><img id="dbImgM" alt=""></div></div><div class="haze"></div></div>
     <canvas class="dfx"></canvas><div class="hands" id="dbHM"></div><div class="hands" id="dbHF"></div>
     <div class="box" id="dbBoxF"><div class="row"><span class="nm">ゼノ</span><span class="lv">刻 ★5</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillF"></div></div></div><div class="hpnum" id="dbNumF"></div><div class="prow"><div class="pips" id="dbPipF"><i></i><i></i><i></i></div><div class="sts" id="dbStF"></div></div></div>
     <div class="box" id="dbBoxM"><div class="row"><span class="nm">カジ</span><span class="lv">刻 ★3</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillM"></div></div></div><div class="hpnum" id="dbNumM"></div><div class="prow"><div class="pips" id="dbPipM"><i></i><i></i><i></i></div><div class="sts" id="dbStM"></div></div></div>
     </div><div class="ui"><div class="fstrip" id="dbFS" role="button" tabindex="0"></div><div class="msg"><span id="dbTxt"></span></div>
     <div class="cmd off"><button data-h="rock"></button><button data-h="scissors"></button><button data-h="paper"></button></div><p class="hint">手を長押しで技の説明 ・ HPの札を押すと かかっている効果</p></div>
-    <div class="start"><div class="pick"><p>相手をえらぶ</p><button data-foe="zeno">ゼノ</button><button data-foe="kaji">カジ(奥から見た向き)</button><button data-demo>堰切りと先喰いを試し撃ち</button></div></div></div>`;
+    <div class="start"><div class="pick"><p>自分のキャラ</p><div class="grid" data-side="0"></div><p>相手</p><div class="grid" data-side="1"></div><button class="go" data-go>たたかう</button><button data-demo>堰切りと先喰いを試し撃ち</button></div></div></div>`;
   const q = (s) => root.querySelector(s);
   const scene = () => q('.scene'), world = () => q('.world'), W = () => scene().clientWidth, H = () => scene().clientHeight;
   const HAND = { rock: '✊', scissors: '✌️', paper: '🖐' }, BEATS = { rock: 'scissors', scissors: 'paper', paper: 'rock' };
@@ -11476,42 +11483,48 @@ const DotBattle = (() => {
   // コマ:自分(手前)は後ろ姿12コマ、相手(奥)は正面8コマ。動きの名前でコマを選ぶ
   // コマ:動きの名前ごとに、流す絵の順番を持つ。自分(手前)はカジの後ろ姿(立ち8・攻撃12・必殺と強化8・やられと勝ち8)、相手(奥)はゼノの正面12コマ
   const K = (p, ns) => ns.map((n) => `img/dot/kaji_${p}_${n}.webp`), Z = (ns) => ns.map((n) => `img/dot/zeno_${n}.webp`), ZZ = (p, ns) => ns.map((n) => `img/dot/zeno_${p}_${n}.webp`);
-  const SHEET = [
-    { idle: K('bi', [1, 2, 3, 4, 5, 6, 7, 8]), wind: K('ba', [1, 2, 3]), dash: K('ba', [4, 5, 6]), s1: K('ba', [7, 8]), s2: K('ba', [9]), follow: K('ba', [10, 11, 12]),
-      hit: K('bh', [1, 2]), heavy: K('bh', [3, 4]), buff: K('bs', [1, 2, 3, 4]), bkWind: K('bs', [5]), bkDash: K('bs', [6]), bkHit: K('bs', [7]), bkLand: K('bs', [8]), down: K('bh', [5, 6]), win: K('bh', [7, 8]) },
-    // ゼノ:✊圧し止めは文字盤→手のひらの衝撃波、✌️先喰いは突進→時計の針の刃で2連斬り、🖐呑み戻しは針の逆回り
-    { idle: Z([1, 1, 2, 2, 3, 3, 2, 2]), wind: Z([4]), dash: Z([6]), s1: Z([7]), s2: Z([8]), follow: Z([8]), hit: Z([10]), heavy: Z([11]), buff: Z([9]), down: Z([11]), win: Z([12]), strike: { rock: Z([5]), paper: Z([9]) } },
-  ];
-  // 相手の候補:ゼノ(正面12コマ)と、カジ(奥からこちらを見ている36コマ)。開始の画面で選ぶ
-  const FOES = {
-    zeno: { name: 'ゼノ', lv: '刻 ★5', hp: 15000, ch: { id: 'xeno_body', name: 'ゼノ' }, bgm: 'xeno', line: 'ゼノが 刻の向こうに 立ちはだかる。',
-      moves: { rock: ['圧し止め', 2], scissors: ['先喰い', 3], paper: ['呑み戻し', 1] }, pos: { x: .70, y: .57, w: .40, k: 1.5, drop: .057 }, noFlip: true,
-      // ゼノの正面(最初から左向き)36コマ。攻撃は時計の針の刃、強化は針の逆回り、BREAKの一撃は手のひらで時を止める
-      sheet: { idle: ZZ('fi', [1, 2, 3, 4, 5, 6, 7, 8]), wind: ZZ('fa', [1, 2, 3]), dash: ZZ('fa', [4, 5, 6]), s1: ZZ('fa', [7, 8]), s2: ZZ('fa', [9]), follow: ZZ('fa', [10, 11, 12]),
-        hit: ZZ('fh', [1, 2]), heavy: ZZ('fh', [3, 4]), buff: ZZ('fs', [1, 2, 3, 4]), bkWind: ZZ('fs', [5]), bkDash: ZZ('fs', [6]), bkHit: ZZ('fs', [7]), bkLand: ZZ('fs', [8]), down: ZZ('fh', [5, 6]), win: ZZ('fh', [7, 8]) } },
-    kaji: { name: '相手のカジ', lv: '刻 ★3', hp: 12000, ch: { id: 'kaji', name: 'カジ' }, bgm: 'main', line: 'もう一人のカジが 鎖を鳴らす。',
-      moves: { rock: ['堰切り', 3], scissors: ['踏み越し', 1], paper: ['構え直し', 0] }, pos: { x: .70, y: .57, w: .40, k: 1.5, drop: .057 }, noFlip: true,
-      sheet: { idle: K('fi', [1, 2, 3, 4, 5, 6, 7, 8]), wind: K('fa', [1, 2, 3]), dash: K('fa', [4, 5, 6]), s1: K('fa', [7, 8]), s2: K('fa', [9]), follow: K('fa', [10, 11, 12]),
-        hit: K('fh', [1, 2]), heavy: K('fh', [3, 4]), buff: K('fs', [1, 2, 3, 4]), bkWind: K('fs', [5]), bkDash: K('fs', [6]), bkHit: K('fs', [7]), bkLand: K('fs', [8]), down: K('fh', [5, 6]), win: K('fh', [7, 8]) } },
+  // キャラの名簿:自分(手前=後ろ姿 b)にも相手(奥=正面 f)にもなれる。コマは img/dot/<id>_<b|f><i|a|s|h>_<番号>.webp
+  // 立ち8(i)・攻撃12(a)・必殺と強化8(s)・やられと勝ち8(h)。どの絵も最初からその向きで描いてある(反転しない)
+  const mkSheet = (id, d) => { const U = (p, ns) => ns.map((n) => `img/dot/${id}_${d}${p}_${n}.webp`);
+    return { idle: U('i', [1, 2, 3, 4, 5, 6, 7, 8]), wind: U('a', [1, 2, 3]), dash: U('a', [4, 5, 6]), s1: U('a', [7, 8]), s2: U('a', [9]), follow: U('a', [10, 11, 12]),
+      hit: U('h', [1, 2]), heavy: U('h', [3, 4]), buff: U('s', [1, 2, 3, 4]), bkWind: U('s', [5]), bkDash: U('s', [6]), bkHit: U('s', [7]), bkLand: U('s', [8]), down: U('h', [5, 6]), win: U('h', [7, 8]) }; };
+  // moves:[技名, 威力の段階, { heal:回復 }]。錨の4人は本物の技の名前と強さ(回復も)を使う
+  const ROSTER = {
+    kaji: { name: 'カジ', lv: '錨 ★3', hp: 12000, ch: { id: 'kaji', name: 'カジ' }, dot: 'kaji', bgm: 'main', line: 'カジが 鎖を鳴らす。',
+      moves: { rock: ['堰切り', 3], scissors: ['踏み越し', 1], paper: ['構え直し', 0] } },
+    zeno: { name: 'ゼノ', lv: '刻 ★5', hp: 15000, ch: { id: 'xeno_body', name: 'ゼノ' }, dot: 'zeno', bgm: 'xeno', line: 'ゼノが 刻の向こうに 立ちはだかる。',
+      moves: { rock: ['圧し止め', 2], scissors: ['先喰い', 3], paper: ['呑み戻し', 1] } },
+    tomari: { name: 'トマリ', lv: '錨 ★3', hp: 16000, ch: { id: 'tomari', name: 'トマリ' }, dot: 'tomari', bgm: 'main', line: 'トマリが 大盾を 構える。',
+      moves: { rock: ['凪', 1], scissors: ['先着', 2], paper: ['繕い', 1, { heal: 1500 }] } },
+    mio: { name: 'ミオ', lv: '錨 ★3', hp: 11000, ch: { id: 'mio', name: 'ミオ' }, dot: 'mio', bgm: 'main', line: 'ミオが 巻物を ほどく。',
+      moves: { rock: ['留め置き', 2], scissors: ['水先', 1], paper: ['澪標', 1, { heal: 900 }] } },
+    moyai: { name: 'モヤイ', lv: '錨 ★3', hp: 16000, ch: { id: 'moyai', name: 'モヤイ' }, dot: 'moyai', bgm: 'main', line: 'モヤイが 綱を 肩から 下ろす。',
+      moves: { rock: ['結び留め', 1], scissors: ['投げ綱', 2], paper: ['繋ぎ直し', 1] } },
+    shio: { name: 'シオ', lv: '錨 ★3', hp: 15000, ch: { id: 'shio', name: 'シオ' }, dot: 'shio', bgm: 'main', line: 'シオが 潮の珠を 浮かべる。',
+      moves: { rock: ['凪ぎ払い', 1], scissors: ['引き潮', 1], paper: ['潮満ち', 1, { heal: 2200 }] } },
   };
-  let FOE = FOES.zeno;
-  SHEET.push(FOES.kaji.sheet);
-  SHEET.forEach((sh) => Object.values(sh).forEach((v) => (Array.isArray(v) ? v : Object.values(v).flat()).forEach((u) => { new Image().src = u; })));
-  SHEET.pop();
+  const FOE_POS = { x: .70, y: .57, w: .40, k: 1.5, drop: .057 };
+  let ME = ROSTER.kaji, FOE = ROSTER.zeno;
+  const SHEET = [mkSheet('kaji', 'b'), mkSheet('zeno', 'f')];
+  // 選んだキャラのコマだけ先に読み込む(全員ぶんを一度に読むと重い)
+  const preload = (sh) => Object.values(sh).flat().forEach((u) => { new Image().src = u; });
+  preload(SHEET[0]); preload(SHEET[1]);
   const IMG = ['dbImgM', 'dbImgF'], MON = ['dbMe', 'dbFoe'], KEY = ['M', 'F'], pose = ['idle', 'idle'], idx = [0, 0], seqId = [0, 0];
   // そのコマを出す(立ちは idx で回す)。list を渡せばその絵の列を使う
   const setP = (i, name, k, list) => { pose[i] = name; const L = list || SHEET[i][name] || SHEET[i].s1; $(IMG[i]).src = L[name === 'idle' ? idx[i] % L.length : Math.min(k || 0, L.length - 1)]; };
   // コマを順に流す(ms ごと)。最後のコマで止まる。別の動きが始まったら途中でやめる
   async function seq(i, name, ms, list) { const L = list || SHEET[i][name] || SHEET[i].s1, id = ++seqId[i]; for (let k = 0; k < L.length; k++) { if (seqId[i] !== id) return; setP(i, name, k, L); if (k < L.length - 1) await sleep2(ms); } }
-  const POS = { F: { x: .70, y: .57, w: .40 }, M: { x: .30, y: .96, w: .58, k: 1.5, drop: .057 } };   // k:絵のマスを広げた倍率(エフェクトが切れないように)、drop:足の位置を合わせるずらし
+  const POS = { F: { x: .70, y: .57, w: .40, k: 1.5, drop: .057 }, M: { x: .30, y: .96, w: .58, k: 1.5, drop: .057 } };   // k:絵のマスを広げた倍率(エフェクトが切れないように)、drop:足の位置を合わせるずらし
   const platSvg = (c) => `<svg viewBox="-100 -30 200 60"><ellipse rx="98" ry="28" fill="${c}" fill-opacity=".18" stroke="${c}" stroke-opacity=".8" stroke-width="1.2"/><ellipse rx="78" ry="21" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width=".8" stroke-dasharray="2 5"/>${Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<line x1="${Math.cos(a) * 86}" y1="${Math.sin(a) * 24}" x2="${Math.cos(a) * 95}" y2="${Math.sin(a) * 27}" stroke="${c}" stroke-width="${i % 3 ? 1 : 2.2}"/>`; }).join('')}</svg>`;
   let cv, g;
   // 相手を切り替える(技・名前・HP・コマ・立ち位置・札)
-  function setFoe(key) {
-    FOE = FOES[key]; MOVES[1] = FOE.moves; CH[1] = FOE.ch; NAME[1] = FOE.name; SHEET[1] = FOE.sheet; POS.F = FOE.pos;
-    D.max[1] = D.hp[1] = shown[1] = FOE.hp; $('dbBoxF').querySelector('.nm').textContent = FOE.name; $('dbBoxF').querySelector('.lv').textContent = FOE.lv;
-    $('dbFoe').classList.toggle('noflip', !!FOE.noFlip); seqId[1]++; setP(1, 'idle'); layout(); renderInfo();
+  function setSide(i, key) {
+    const R = ROSTER[key], nm = i && R === ME ? `相手の${R.name}` : R.name; if (i) FOE = R; else ME = R;
+    MOVES[i] = R.moves; CH[i] = R.ch; NAME[i] = nm; SHEET[i] = mkSheet(R.dot, i ? 'f' : 'b'); preload(SHEET[i]);
+    D.max[i] = D.hp[i] = shown[i] = R.hp; const box = $(i ? 'dbBoxF' : 'dbBoxM'); box.querySelector('.nm').textContent = nm; box.querySelector('.lv').textContent = R.lv;
+    seqId[i]++; setP(i, 'idle'); layout(); renderInfo();
   }
+  const setFoe = (key) => setSide(1, key);
   function layout() {
     const w = W(), h = H();
     for (const [k, id, pid, sid] of [['F', 'dbFoe', 'dbPlatF', 'dbShF'], ['M', 'dbMe', 'dbPlatM', 'dbShM']]) {
@@ -11560,7 +11573,7 @@ const DotBattle = (() => {
   const lock = (i, v) => { const el = $(MON[i]).firstElementChild; if (v) { el.dataset.lock = 1; el.style.transform = ''; } else delete el.dataset.lock; };
   const anim = (i, kf, o) => $(MON[i]).animate(kf, Object.assign({ fill: 'forwards' }, o));
   async function blink(i, n = 2) { const el = $(MON[i]); for (let k = 0; k < n; k++) { el.style.opacity = 0; await sleep2(60); el.style.opacity = 1; await sleep2(60); } }
-  function dmgText(x, y, v, big) { const p = toScreen(x, y), d = document.createElement('div'); d.className = 'dmg'; d.textContent = v.toLocaleString(); d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; d.style.fontSize = (big ? 40 : 26) + 'px'; scene().appendChild(d);
+  function dmgText(x, y, v, big, heal) { const p = toScreen(x, y), d = document.createElement('div'); d.className = heal ? 'dmg heal' : 'dmg'; d.textContent = v.toLocaleString(); d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; d.style.fontSize = (big ? 40 : 26) + 'px'; scene().appendChild(d);
     d.animate([{ transform: 'translate(-50%,0) scale(2.4)', opacity: 0 }, { transform: 'translate(-50%,-10px) scale(.9)', opacity: 1, offset: .15 }, { transform: 'translate(-50%,-16px)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,-46px)', opacity: 0 }], { duration: 1100 }).onfinish = () => d.remove(); }
   // ===== 必殺技(キャラごとに1つ。その手で勝つと、専用の演出) =====
   // カジ:✊堰切り(止まった一瞬を一直線に斬り、止めた時間がガラスのように割れて琥珀の光があふれる)
@@ -11607,7 +11620,7 @@ const DotBattle = (() => {
     Sound.wazaCut(4); await WazaCut.play(CH[i], name, 'gold', 900, i === 1, '必殺技');                    // 0.45 必殺技カットイン
     sub('止まれ。……一瞬でいい', '#ffe3a0'); Sound.heart(); focusAt(A.x, A.y, 1.5, 200); await sleep2(420);   // 0.80 ひとこと
     seq(i, 'dash', 40); const dx = (T.x - A.x) * .78, dy = (T.y - A.y) * .78;                              // 1.10 止まった世界を一直線に
-    for (let k = 1; k <= 5; k++) setTimeout(() => { ghost(i, $(IMG[i]).src, A.x + dx * k / 6, A.y + dy * k / 6, { op: .55, life: 380, filter: 'sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.4)', flip: i === 1 && !FOE.noFlip }); burst(A.x + dx * k / 6, A.y + dy * k / 6 + A.h * .4, 8, col, 2.5, { d: .4 }); Sound.reel(); }, k * 30);
+    for (let k = 1; k <= 5; k++) setTimeout(() => { ghost(i, $(IMG[i]).src, A.x + dx * k / 6, A.y + dy * k / 6, { op: .55, life: 380, filter: 'sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.4)', flip: false }); burst(A.x + dx * k / 6, A.y + dy * k / 6 + A.h * .4, 8, col, 2.5, { d: .4 }); Sound.reel(); }, k * 30);
     focusAt(T.x, T.y, 1.25, 160); await anim(i, [{ transform: 'none' }, { transform: `translate(${dx}px,${dy}px)` }], { duration: 170, easing: 'cubic-bezier(.6,0,1,.6)' }).finished;
     seq(i, 's1', 40); Sound.hit(5); slash(T.x, T.y, -.55, T.w * 2.6, 30, col, .45); slash(T.x, T.y, -.55, T.w * 3, 10, '255,255,255', .35);   // 1.30 一閃
     world().style.filter = 'invert(1) grayscale(1) contrast(2)'; await sleep2(100); world().style.filter = '';
@@ -11777,6 +11790,12 @@ const DotBattle = (() => {
     await sleep2(220); home(); await drain(ti);
     if (big) Sound.tier(isBreak ? 2 : 1, 0);
     await say(big ? `${NAME[ti]}に ${dmg.toLocaleString()}の 大ダメージ!` : `${NAME[ti]}に ${dmg.toLocaleString()}の ダメージ。`, 450);
+    const ex = MOVES[i][hand][2];
+    if (ex && ex.heal && D.hp[i] > 0) {   // 回復:緑の数字と光の輪
+      const v = Math.min(ex.heal, D.max[i] - D.hp[i]); D.hp[i] += v; Sound.buff(true);
+      ring(A.x, A.y + A.h * .45, A.w * .9, '120,255,170', .55, .3, 5); burst(A.x, A.y + A.h * .4, 22, '140,255,180', 3, { ang: -Math.PI / 2, spread: 1.2, gy: -.04, d: .8, dr: .97 });
+      dmgText(A.x, A.y - A.h * .2, v, false, true); await drain(i); await say(`${NAME[i]}の HPが ${v.toLocaleString()} 回復した。`, 400);
+    }
   }
   // BREAK:本物と同じ流れ(ひび→砕ける→ガラスが降る→虹か紫のカットインと「ブレイク」の声)
   async function breakIn(i) {
@@ -11818,7 +11837,8 @@ const DotBattle = (() => {
   function moveTxt(i, h) {
     const [, pw] = MOVES[i][h], sg = sigOf(i, h);
     if (!pw) return `次の攻撃だけ ダメージ+${Math.round(2500 * .4)}`;
-    return `${TIER[pw]}ダメージ${sg ? '×1.25' : ''}`;
+    const ex = MOVES[i][h][2] || {};
+    return `${TIER[pw]}ダメージ${sg ? '×1.25' : ''}${ex.heal ? `・HP${ex.heal}回復` : ''}`;
   }
   // かかっている効果(s:札の短い字、l:一覧の長い字、k:up 強化 / down 弱体 / info お知らせ)
   function effects(i) {
@@ -11844,7 +11864,7 @@ const DotBattle = (() => {
   function renderInfo() { renderCmd(); renderStrip(); renderSts(); }
   // くわしい情報の画面(本番と同じ openSheet。side:0=自分、1=相手、hl:長押しした手)
   function openInfo(side, hl) {
-    const card = side ? (CH[1].id === 'kaji' ? charById('kaji') : ENEMIES[CH[1].id]) : charById(CH[0].id), st = effects(side);
+    const card = charById(CH[side].id) || ENEMIES[CH[side].id], st = effects(side);
     const acts = ['rock', 'scissors', 'paper'].map((h) => { const [nm, pw] = MOVES[side][h], sg = sigOf(side, h);
       return `<div class="act ciact${h === hl ? ' hl' : ''}${sg ? ' sig' : ''}"><span class="ico">${HAND[h]}</span><span class="txt"><b>${HANDS[h].power}「${nm}」<i class="${TCLS[pw]}">${TIER[pw]}</i>${sg ? '<i class="ciSig">必殺技</i>' : ''}</b>${moveTxt(side, h)}</span></div>`; }).join('');
     const sg = SIG[CH[side].id], tr = card ? traitsOf(card) : [];
@@ -11864,14 +11884,14 @@ const DotBattle = (() => {
     const l = document.createElement('i'); l.className = 'hlogo'; b.appendChild(l);
     l.animate([{ opacity: 0, transform: 'scale(2.2) rotate(-25deg)' }, { opacity: 1, transform: 'scale(.92) rotate(4deg)', offset: .7 }, { opacity: 1, transform: 'scale(1) rotate(0)' }], { duration: 300, easing: 'cubic-bezier(.3,1.4,.5,1)' });
   }
-  async function prompt() { await say('カジは どの手を 出す?', 0); q('.cmd').classList.remove('off'); markSig(); D.busy = false; }
+  async function prompt() { await say(`${NAME[0]}は どの手を 出す?`, 0); q('.cmd').classList.remove('off'); markSig(); D.busy = false; }
   async function rally(mh) {
     if (D.busy) return; D.busy = true; q('.cmd').classList.add('off');
     const fh = ['rock', 'scissors', 'paper'][Math.random() * 3 | 0]; showHands(mh, fh); await sleep2(900);
     if (mh === fh) { D.st = [0, 0]; setHud(); await clash(); }
     else { const w = BEATS[mh] === fh ? 0 : 1, wh = w ? fh : mh; D.st[w]++; D.st[1 - w] = 0; setHud(); await doMove(w, wh, D.st[w] >= 3); }
     for (const i of [0, 1]) if (D.hp[i] <= 0) {
-      await faint(i); await say(i ? `${NAME[1]}を 退けた!` : 'カジは 力尽きた……', 1200);
+      await faint(i); await say(i ? `${NAME[1]}を 退けた!` : `${NAME[0]}は 力尽きた……`, 1200);
       D.hp = [...D.max]; shown[0] = D.max[0]; shown[1] = D.max[1]; D.st = [0, 0]; D.climax = false; root.classList.remove('gold'); Aura.stop();
       $(MON[i]).getAnimations().forEach((a) => a.cancel()); lock(i, 0); seqId[0]++; seqId[1]++; setP(0, 'idle'); setP(1, 'idle'); setHud(); Bgm.play(FOE.bgm); await intro(); return;
     }
@@ -11928,14 +11948,22 @@ const DotBattle = (() => {
         const menu = q('.start');
         menu.style.display = 'none';
         Sound.wake(); Sound.preload();
-        setFoe('zeno'); setHud();
+        setSide(0, 'kaji'); setFoe('zeno'); setHud();
         await doMove(0, 'rock', false);
         await doMove(1, 'scissors', false);
         D.hp = [...D.max]; shown.splice(0, 2, ...D.max); setHud();
         $('dbTxt').textContent = '';
         menu.style.display = '';
       };
-      q('.start').querySelectorAll('[data-foe]').forEach((b) => { b.onclick = async () => { setFoe(b.dataset.foe); q('.start').remove(); Sound.wake(); Bgm.unlock(); Sound.preload(); Bgm.play(FOE.bgm); await intro(); }; });
+      // 自分と相手を1人ずつ選んで「たたかう」
+      const pick = ['kaji', 'zeno'];
+      q('.start').querySelectorAll('.grid').forEach((gd) => {
+        const side = +gd.dataset.side;
+        gd.innerHTML = Object.entries(ROSTER).map(([k, R]) => `<button data-k="${k}" class="${pick[side] === k ? 'on' : ''}"><img data-src="icons/${R.ch.id}.webp" alt="">${R.name}</button>`).join('');
+        gd.querySelectorAll('img').forEach((im) => { im.src = im.dataset.src; });
+        gd.querySelectorAll('button').forEach((b) => { b.onclick = () => { pick[side] = b.dataset.k; gd.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); Sound.click(); }; });
+      });
+      q('[data-go]').onclick = async () => { setSide(0, pick[0]); setSide(1, pick[1]); q('.start').remove(); Sound.wake(); Bgm.unlock(); Sound.preload(); Bgm.play(FOE.bgm); await intro(); };
     },
   };
 })();
