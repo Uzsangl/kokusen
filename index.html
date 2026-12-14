@@ -11393,8 +11393,9 @@ init();
 
   /* 技のくわしい説明・かかっている効果 */
   #dotBattle .box { cursor: pointer; }
-  #dotBattle .sts { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; font-size: 10px; font-weight: 700; }
-  #dotBattle .sts:empty { display: none; }
+  #dotBattle .prow { display: flex; align-items: center; gap: 8px; height: 18px; margin-top: 4px; }   /* 連勝の◇の右に効果の札。札が付いても消えても高さは変わらない */
+  #dotBattle .prow .pips { margin-top: 0; flex: none; }
+  #dotBattle .sts { display: flex; flex: 1; min-width: 0; flex-wrap: nowrap; gap: 3px; height: 17px; overflow: hidden; font-size: 10px; font-weight: 700; }   /* 札が付いても消えても、HPの札の大きさは変わらない */
   #dotBattle .sts .sc { padding: 0 4px; border-radius: 4px; line-height: 1.5; white-space: nowrap; border: 1px solid; }
   #dotBattle .sts .sc.up { color: #7dd3fc; border-color: #7dd3fc66; background: #7dd3fc1a; }
   #dotBattle .sts .sc.down { color: #f0a0f5; border-color: #e879f966; background: #e879f91a; }
@@ -11458,8 +11459,8 @@ const DotBattle = (() => {
     <div class="shadow" id="dbShF"></div><div class="shadow" id="dbShM"></div>
     <div class="mon" id="dbFoe"><div class="inner"><img id="dbImgF" alt=""></div></div><div class="mon" id="dbMe"><div class="inner"><img id="dbImgM" alt=""></div></div><div class="haze"></div></div>
     <canvas class="dfx"></canvas><div class="hands" id="dbHM"></div><div class="hands" id="dbHF"></div>
-    <div class="box" id="dbBoxF"><div class="row"><span class="nm">ゼノ</span><span class="lv">刻 ★5</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillF"></div></div></div><div class="hpnum" id="dbNumF"></div><div class="pips" id="dbPipF"><i></i><i></i><i></i></div><div class="sts" id="dbStF"></div></div>
-    <div class="box" id="dbBoxM"><div class="row"><span class="nm">カジ</span><span class="lv">刻 ★3</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillM"></div></div></div><div class="hpnum" id="dbNumM"></div><div class="pips" id="dbPipM"><i></i><i></i><i></i></div><div class="sts" id="dbStM"></div></div>
+    <div class="box" id="dbBoxF"><div class="row"><span class="nm">ゼノ</span><span class="lv">刻 ★5</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillF"></div></div></div><div class="hpnum" id="dbNumF"></div><div class="prow"><div class="pips" id="dbPipF"><i></i><i></i><i></i></div><div class="sts" id="dbStF"></div></div></div>
+    <div class="box" id="dbBoxM"><div class="row"><span class="nm">カジ</span><span class="lv">刻 ★3</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillM"></div></div></div><div class="hpnum" id="dbNumM"></div><div class="prow"><div class="pips" id="dbPipM"><i></i><i></i><i></i></div><div class="sts" id="dbStM"></div></div></div>
     </div><div class="ui"><div class="fstrip" id="dbFS" role="button" tabindex="0"></div><div class="msg"><span id="dbTxt"></span></div>
     <div class="cmd off"><button data-h="rock"></button><button data-h="scissors"></button><button data-h="paper"></button></div><p class="hint">手を長押しで技の説明 ・ HPの札を押すと かかっている効果</p></div>
     <div class="start"><div class="pick"><p>相手をえらぶ</p><button data-foe="zeno">ゼノ</button><button data-foe="kaji">カジ(奥から見た向き)</button><button data-demo>堰切りと先喰いを試し撃ち</button></div></div></div>`;
@@ -11817,7 +11818,7 @@ const DotBattle = (() => {
   function moveTxt(i, h) {
     const [, pw] = MOVES[i][h], sg = sigOf(i, h);
     if (!pw) return `次の攻撃だけ ダメージ+${Math.round(2500 * .4)}`;
-    return `${TIER[pw]}ダメージ${sg ? `・必殺技(ダメージ×1.25)` : ''}`;
+    return `${TIER[pw]}ダメージ${sg ? '×1.25' : ''}`;
   }
   // かかっている効果(s:札の短い字、l:一覧の長い字、k:up 強化 / down 弱体 / info お知らせ)
   function effects(i) {
