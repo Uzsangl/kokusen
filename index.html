@@ -11451,7 +11451,7 @@ const DotBattle = (() => {
   const shown = [12000, 15000];
   // コマ:自分(手前)は後ろ姿12コマ、相手(奥)は正面8コマ。動きの名前でコマを選ぶ
   // コマ:動きの名前ごとに、流す絵の順番を持つ。自分(手前)はカジの後ろ姿(立ち8・攻撃12・必殺と強化8・やられと勝ち8)、相手(奥)はゼノの正面12コマ
-  const K = (p, ns) => ns.map((n) => `img/dot/kaji_${p}_${n}.webp`), Z = (ns) => ns.map((n) => `img/dot/zeno_${n}.webp`);
+  const K = (p, ns) => ns.map((n) => `img/dot/kaji_${p}_${n}.webp`), Z = (ns) => ns.map((n) => `img/dot/zeno_${n}.webp`), ZZ = (p, ns) => ns.map((n) => `img/dot/zeno_${p}_${n}.webp`);
   const SHEET = [
     { idle: K('bi', [1, 2, 3, 4, 5, 6, 7, 8]), wind: K('ba', [1, 2, 3]), dash: K('ba', [4, 5, 6]), s1: K('ba', [7, 8]), s2: K('ba', [9]), follow: K('ba', [10, 11, 12]),
       hit: K('bh', [1, 2]), heavy: K('bh', [3, 4]), buff: K('bs', [1, 2, 3, 4]), bkWind: K('bs', [5]), bkDash: K('bs', [6]), bkHit: K('bs', [7]), bkLand: K('bs', [8]), down: K('bh', [5, 6]), win: K('bh', [7, 8]) },
@@ -11461,7 +11461,10 @@ const DotBattle = (() => {
   // 相手の候補:ゼノ(正面12コマ)と、カジ(奥からこちらを見ている36コマ)。開始の画面で選ぶ
   const FOES = {
     zeno: { name: 'ゼノ', lv: '刻 ★5', hp: 15000, ch: { id: 'xeno_body', name: 'ゼノ' }, bgm: 'xeno', line: 'ゼノが 刻の向こうに 立ちはだかる。',
-      moves: { rock: ['圧し止め', 2], scissors: ['先喰い', 3], paper: ['呑み戻し', 1] }, pos: { x: .70, y: .57, w: .40 }, sheet: SHEET[1] },
+      moves: { rock: ['圧し止め', 2], scissors: ['先喰い', 3], paper: ['呑み戻し', 1] }, pos: { x: .70, y: .57, w: .40, k: 1.5, drop: .057 }, noFlip: true,
+      // ゼノの正面(最初から左向き)36コマ。攻撃は時計の針の刃、強化は針の逆回り、BREAKの一撃は手のひらで時を止める
+      sheet: { idle: ZZ('fi', [1, 2, 3, 4, 5, 6, 7, 8]), wind: ZZ('fa', [1, 2, 3]), dash: ZZ('fa', [4, 5, 6]), s1: ZZ('fa', [7, 8]), s2: ZZ('fa', [9]), follow: ZZ('fa', [10, 11, 12]),
+        hit: ZZ('fh', [1, 2]), heavy: ZZ('fh', [3, 4]), buff: ZZ('fs', [1, 2, 3, 4]), bkWind: ZZ('fs', [5]), bkDash: ZZ('fs', [6]), bkHit: ZZ('fs', [7]), bkLand: ZZ('fs', [8]), down: ZZ('fh', [5, 6]), win: ZZ('fh', [7, 8]) } },
     kaji: { name: '相手のカジ', lv: '刻 ★3', hp: 12000, ch: { id: 'kaji', name: 'カジ' }, bgm: 'main', line: 'もう一人のカジが 鎖を鳴らす。',
       moves: { rock: ['堰切り', 3], scissors: ['踏み越し', 1], paper: ['構え直し', 0] }, pos: { x: .70, y: .57, w: .40, k: 1.5, drop: .057 }, noFlip: true,
       sheet: { idle: K('fi', [1, 2, 3, 4, 5, 6, 7, 8]), wind: K('fa', [1, 2, 3]), dash: K('fa', [4, 5, 6]), s1: K('fa', [7, 8]), s2: K('fa', [9]), follow: K('fa', [10, 11, 12]),
