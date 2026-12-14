@@ -46,3 +46,14 @@
 - オーナーの決定:必殺技は1キャラ1つ。新しいキャラの必殺技の演出は、叩き台を見せて了承をもらってから作る。
 - 向きの決まり:自分=後ろ姿(右上を向く)、相手=正面(左下を向く)。反転しない。
 - 見た目の変更は、スクリーンショットや動画(効果音つき)で見せる。
+
+## 6. 本番の試合に埋め込んだ版(ブランチ `claude/dot-battle-trial`・マスターだけ)
+- 設定の「ドット絵バトル(試作)」(`kokusen.dotTrial`、`DOTX.want`)をオンにすると、ソロ・CPU戦で**場の2人ともドット絵があるとき**だけ、上半分(`.teams`・`.stage`)を DotBattle の舞台にする(`body.dot-on`)。どちらかに絵がなければ、その対戦の間は今の画面。
+- DotBattle は `makeDotBattle()` で必要になったら作る(`?dot` のときは今までどおり最初から)。埋め込み用の部品:`embOpen / embClose / embBind / embHud / embMove / embClash / embFaint / embEnter / embHands / sigHand`。埋め込み中(`EMB`)は、文章は本番の `setResult()`、必殺技のダメージは本物の値、HPの計算は本番、効果の札は `statusList()`。
+- つなぎ目(`index.html` の最後の `<script>`。元の関数を包んでいるだけで、計算は変えていない):
+  - `render` → `dotSync()`(HPの札・場のカードの入れ替え)
+  - `spin` → 出した手を頭の横に出す・あいこなら `clash()`
+  - `strike` + `wazaCut` → 本物の技名カットインのあとにドット絵が動く(威力は本物の段階 `DOT_PW`)。必殺技(カジ✊・ゼノ✌️、BREAKでないとき)は専用の演出だけ(本物のカットインは出さない)
+  - `aftermath` → 倒れた側が `faint()`。`entryFx` → 次の番手が駆け込む `embEnter()`(新しく作った交代の動き)
+  - `panelOf` → 舞台のときは火花・数字・崩れる砂をドット絵の位置に出す
+- 絵を足したら `DOT_ID`(キャラの id → img/dot のコマの名前)に1行足す。

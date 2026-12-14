@@ -4797,7 +4797,7 @@ const Particles = (() => {
 
 // ----- 画面効果 -----
 // 数字や粒を出す位置:勝負の枠の中の、手の表示のところ
-const panelOf = (side) => $(side === 0 ? 'slotYou' : 'slotCpu');
+const panelOf = (side) => (typeof dotPanel === 'function' && dotPanel(side)) || $(side === 0 ? 'slotYou' : 'slotCpu');   // ドット絵バトル(試作)のときは、ドット絵の位置
 function center(el) {
   const r = el.getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -11323,116 +11323,6 @@ function init() {
 }
 init();
 </script>
-<!-- ===== 新バトルUI(試験中・マスターだけ)。本物の試合(S)をそのまま映す新しい画面の枠 =====
-     設定の「新バトルUI」をONにすると、ソロ・CPU戦の上半分(チーム名・VS・HPの欄)をこの画面に差し替える。
-     手のボタン・相手の技・ログ・決着のあとのボタンは今までのものを使う(デザインが決まったら順に差し替える)。
-     キャラの絵:NB_DOT にあるキャラは img/dot/<名前>_<b|f><i|a|s|h>_<番号>.webp のコマで動く(自分は後ろ姿 b、相手は正面 f)。
-     コマがまだないキャラは、大きい顔の絵を立て札にして出す。絵ができたら NB_DOT に1行足すだけで差し替わる。 -->
-<style>
-  body.nb-on #battle > .teams, body.nb-on #battle > .stage { display: none; }
-  #nbScene { display: none; position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 52vh; margin: 0 auto 6px; border-radius: 14px; overflow: hidden; border: 1px solid #f0c04055; background: #0b0d1c; }
-  body.nb-on #nbScene { display: block; }
-  #nbScene .nbbg { position: absolute; inset: -6%; background: url(bg/tower.webp) center 30%/cover; filter: brightness(.55) saturate(.9); }
-  #nbScene .nbplat { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(closest-side, #f0c04033, #f0c04011 70%, transparent); border: 1px solid #f0c04066; }
-  #nbScene .nbmon { position: absolute; transform: translate(-50%, -100%); display: flex; align-items: flex-end; justify-content: center; pointer-events: auto; cursor: pointer; }
-  #nbScene .nbmon img { width: 100%; image-rendering: pixelated; display: block; }
-  #nbScene .nbmon.stand img { image-rendering: auto; border-radius: 12px; border: 2px solid #f0c040aa; box-shadow: 0 6px 18px #000a; aspect-ratio: 1; object-fit: cover; }   /* 絵がまだないキャラ:顔の絵の立て札 */
-  #nbScene .nbmon .nbbob { width: 100%; animation: nbBob 2.4s ease-in-out infinite; }
-  @keyframes nbBob { 50% { transform: translateY(-3%); } }
-  #nbScene #nbMon0.stand { width: 30% !important; } #nbScene #nbMon1.stand { width: 22% !important; }   /* 立て札は小さめ(HPの欄にかぶらないように) */
-  #nbScene .nbmon.hit { animation: nbHit .42s ease-out; }
-  @keyframes nbHit { 0%, 100% { transform: translate(-50%, -100%); filter: none; } 20% { transform: translate(-56%, -100%); filter: brightness(2.2); } 45% { transform: translate(-45%, -100%); } 70% { transform: translate(-52%, -100%); filter: brightness(1.5); } }
-  #nbScene .nbmon.lunge { animation: nbLunge .45s ease-out; }
-  @keyframes nbLunge { 40% { transform: translate(-50%, -100%) translate(var(--lx, 8%), var(--ly, -6%)) scale(1.06); } }
-  #nbScene .nbbox { position: absolute; width: 47%; padding: 5px 8px 6px; border-radius: 10px; background: #0b0e22dd; border: 1px solid #f0c04077; color: #eef; font-size: .74rem; line-height: 1.25; box-shadow: 0 3px 0 #0008; }
-  #nbScene .nbbox.f { left: 3%; top: 4%; } #nbScene .nbbox.m { right: 3%; bottom: 4%; }
-  #nbScene .nbbox .r1 { display: flex; justify-content: space-between; gap: 6px; font-weight: 800; }
-  #nbScene .nbbox .r1 small { color: #f0c040; font-weight: 700; }
-  #nbScene .nbbox .tr { height: 7px; border-radius: 4px; background: #222842; margin: 4px 0 2px; overflow: hidden; }
-  #nbScene .nbbox .tr i { display: block; height: 100%; background: linear-gradient(#7ef0a0, #34c46a); transition: width .5s; }
-  #nbScene .nbbox .tr i.mid { background: linear-gradient(#ffe28a, #e0b030); } #nbScene .nbbox .tr i.low { background: linear-gradient(#ff8a8a, #d83838); }
-  #nbScene .nbbox .r2 { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
-  #nbScene .nbbox .pips { display: flex; gap: 3px; } #nbScene .nbbox .pips i { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid #f0c040; }
-  #nbScene .nbbox .pips i.on { background: #f0c040; box-shadow: 0 0 6px #f0c040; }
-  #nbScene .nbbox .sts { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 3px; max-height: 2.6em; overflow: hidden; } #nbScene .nbbox .sts .sc { font-size: .62rem; padding: 0 4px; }
-  #nbScene .nbbub { position: absolute; transform: translate(-50%, -100%); font-size: 2.2rem; filter: drop-shadow(0 2px 4px #000); pointer-events: none; transition: opacity .2s; }
-  #nbScene .nbdmg { position: absolute; left: 0; right: 0; top: 44%; text-align: center; font-weight: 900; font-size: .95rem; color: #fff; text-shadow: 0 0 8px #000, 0 2px 0 #000; pointer-events: none; padding: 0 8px; }
-  #nbScene .nbtag { position: absolute; left: 6px; bottom: 6px; font-size: .6rem; color: #f0c040aa; letter-spacing: .1em; pointer-events: none; }
-  #nbScene .nbsw { position: absolute; right: 6px; top: 6px; z-index: 3; font-size: .62rem; padding: 2px 8px; min-height: 0; border-radius: 10px; background: #0008; color: #f0c040; border: 1px solid #f0c04077; }
-</style>
-<script>
-// 新バトルUIを使うか(マスターだけ。設定で切り替える。kokusen.newUi)
-const NB_DOT = { kaji: 'kaji', xeno_body: 'zeno', tomari: 'tomari', mio: 'mio', moyai: 'moyai', shio: 'shio' };   // キャラの id → img/dot のコマの名前(絵ができたら足す)
-const NB = (() => {
-  let want = false;
-  try { want = localStorage.getItem('kokusen.newUi') === '1'; } catch (e) { /* 読めなければ使わない */ }
-  const on = () => want && IS_MASTER && !$('battle').classList.contains('hidden') && S && !S.spectate && (MODE === 'solo' || MODE === 'cpu') && !S.coop;
-  let el = null;
-  const st = [{ id: null, hp: null, k: 0 }, { id: null, hp: null, k: 0 }];
-  const frames = (dot, side, kind) => Array.from({ length: kind === 'a' ? 12 : 8 }, (_, i) => `img/dot/${dot}_${side ? 'f' : 'b'}${kind}_${i + 1}.webp`);
-  function build() {
-    el = document.createElement('div'); el.id = 'nbScene';
-    el.innerHTML = `<div class="nbbg"></div><div class="nbplat" style="left:70%;top:52%;width:42%;height:12%"></div><div class="nbplat" style="left:30%;top:90%;width:56%;height:15%"></div>
-      <div class="nbmon" id="nbMon1" style="left:70%;top:54%;width:34%"></div><div class="nbmon" id="nbMon0" style="left:30%;top:94%;width:46%"></div>
-      <div class="nbbub" id="nbBub1" style="left:70%;top:20%"></div><div class="nbbub" id="nbBub0" style="left:30%;top:52%"></div>
-      <div class="nbbox f" id="nbBox1"></div><div class="nbbox m" id="nbBox0"></div><div class="nbdmg" id="nbDmg"></div>
-      <span class="nbtag">新バトルUI(試験中)</span><button class="nbsw" id="nbSw">今のUIに戻す</button>`;
-    $('battle').insertBefore(el, $('result'));
-    el.querySelector('#nbSw').onclick = () => { setWant(false); };
-    [0, 1].forEach((i) => { el.querySelector('#nbMon' + i).onclick = () => { const c = S && active(S.teams[i]); if (c) openCharDetail(c.ch); }; });
-  }
-  // 立ち(コマを回す)
-  setInterval(() => { if (!el || !document.body.classList.contains('nb-on')) return; [0, 1].forEach((i) => { const s = st[i]; if (!s.dot || s.busy) return; s.k = (s.k + 1) % 8; const im = el.querySelector(`#nbMon${i} img`); if (im) im.src = frames(s.dot, i, 'i')[s.k]; }); }, 160);
-  async function playSeq(i, kind, n, ms) { const s = st[i]; if (!s.dot) return; s.busy = true; const L = frames(s.dot, i, kind).slice(0, n); for (const u of L) { const im = el.querySelector(`#nbMon${i} img`); if (!im) break; im.src = u; await new Promise((r) => setTimeout(r, ms)); } s.busy = false; }
-  function mon(i, c) {
-    const s = st[i], box = el.querySelector('#nbMon' + i), dot = NB_DOT[c.ch.id];
-    if (s.id === c.ch.id) return;
-    s.id = c.ch.id; s.hp = c.hp; s.dot = dot || null; s.k = 0;
-    box.classList.toggle('stand', !dot);
-    box.innerHTML = dot ? `<img src="${frames(dot, i, 'i')[0]}" alt="">` : `<div class="nbbob"><img src="${faceSrc(c.ch.id)}" alt=""></div>`;
-    if (dot) [...frames(dot, i, 'i'), ...frames(dot, i, 'a'), ...frames(dot, i, 'h')].forEach((u) => { new Image().src = u; });
-  }
-  function boxHtml(t, c) {
-    const k = c.hp / c.max, cls = k <= .2 ? 'low' : k <= .5 ? 'mid' : '', sl = statusList(t, c);
-    return `<div class="r1"><span>${escHtml(nameOf(c))}</span><small>★${rarityOf(c.ch)}</small></div>
-      <div class="tr"><i class="${cls}" style="width:${Math.max(0, k * 100)}%"></i></div>
-      <div class="r2"><span>HP ${c.hp.toLocaleString()} / ${c.max.toLocaleString()}</span><span class="pips">${[0, 1, 2].map((j) => `<i class="${j < Math.min(t.streak, BREAK_STREAK) ? 'on' : ''}"></i>`).join('')}</span></div>
-      <div class="r2"><span>ATK ${shownAtk(t, c)} ・ DFS ${baseDfs(c)}</span><span>${t.breakReady ? '<b style="color:#ffd24a">BREAK!</b>' : ''}</span></div>
-      <div class="sts">${sl.map((x) => `<span class="sc ${x.k}">${x.s}</span>`).join('')}</div>`;
-  }
-  function sync(view) {
-    const use = on();
-    document.body.classList.toggle('nb-on', use);
-    if (!use) return;
-    if (!el) build();
-    const cs = view || [active(S.teams[0]), active(S.teams[1])];
-    const hit = [false, false];
-    [0, 1].forEach((i) => {
-      const c = cs[i]; if (!c) return;
-      mon(i, c);
-      if (st[i].hp != null && c.hp < st[i].hp && st[i].id === c.ch.id) hit[i] = true;
-      st[i].hp = c.hp;
-      el.querySelector('#nbBox' + i).innerHTML = boxHtml(S.teams[i], c);
-      el.querySelector('#nbBub' + i).textContent = (i ? $('slotCpu') : $('slotYou')).textContent.replace('?', '');
-    });
-    el.querySelector('#nbDmg').textContent = $('dmgLine').textContent;
-    // 片方だけ減ったら:減らした側が踏み込み、減った側がよろける(コマがあれば攻撃・やられのコマ)
-    [0, 1].forEach((i) => {
-      if (!hit[i]) return;
-      const a = 1 - i, ma = el.querySelector('#nbMon' + a), mv = el.querySelector('#nbMon' + i);
-      if (!hit[a]) { ma.style.setProperty('--lx', a ? '-8%' : '8%'); ma.style.setProperty('--ly', a ? '6%' : '-6%'); ma.classList.remove('lunge'); void ma.offsetWidth; ma.classList.add('lunge'); playSeq(a, 'a', 12, 45); }
-      mv.classList.remove('hit'); void mv.offsetWidth; mv.classList.add('hit'); playSeq(i, 'h', 2, 160);
-    });
-  }
-  function setWant(v) { want = v; try { localStorage.setItem('kokusen.newUi', v ? '1' : '0'); } catch (e) { /* 保存できなくても動く */ } if (S && !$('battle').classList.contains('hidden')) render(); else sync(); }
-  return { sync, setWant, get want() { return want; } };
-})();
-// 画面の描き直しのたびに、新バトルUIも合わせる(元の render はそのまま)
-{ const r0 = render; render = function (view) { r0(view); try { NB.sync(view); } catch (e) { console.error(e); } }; }
-// 設定:マスターだけ「新バトルUI」の切り替えを出す
-{ const o0 = openSettings; openSettings = function () { o0(); if (!IS_MASTER) return; const row = document.createElement('div'); row.className = 'srow'; row.innerHTML = `<div>新バトルUI<small>試験中・マスターだけ。ソロ・CPU戦の画面が新しくなる</small></div><button class="sw${NB.want ? ' on' : ''}" id="sNewUi" aria-pressed="${NB.want}"></button>`; const box = $('sheetBody'); box.insertBefore(row, box.firstChild); $('sNewUi').onclick = () => { NB.setWant(!NB.want); Sound.click(); openSettings(); }; }; }
-</script>
-
 <!-- ===== ドット絵バトルの試作(URLに ?dot を付けたときだけ。スプラッシュを割ると開く) ===== -->
 <style>
   #dotBattle { position: fixed; inset: 0; z-index: 4; background: #04060b; display: none; }
@@ -11568,8 +11458,9 @@ const NB = (() => {
 <script>
 // ドット絵バトルの試作。ゲームの本物のカットイン(WazaCut)・効果音(Sound)・BREAK(shatter と GlassFall)・あとひと刻(金のカットイン・オーラ・Sign of Victory)をそのまま使う
 window.DOT_MODE = /[?&]dot\b/.test(location.search);
-const DotBattle = (() => {
-  if (!window.DOT_MODE) return { on: false };
+// 試合の舞台として埋め込むとき(ドット絵バトル(試作)・マスターだけ)にも使うので、必要になったら作る(makeDotBattle)
+function makeDotBattle() {
+  let EMB = null;   // 本物の試合に埋め込んでいるとき:{ dmg, effects(i) }。計算は本物、見せ方だけここで出す
   const sleep2 = (ms) => new Promise((r) => setTimeout(r, ms));
   const root = document.createElement('section'); root.id = 'dotBattle';
   root.innerHTML = `<div class="app"><div class="scene"><div class="world"><div class="bg"></div><div class="plat" id="dbPlatF"></div><div class="plat" id="dbPlatM"></div>
@@ -11655,7 +11546,7 @@ const DotBattle = (() => {
   function monC(id, yk = .45) { const el = $(id); return { x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight * yk, w: el.offsetWidth, h: el.offsetHeight }; }
   function bob(id, t, per, amp, ph) { const el = $(id).firstElementChild; if (el.dataset.lock) return; const k = Math.sin(t * Math.PI * 2 / per + ph); el.style.transform = `translateY(${-k * amp * 40}px) scale(${1 + k * amp * .5},${1 - k * amp * .5})`; }
   function tick(now) {
-    if (!root.classList.contains('on')) return;
+    if (!root.classList.contains('on')) { delete root.dataset.ticking; return; }
     const t = (now - t0) / 1000, w = W(), h = H();
     cam.x += (cam.tx - cam.x) * cam.sp; cam.y += (cam.ty - cam.y) * cam.sp; cam.s += (cam.ts - cam.s) * cam.sp;
     const ix = cam.idle * Math.sin(t * .35) * w * .05, iy = cam.idle * Math.sin(t * .27 + 1) * h * .025, is = cam.idle * Math.sin(t * .22) * .035;
@@ -11676,7 +11567,7 @@ const DotBattle = (() => {
   const burst = (x, y, n, c, v, o = {}) => { for (let i = 0; i < n; i++) { const a = o.ang != null ? o.ang + (Math.random() - .5) * (o.spread || 1) : Math.random() * Math.PI * 2, s = v * (.35 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, gy: o.gy ?? .1, dr: o.dr ?? .95, t: 0, d: (o.d || .45) * (.6 + Math.random() * .6), s: o.s || 1.5 + Math.random() * 2, tr: 2.4, c }); } };
   const ring = (x, y, r, c, d = .45, fl = .35, lw = 6) => rings.push({ x, y, r, c, d, fl, lw, t: 0 });
   const slash = (x, y, ang, len, lw, c, d = .3) => slashes.push({ x, y, ang, len, lw, c, d, t: 0 });
-  async function say(t, wait = 500) { const el = $('dbTxt'); el.textContent = ''; for (const ch of t) { el.textContent += ch; await sleep2(26); } await sleep2(wait); }
+  async function say(t, wait = 500) { if (EMB) { setResult(t); await sleep2(Math.min(wait, 300)); return; } const el = $('dbTxt'); el.textContent = ''; for (const ch of t) { el.textContent += ch; await sleep2(26); } await sleep2(wait); }
   const hpCls = (el, k) => { el.classList.toggle('mid', k <= .5 && k > .2); el.classList.toggle('low', k <= .2); };
   function setHud() { for (const i of [0, 1]) { const id = i ? 'F' : 'M', k = shown[i] / D.max[i]; $('dbFill' + id).style.width = k * 100 + '%'; hpCls($('dbFill' + id), k); } $('dbNumM').textContent = `${Math.round(shown[0])} / ${D.max[0]}`; $('dbNumF').textContent = `${Math.round(shown[1])} / ${D.max[1]}`; for (const [i, id] of [[0, 'dbPipM'], [1, 'dbPipF']]) [...$(id).children].forEach((p, j) => p.classList.toggle('on', j < D.st[i])); renderSts(); }
   async function drain(i) { const from = shown[i], to = D.hp[i]; Sound.count(560); for (let s = 1; s <= 24; s++) { shown[i] = from + (to - from) * s / 24; setHud(); await sleep2(22); } }
@@ -11717,8 +11608,8 @@ const DotBattle = (() => {
   }
   function bigDmg(x, y, v, size = 52, col = '#b30') { const p = toScreen(x, y), d = document.createElement('div'); d.className = 'dmg'; d.textContent = v.toLocaleString(); d.style.cssText += `;left:${p.x}px;top:${p.y}px;font-size:${size}px;-webkit-text-stroke:2px ${col}`; scene().appendChild(d);
     d.animate([{ transform: 'translate(-50%,0) scale(3)', opacity: 0 }, { transform: 'translate(-50%,-10px) scale(.9)', opacity: 1, offset: .12 }, { transform: 'translate(-50%,-14px) scale(1)', opacity: 1, offset: .75 }, { transform: 'translate(-50%,-50px)', opacity: 0 }], { duration: 1400 }).onfinish = () => d.remove(); }
-  const sigDmg = (i, pw) => { const v = Math.round(([0, 900, 1300, 2000, 2600][pw] + D.buff[i] * .4) * 1.25 * (.95 + Math.random() * .1)); D.buff[i] = 0; return v; };
-  async function sigEnd(i, ti, dmg, name) { D.hp[ti] = Math.max(0, D.hp[ti] - dmg); await sleep2(250); home(); await drain(ti); Sound.tier(2, 0); await say(`必殺の ${name}! ${NAME[ti]}に ${dmg.toLocaleString()}の 大ダメージ!`, 500); }
+  const sigDmg = (i, pw) => { if (EMB) return EMB.dmg; const v = Math.round(([0, 900, 1300, 2000, 2600][pw] + D.buff[i] * .4) * 1.25 * (.95 + Math.random() * .1)); D.buff[i] = 0; return v; };
+  async function sigEnd(i, ti, dmg, name) { if (EMB) { await sleep2(250); home(); return; } D.hp[ti] = Math.max(0, D.hp[ti] - dmg); await sleep2(250); home(); await drain(ti); Sound.tier(2, 0); await say(`必殺の ${name}! ${NAME[ti]}に ${dmg.toLocaleString()}の 大ダメージ!`, 500); }
 
   async function sigKaji(i) {
     const ti = 1 - i, A = monC(MON[i]), T = monC(MON[ti]), name = MOVES[i].rock[0], col = '255,196,80';
@@ -11952,6 +11843,7 @@ const DotBattle = (() => {
   }
   // かかっている効果(s:札の短い字、l:一覧の長い字、k:up 強化 / down 弱体 / info お知らせ)
   function effects(i) {
+    if (EMB) return EMB.effects(i);   // 埋め込み:本物の効果の札(statusList)
     const st = [], add = (s, l, k) => st.push({ s, l, k });
     if (D.st[i] >= 2) add(`あと1勝で${BREAK_NAME}`, `連勝${D.st[i]}:次に勝つと${BREAK_NAME}(相手のDFSを無視して ダメージ×2.4)`, 'up');
     else if (D.st[i]) add(`連勝${D.st[i]}`, `連勝${D.st[i]}(3連勝で${BREAK_NAME})`, 'info');
@@ -12075,9 +11967,140 @@ const DotBattle = (() => {
       });
       q('[data-go]').onclick = async () => { setSide(0, pick[0]); setSide(1, pick[1]); q('.start').remove(); Sound.wake(); Bgm.unlock(); Sound.preload(); Bgm.play(FOE.bgm); await intro(); };
     },
+    // ===== 本物の試合に埋め込む(上半分の舞台だけ。下の手のボタンなどは本番のまま) =====
+    embOpen(host, before, ext) {
+      EMB = ext; root.classList.add('embed', 'on');
+      if (root.parentNode !== host) host.insertBefore(root, before);
+      cv = q('canvas.dfx'); g = cv.getContext('2d');
+      $('dbBoxM').onclick = () => openCardInfo(0); $('dbBoxF').onclick = () => openCardInfo(1);
+      if (!root.dataset.embRs) { root.dataset.embRs = 1; addEventListener('resize', () => { if (root.classList.contains('on')) layout(); }); }
+      if (!root.dataset.ticking) { root.dataset.ticking = 1; requestAnimationFrame(() => { layout(); home(); cam.x = W() / 2; cam.y = H() / 2; requestAnimationFrame(tick); }); }
+    },
+    embClose() { root.classList.remove('on'); },
+    // 場のカードをつなぐ:id はコマの名前(img/dot/<id>_…)。絵のマスの動き・透明度も元に戻す
+    embBind(i, ch, dot, card, t) {
+      CH[i] = ch; NAME[i] = nameOf(card); SHEET[i] = mkSheet(dot, i ? 'f' : 'b'); preload(SHEET[i]);
+      MOVES[i] = Object.fromEntries(['rock', 'scissors', 'paper'].map((h) => [h, [card.actions[h].name, 1]]));
+      const el = $(MON[i]); el.getAnimations().forEach((a) => a.cancel()); el.style.opacity = ''; el.style.transform = ''; lock(i, 0);
+      D.max[i] = card.max; D.hp[i] = shown[i] = card.hp; D.st[i] = Math.min(t.streak, 3); D.buff[i] = 0;
+      seqId[i]++; setP(i, 'idle'); layout(); this.embHud(i, card, t, true);
+    },
+    // HPの札を本物の値に合わせる(減ったときはゲージが減っていく)
+    embHud(i, card, t, now) {
+      const box = $(i ? 'dbBoxF' : 'dbBoxM'); box.querySelector('.nm').textContent = nameOf(card); box.querySelector('.lv').textContent = `${card.ch.faction || ''} ★${rarityOf(card.ch)}`;
+      D.max[i] = card.max; D.st[i] = Math.min(t.streak, 3); const was = D.hp[i]; D.hp[i] = Math.max(0, card.hp);
+      if (now || shown[i] === D.hp[i]) { shown[i] = D.hp[i]; setHud(); } else if (was !== D.hp[i] || shown[i] !== D.hp[i]) drain(i);
+    },
+    // 勝った側の動き(技名のカットイン・ダメージの数字・HPの計算は本番がする)。pw:0 ダメージなし・1 通常〜4 極大
+    async embMove(i, hand, pw, isBreak, dmg) {
+      EMB.dmg = dmg;
+      const ti = 1 - i, A = monC(MON[i]), T = monC(MON[ti]);
+      if (!isBreak && sigOf(i, hand)) { MOVES[i][hand][1] = 3; await sigOf(i, hand).fn(i); return; }
+      focus(KEY[i], 1.22, 180); await sleep2(160); lock(i, 1);
+      if (pw === 0) {
+        seq(i, 'buff', 110); for (let k = 0; k < 3; k++) { ring(A.x, A.y + A.h * .45, A.w * .9, '255,200,90', .55, .3, 5); burst(A.x, A.y + A.h * .4, 26, '255,200,90', 4, { ang: -Math.PI / 2, spread: 1.4, gy: -.05, d: .8, dr: .97 }); await sleep2(160); }
+        await sleep2(250); seqId[i]++; setP(i, 'idle'); lock(i, 0); home(); return;
+      }
+      const big = pw >= 3 || isBreak;
+      if ((CH[i].id === 'kaji' && hand === 'rock') || (CH[i].id === 'xeno_body' && hand === 'scissors')) await signature(i, A, T, isBreak);
+      else await ordinaryMove(i, ti, A, T, hand, pw, big, isBreak);
+      await sleep2(180); home();
+    },
+    sigHand(i, hand, isBreak) { return !isBreak && !!sigOf(i, hand); },
+    embClash() { return clash(); },
+    embFaint(i) { return faint(i); },
+    // 出した手:それぞれのキャラの頭の横に出す(舞台が小さくても札にかぶらないように、絵の位置から決める)
+    embHands(m, f) {
+      showHands(m, f);
+      const sc = scene().getBoundingClientRect();
+      for (const [hid, mid, dx, dy] of [['dbHM', 'dbMe', .62, .3], ['dbHF', 'dbFoe', .66, .42]]) { const r = $(mid).getBoundingClientRect(), e = $(hid); e.style.left = (r.left - sc.left + r.width * dx) + 'px'; e.style.top = (r.top - sc.top + r.height * dy) + 'px'; }
+    },
+    // 交代:次の番手が台座の外から駆け込み、着地で光と土けむり
+    async embEnter(i) {
+      const el = $(MON[i]), A = monC(MON[i]), col = i ? '210,190,255' : '255,200,110';
+      el.style.opacity = 1; lock(i, 1); seq(i, 'dash', 60);
+      Sound.reel();
+      await el.animate([{ transform: `translate(${i ? 140 : -140}%,${i ? -10 : 12}%)`, opacity: 0 }, { transform: `translate(${i ? 20 : -20}%,0)`, opacity: 1, offset: .75 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.7,.3,1)' }).finished;
+      el.getAnimations().forEach((a) => a.cancel());
+      seq(i, 'bkLand', 90); Sound.lever(); camShake(6, 240);
+      ring(A.x, A.y + A.h * .45, A.w * 1.1, col, .5, .3, 7); burst(A.x, A.y + A.h * .45, 34, '210,200,180', 4, { ang: -Math.PI / 2, spread: 2.6, gy: .06, d: .6 }); burst(A.x, A.y + A.h * .2, 18, col, 3, { d: .5 });
+      await sleep2(260); seqId[i]++; setP(i, 'idle'); lock(i, 0);
+      await say(`${NAME[i]}が 出てきた!`, 350);
+    },
   };
-})();
+}
+let DotBattle = window.DOT_MODE ? makeDotBattle() : { on: false };
 if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() => DotBattle.open(), 1300));
+</script>
+
+<!-- ===== ドット絵バトル(試作・マスターだけ)。本物の試合(rally() と S)はそのままで、上半分の見せ方だけ DotBattle の舞台にする =====
+     設定の「ドット絵バトル(試作)」(kokusen.dotTrial)をオンにすると、ソロ・CPU戦で、場の2人ともにドット絵があるときだけ舞台を出す(どちらかに絵がなければ今の画面)。
+     つなぎ目:spin(出した手・あいこ)/ strike と wazaCut(勝った側の技。必殺技は専用の演出)/ aftermath(倒れる)/ entryFx(次の番手が出てくる)/ render(HPの札)。
+     絵を足したら DOT_ID に1行足す(キャラの id → img/dot のコマの名前)。 -->
+<style>
+  #dotBattle.embed { position: relative; inset: auto; z-index: auto; height: min(56vh, 440px); margin: 0 auto 6px; border-radius: 14px; overflow: hidden; border: 1px solid #f0c04055; }
+  #dotBattle.embed .app { max-width: none; }
+  #dotBattle.embed .scene { flex: 1 1 100%; }
+  #dotBattle.embed .ui, #dotBattle.embed .start { display: none; }
+  #dotBattle.embed .box { cursor: pointer; }
+  body.dot-on #battle > .teams, body.dot-on #battle > .stage { display: none; }
+</style>
+<script>
+const DOT_ID = { kaji: 'kaji', xeno_body: 'zeno', tomari: 'tomari', mio: 'mio', moyai: 'moyai', shio: 'shio' };
+const DOTX = { want: false, on: false, bound: [null, null], entering: [false, false], pend: null, db: null };
+try { DOTX.want = localStorage.getItem('kokusen.dotTrial') === '1'; } catch (e) { /* 読めなければ使わない */ }
+const dotDb = () => DOTX.db || (DOTX.db = DotBattle.on ? DotBattle : (DotBattle = makeDotBattle()));
+// 舞台を出してよいか:マスター・切り替えオン・ソロかCPU戦・場の2人ともドット絵がある
+function dotUsable(cs) {
+  if (!DOTX.want || !IS_MASTER || !S || S.spectate || S.coop || PVP.on || !(MODE === 'solo' || MODE === 'cpu') || $('battle').classList.contains('hidden')) return false;
+  return [0, 1].every((i) => cs[i] && (DOT_ID[cs[i].ch.id] || DOTX.entering[i]));
+}
+// 本番の火花・数字・崩れる砂は、場の札(slotYou/slotCpu)の位置に出る。舞台のときはドット絵の位置に出す
+function dotPanel(side) { return DOTX.on ? $(side === 0 ? 'dbMe' : 'dbFoe') : null; }
+function dotSync(view) {
+  const cs = view || (S ? [active(S.teams[0]), active(S.teams[1])] : []), use = dotUsable(cs);
+  if (use !== DOTX.on) { DOTX.on = use; document.body.classList.toggle('dot-on', use); if (use) { dotDb().embOpen($('battle'), $('result'), { dmg: 0, effects: (i) => statusList(S.teams[i], DOTX.bound[i] || active(S.teams[i])).map((x) => ({ s: x.s, k: x.k })) }); DOTX.bound = [null, null]; } else if (DOTX.db) DOTX.db.embClose(); }
+  if (!use) return;
+  [0, 1].forEach((i) => {
+    const c = cs[i]; if (!c) return;
+    if (DOTX.entering[i]) return;   // 交代の途中は、駆け込みの演出で入れ替える
+    if (DOTX.bound[i] !== c) { DOTX.bound[i] = c; dotDb().embBind(i, c.ch, DOT_ID[c.ch.id], c, S.teams[i]); }
+    else dotDb().embHud(i, c, S.teams[i]);
+  });
+}
+const DOT_PW = (rate, dmg) => (!dmg ? 0 : rate >= RATE.max ? 4 : rate >= RATE.huge ? 3 : rate >= RATE.big ? 2 : 1);
+// 画面の描き直しのたびに、舞台も合わせる
+{ const f0 = render; render = function (view) { f0(view); try { dotSync(view); } catch (e) { console.error(e); } }; }
+// 出した手:両方の頭の上に手を出す。あいこならぶつかり合い
+{ const f0 = spin; spin = async function (hand, cpuHand, heat, reach) { await f0(hand, cpuHand, heat, reach); if (!DOTX.on) return; dotDb().embHands(hand, cpuHand); await sleep(380); if (hand === cpuHand) await dotDb().embClash(); }; }
+// 勝った側の技:本番の技名カットインのあとにドット絵が動く。必殺技は専用の演出(カットインも専用のものだけ)
+{ const f0 = strike; strike = async function (side, hand, a, o, isBreak) {
+  if (DOTX.on && !S.spectate) DOTX.pend = { side, hand, isBreak, pw: DOT_PW(o.hit ? o.hit.rate : 0, o.hit ? o.hit.dmg : 0), dmg: o.hit ? o.hit.dmg : 0 };
+  try { return await f0(side, hand, a, o, isBreak); } finally { DOTX.pend = null; } }; }
+{ const f0 = wazaCut; wazaCut = async function (card, name, rate, dealt, foe) {
+  const p = DOTX.pend; DOTX.pend = null;
+  if (!p || !DOTX.on) return f0(card, name, rate, dealt, foe);
+  if (!dotDb().sigHand(p.side, p.hand, p.isBreak)) await f0(card, name, rate, dealt, foe);
+  await dotDb().embMove(p.side, p.hand, p.pw, p.isBreak, p.dmg);
+}; }
+// 倒れる:倒れた側が沈んで消え、勝った側は勝ちのコマ。次の番手は entryFx で駆け込む
+{ const f0 = aftermath; aftermath = async function (o) {
+  if (DOTX.on && o.ko) { const down = [0, 1].filter((i) => o.cards[i].hp <= 0); down.forEach((i) => { DOTX.entering[i] = true; }); await Promise.all(down.map((i) => dotDb().embFaint(i))); }
+  return f0(o); }; }
+{ const f0 = entryFx; entryFx = async function () {
+  for (const i of [0, 1]) {
+    if (!DOTX.entering[i]) continue;
+    DOTX.entering[i] = false;
+    const c = S && active(S.teams[i]);
+    if (!S || S.over || !c) continue;
+    if (DOTX.on && DOT_ID[c.ch.id]) { DOTX.bound[i] = c; dotDb().embBind(i, c.ch, DOT_ID[c.ch.id], c, S.teams[i]); await dotDb().embEnter(i); }
+  }
+  render();
+  return f0(); }; }
+// 試合が始まるとき・終わって画面を出るときは、交代の途中の印を消す
+{ const f0 = startMatch; startMatch = function (...a) { DOTX.entering = [false, false]; DOTX.bound = [null, null]; return f0(...a); }; }
+// 設定:マスターだけ「ドット絵バトル(試作)」の切り替え
+{ const f0 = openSettings; openSettings = function () { f0(); if (!IS_MASTER) return; const row = document.createElement('div'); row.className = 'srow'; row.innerHTML = `<div>ドット絵バトル(試作)<small>マスターだけ。ソロ・CPU戦で、場の2人ともドット絵があるとき上半分がドット絵になる(カジ・ゼノ・トマリ・ミオ・モヤイ・シオ)</small></div><button class="sw${DOTX.want ? ' on' : ''}" id="sDotTrial" aria-pressed="${DOTX.want}"></button>`; const box = $('sheetBody'); box.insertBefore(row, box.firstChild); $('sDotTrial').onclick = () => { DOTX.want = !DOTX.want; try { localStorage.setItem('kokusen.dotTrial', DOTX.want ? '1' : '0'); } catch (e) { /* 保存できなくても動く */ } Sound.click(); if (S && !$('battle').classList.contains('hidden')) render(); openSettings(); }; }; }
 </script>
 
 </body>
