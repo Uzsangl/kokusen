@@ -11338,6 +11338,7 @@ init();
   #dotBattle .mon .inner { transform-origin: 50% 100%; }
   #dotBattle .mon img { display: block; width: 100%; height: auto; pointer-events: none; image-rendering: pixelated; }
   #dotBattle #dbFoe img { transform: scaleX(-1); }
+  #dotBattle #dbFoe.noflip img { transform: none; }   /* 最初から左向きで描いた絵は反転しない */
   #dotBattle .shadow { position: absolute; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.55), rgba(0,0,0,0) 70%); transform: translate(-50%, -50%); pointer-events: none; }
   #dotBattle .box { position: absolute; z-index: 20; width: 58%; padding: 7px 12px 8px 14px; background: linear-gradient(135deg, rgba(14,18,32,.92), rgba(26,32,54,.92)); border: 1px solid rgba(210,180,110,.7); box-shadow: 0 3px 0 rgba(0,0,0,.5); clip-path: polygon(0 0, 100% 0, 100% 70%, 93% 100%, 0 100%); transition: border-color .4s, box-shadow .4s, background .4s; }
   #dotBattle #dbBoxF { left: 3%; top: 5%; }
@@ -11462,7 +11463,7 @@ const DotBattle = (() => {
     zeno: { name: 'ゼノ', lv: '刻 ★5', hp: 15000, ch: { id: 'xeno_body', name: 'ゼノ' }, bgm: 'xeno', line: 'ゼノが 刻の向こうに 立ちはだかる。',
       moves: { rock: ['圧し止め', 2], scissors: ['先喰い', 3], paper: ['呑み戻し', 1] }, pos: { x: .70, y: .57, w: .40 }, sheet: SHEET[1] },
     kaji: { name: '相手のカジ', lv: '刻 ★3', hp: 12000, ch: { id: 'kaji', name: 'カジ' }, bgm: 'main', line: 'もう一人のカジが 鎖を鳴らす。',
-      moves: { rock: ['堰切り', 3], scissors: ['踏み越し', 1], paper: ['構え直し', 0] }, pos: { x: .70, y: .57, w: .40, k: 1.5, drop: .057 },
+      moves: { rock: ['堰切り', 3], scissors: ['踏み越し', 1], paper: ['構え直し', 0] }, pos: { x: .70, y: .57, w: .40, k: 1.5, drop: .057 }, noFlip: true,
       sheet: { idle: K('fi', [1, 2, 3, 4, 5, 6, 7, 8]), wind: K('fa', [1, 2, 3]), dash: K('fa', [4, 5, 6]), s1: K('fa', [7, 8]), s2: K('fa', [9]), follow: K('fa', [10, 11, 12]),
         hit: K('fh', [1, 2]), heavy: K('fh', [3, 4]), buff: K('fs', [1, 2, 3, 4]), bkWind: K('fs', [5]), bkDash: K('fs', [6]), bkHit: K('fs', [7]), bkLand: K('fs', [8]), down: K('fh', [5, 6]), win: K('fh', [7, 8]) } },
   };
@@ -11482,7 +11483,7 @@ const DotBattle = (() => {
   function setFoe(key) {
     FOE = FOES[key]; MOVES[1] = FOE.moves; CH[1] = FOE.ch; NAME[1] = FOE.name; SHEET[1] = FOE.sheet; POS.F = FOE.pos;
     D.max[1] = D.hp[1] = shown[1] = FOE.hp; $('dbBoxF').querySelector('.nm').textContent = FOE.name; $('dbBoxF').querySelector('.lv').textContent = FOE.lv;
-    seqId[1]++; setP(1, 'idle'); layout();
+    $('dbFoe').classList.toggle('noflip', !!FOE.noFlip); seqId[1]++; setP(1, 'idle'); layout();
   }
   function layout() {
     const w = W(), h = H();
