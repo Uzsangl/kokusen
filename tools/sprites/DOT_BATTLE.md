@@ -48,7 +48,7 @@
 - 見た目の変更は、スクリーンショットや動画(効果音つき)で見せる。
 
 ## 6. 本番の試合に埋め込んだ版(ver2.63〜 全員。切り替えはなし)
-- `DOTX.want` はいつも true(ver2.63で設定の切り替え `kokusen.dotTrial` をなくした)。ソロ・CPU戦で**場の2人ともドット絵があるとき**だけ、上半分(`.teams`・`.stage`)を DotBattle の舞台にする(`body.dot-on`)。どちらかに絵がなければ、その対戦の間は今の画面。
+- `DOTX.want` はいつも true(ver2.63で設定の切り替え `kokusen.dotTrial` をなくした)。ソロ・CPU戦・対人・共闘・観戦のすべてで、ソロ・CPU戦で**場の2人ともドット絵があるとき**だけ、上半分(`.teams`・`.stage`)を DotBattle の舞台にする(`body.dot-on`)。どちらかに絵がなければ、その対戦の間は今の画面。
 - DotBattle は `makeDotBattle()` で必要になったら作る(`?dot` のときは今までどおり最初から)。埋め込み用の部品:`embOpen / embClose / embBind / embHud / embMove / embClash / embFaint / embEnter / embHands / sigHand`。埋め込み中(`EMB`)は、文章は本番の `setResult()`、必殺技のダメージは本物の値、HPの計算は本番、効果の札は `statusList()`。
 - つなぎ目(`index.html` の最後の `<script>`。元の関数を包んでいるだけで、計算は変えていない):
   - `render` → `dotSync()`(HPの札・場のカードの入れ替え)

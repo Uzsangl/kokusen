@@ -12351,7 +12351,7 @@ DOTX.want = true;   // ver2.63〜 全員がドット絵バトル(切り替えは
 const dotDb = () => DOTX.db || (DOTX.db = DotBattle.on ? DotBattle : (DotBattle = makeDotBattle()));
 // 舞台を出してよいか:マスター・切り替えオン・ソロかCPU戦・場の2人ともドット絵がある
 function dotUsable(cs) {
-  if (!DOTX.want || !S || S.spectate || S.coop || PVP.on || !(MODE === 'solo' || MODE === 'cpu') || $('battle').classList.contains('hidden')) return false;
+  if (!DOTX.want || !S || $('battle').classList.contains('hidden')) return false;   // ver2.63〜 ソロ・CPU・対人・共闘・観戦のすべて(オーナー決定)
   return [0, 1].every((i) => cs[i] && (dotIdOf(cs[i], i) || DOTX.entering[i]));
 }
 // 本番の火花・数字・崩れる砂は、場の札(slotYou/slotCpu)の位置に出る。舞台のときはドット絵の位置に出す
@@ -12399,7 +12399,7 @@ const DOT_PW = (rate, dmg) => (!dmg ? 0 : rate >= RATE.max ? 4 : rate >= RATE.hu
 { const f0 = spin; spin = async function (hand, cpuHand, heat, reach) { await f0(hand, cpuHand, heat, reach); if (!DOTX.on) return; dotDb().embHands(hand, cpuHand); await sleep(380); if (hand === cpuHand) await dotDb().embClash(); }; }
 // 勝った側の技:本番の技名カットインのあとにドット絵が動く。必殺技は専用の演出(カットインも専用のものだけ)
 { const f0 = strike; strike = async function (side, hand, a, o, isBreak) {
-  if (DOTX.on && !S.spectate) DOTX.pend = { side, hand, isBreak, pw: DOT_PW(o.hit ? o.hit.rate : 0, o.hit ? o.hit.dmg : 0), dmg: o.hit ? o.hit.dmg : 0 };
+  if (DOTX.on) DOTX.pend = { side, hand, isBreak, pw: DOT_PW(o.hit ? o.hit.rate : 0, o.hit ? o.hit.dmg : 0), dmg: o.hit ? o.hit.dmg : 0 };
   try { return await f0(side, hand, a, o, isBreak); } finally { DOTX.pend = null; } }; }
 { const f0 = wazaCut; wazaCut = async function (card, name, rate, dealt, foe) {
   const p = DOTX.pend; DOTX.pend = null;
