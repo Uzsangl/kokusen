@@ -11995,7 +11995,7 @@ function makeDotBattle() {
     async embMove(i, hand, pw, isBreak, dmg) {
       EMB.dmg = dmg;
       const ti = 1 - i, A = monC(MON[i]), T = monC(MON[ti]);
-      if (!isBreak && sigOf(i, hand)) { MOVES[i][hand][1] = 3; await sigOf(i, hand).fn(i); return; }
+      if (sigOf(i, hand)) { MOVES[i][hand][1] = 3; await sigOf(i, hand).fn(i); return; }   // 必殺技はBREAK中でも専用の演出(オーナー決定)
       focus(KEY[i], 1.22, 180); await sleep2(160); lock(i, 1);
       if (pw === 0) {
         seq(i, 'buff', 110); for (let k = 0; k < 3; k++) { ring(A.x, A.y + A.h * .45, A.w * .9, '255,200,90', .55, .3, 5); burst(A.x, A.y + A.h * .4, 26, '255,200,90', 4, { ang: -Math.PI / 2, spread: 1.4, gy: -.05, d: .8, dr: .97 }); await sleep2(160); }
@@ -12006,7 +12006,7 @@ function makeDotBattle() {
       else await ordinaryMove(i, ti, A, T, hand, pw, big, isBreak);
       await sleep2(180); home();
     },
-    sigHand(i, hand, isBreak) { return !isBreak && !!sigOf(i, hand); },
+    sigHand(i, hand) { return !!sigOf(i, hand); },
     embClash() { return clash(); },
     embFaint(i) { return faint(i); },
     // 出した手:それぞれのキャラの頭の横に出す(舞台が小さくても札にかぶらないように、絵の位置から決める)
