@@ -11390,6 +11390,25 @@ init();
   #dotBattle.gold .lv, #dotBattle.gold .gauge b { color: #fff3c4; }
 
   /* 枠の質感:暗い半透明・段差のある形・光るふち・角のフレア・ふちを走る光(あとひと刻で金) */
+
+  /* 技のくわしい説明・かかっている効果 */
+  #dotBattle .box { cursor: pointer; }
+  #dotBattle .sts { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; font-size: 10px; font-weight: 700; }
+  #dotBattle .sts:empty { display: none; }
+  #dotBattle .sts .sc { padding: 0 4px; border-radius: 4px; line-height: 1.5; white-space: nowrap; border: 1px solid; }
+  #dotBattle .sts .sc.up { color: #7dd3fc; border-color: #7dd3fc66; background: #7dd3fc1a; }
+  #dotBattle .sts .sc.down { color: #f0a0f5; border-color: #e879f966; background: #e879f91a; }
+  #dotBattle .sts .sc.info { color: #ffd36a; border-color: #f5c45166; background: #f5c4511a; }
+  #dotBattle .fstrip { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-bottom: 6px; padding: 4px 8px; font-size: 11px; color: #ccd; background: rgba(8,10,20,.6); border: 1px dashed rgba(255,255,255,.25); border-radius: 8px; cursor: pointer; }
+  #dotBattle .fstrip .fsl { font-weight: 800; color: #eef; } #dotBattle .fstrip .fsi { white-space: nowrap; } #dotBattle .fstrip i { font-style: normal; font-weight: 800; }
+  #dotBattle .fstrip .fsg { margin-left: 3px; padding: 0 3px; border-radius: 3px; font-size: 9px; color: #2a1a00; background: #ffd36a; }
+  #dotBattle .fstrip .fsm { margin-left: auto; color: #ffd36a; font-weight: 800; white-space: nowrap; }
+  #dotBattle .cmd button .wn { font-size: 13px; }
+  #dotBattle .cmd button .p { font-size: 10px; font-weight: 900; opacity: 1; text-shadow: 0 1px 2px #000; }
+  #dotBattle .hint { margin: 6px 0 0; text-align: center; font-size: 10px; color: rgba(230,225,210,.6); }
+  #sheet .ciact.sig { border-color: #ffd36a88; }
+  #sheet .ciact .txt b i { font-style: normal; margin-left: 6px; font-size: .9em; }
+  #sheet .ciact .ciSig { padding: 0 4px; border-radius: 3px; color: #2a1a00 !important; background: #ffd36a; }
   #dotBattle .tf { isolation: isolate; background: transparent !important; border: none !important; box-shadow: none !important; clip-path: none !important; }
   #dotBattle .tf > svg.tfr { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); pointer-events: none; overflow: visible; z-index: -1; }
   #dotBattle .tf > *:not(svg.tfr) { position: relative; z-index: 1; }
@@ -11439,10 +11458,10 @@ const DotBattle = (() => {
     <div class="shadow" id="dbShF"></div><div class="shadow" id="dbShM"></div>
     <div class="mon" id="dbFoe"><div class="inner"><img id="dbImgF" alt=""></div></div><div class="mon" id="dbMe"><div class="inner"><img id="dbImgM" alt=""></div></div><div class="haze"></div></div>
     <canvas class="dfx"></canvas><div class="hands" id="dbHM"></div><div class="hands" id="dbHF"></div>
-    <div class="box" id="dbBoxF"><div class="row"><span class="nm">ゼノ</span><span class="lv">刻 ★5</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillF"></div></div></div><div class="hpnum" id="dbNumF"></div><div class="pips" id="dbPipF"><i></i><i></i><i></i></div></div>
-    <div class="box" id="dbBoxM"><div class="row"><span class="nm">カジ</span><span class="lv">刻 ★3</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillM"></div></div></div><div class="hpnum" id="dbNumM"></div><div class="pips" id="dbPipM"><i></i><i></i><i></i></div></div>
-    </div><div class="ui"><div class="msg"><span id="dbTxt"></span></div>
-    <div class="cmd off"><button data-h="rock"><span class="h">✊</span>堰切り<span class="p">特大</span></button><button data-h="scissors"><span class="h">✌️</span>踏み越し<span class="p">小+強化</span></button><button data-h="paper"><span class="h">🖐</span>構え直し<span class="p">強化(大)</span></button></div></div>
+    <div class="box" id="dbBoxF"><div class="row"><span class="nm">ゼノ</span><span class="lv">刻 ★5</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillF"></div></div></div><div class="hpnum" id="dbNumF"></div><div class="pips" id="dbPipF"><i></i><i></i><i></i></div><div class="sts" id="dbStF"></div></div>
+    <div class="box" id="dbBoxM"><div class="row"><span class="nm">カジ</span><span class="lv">刻 ★3</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillM"></div></div></div><div class="hpnum" id="dbNumM"></div><div class="pips" id="dbPipM"><i></i><i></i><i></i></div><div class="sts" id="dbStM"></div></div>
+    </div><div class="ui"><div class="fstrip" id="dbFS" role="button" tabindex="0"></div><div class="msg"><span id="dbTxt"></span></div>
+    <div class="cmd off"><button data-h="rock"></button><button data-h="scissors"></button><button data-h="paper"></button></div><p class="hint">手を長押しで技の説明 ・ HPの札を押すと かかっている効果</p></div>
     <div class="start"><div class="pick"><p>相手をえらぶ</p><button data-foe="zeno">ゼノ</button><button data-foe="kaji">カジ(奥から見た向き)</button><button data-demo>堰切りと先喰いを試し撃ち</button></div></div></div>`;
   const q = (s) => root.querySelector(s);
   const scene = () => q('.scene'), world = () => q('.world'), W = () => scene().clientWidth, H = () => scene().clientHeight;
@@ -11490,7 +11509,7 @@ const DotBattle = (() => {
   function setFoe(key) {
     FOE = FOES[key]; MOVES[1] = FOE.moves; CH[1] = FOE.ch; NAME[1] = FOE.name; SHEET[1] = FOE.sheet; POS.F = FOE.pos;
     D.max[1] = D.hp[1] = shown[1] = FOE.hp; $('dbBoxF').querySelector('.nm').textContent = FOE.name; $('dbBoxF').querySelector('.lv').textContent = FOE.lv;
-    $('dbFoe').classList.toggle('noflip', !!FOE.noFlip); seqId[1]++; setP(1, 'idle'); layout();
+    $('dbFoe').classList.toggle('noflip', !!FOE.noFlip); seqId[1]++; setP(1, 'idle'); layout(); renderInfo();
   }
   function layout() {
     const w = W(), h = H();
@@ -11535,7 +11554,7 @@ const DotBattle = (() => {
   const slash = (x, y, ang, len, lw, c, d = .3) => slashes.push({ x, y, ang, len, lw, c, d, t: 0 });
   async function say(t, wait = 500) { const el = $('dbTxt'); el.textContent = ''; for (const ch of t) { el.textContent += ch; await sleep2(26); } await sleep2(wait); }
   const hpCls = (el, k) => { el.classList.toggle('mid', k <= .5 && k > .2); el.classList.toggle('low', k <= .2); };
-  function setHud() { for (const i of [0, 1]) { const id = i ? 'F' : 'M', k = shown[i] / D.max[i]; $('dbFill' + id).style.width = k * 100 + '%'; hpCls($('dbFill' + id), k); } $('dbNumM').textContent = `${Math.round(shown[0])} / ${D.max[0]}`; $('dbNumF').textContent = `${Math.round(shown[1])} / ${D.max[1]}`; for (const [i, id] of [[0, 'dbPipM'], [1, 'dbPipF']]) [...$(id).children].forEach((p, j) => p.classList.toggle('on', j < D.st[i])); }
+  function setHud() { for (const i of [0, 1]) { const id = i ? 'F' : 'M', k = shown[i] / D.max[i]; $('dbFill' + id).style.width = k * 100 + '%'; hpCls($('dbFill' + id), k); } $('dbNumM').textContent = `${Math.round(shown[0])} / ${D.max[0]}`; $('dbNumF').textContent = `${Math.round(shown[1])} / ${D.max[1]}`; for (const [i, id] of [[0, 'dbPipM'], [1, 'dbPipF']]) [...$(id).children].forEach((p, j) => p.classList.toggle('on', j < D.st[i])); renderSts(); }
   async function drain(i) { const from = shown[i], to = D.hp[i]; Sound.count(560); for (let s = 1; s <= 24; s++) { shown[i] = from + (to - from) * s / 24; setHud(); await sleep2(22); } }
   const lock = (i, v) => { const el = $(MON[i]).firstElementChild; if (v) { el.dataset.lock = 1; el.style.transform = ''; } else delete el.dataset.lock; };
   const anim = (i, kf, o) => $(MON[i]).animate(kf, Object.assign({ fill: 'forwards' }, o));
@@ -11790,6 +11809,52 @@ const DotBattle = (() => {
     Sound.click();
   }
 
+
+  // ----- 技のくわしい説明・かかっている効果(本番の「場のカードの詳しい情報」openCardInfo と同じ形) -----
+  const TIER = ['強化', '通常', '大', '特大', '極大'], TCLS = ['t-0', 't-n', 't-big', 't-huge', 't-max'];
+  const SIG_TXT = { kaji: '「止まれ。……一瞬でいい」時を止め、5つの残像で一気に斬り抜ける', xeno_body: '赤い文字盤を回して5体に分かれ、同時に斬りかかる5連撃' };
+  // 試作での技の中身(本番では describe() の文に差し替える)
+  function moveTxt(i, h) {
+    const [, pw] = MOVES[i][h], sg = sigOf(i, h);
+    if (!pw) return `次の攻撃だけ ダメージ+${Math.round(2500 * .4)}`;
+    return `${TIER[pw]}ダメージ${sg ? `・必殺技(ダメージ×1.25)` : ''}`;
+  }
+  // かかっている効果(s:札の短い字、l:一覧の長い字、k:up 強化 / down 弱体 / info お知らせ)
+  function effects(i) {
+    const st = [], add = (s, l, k) => st.push({ s, l, k });
+    if (D.st[i] >= 2) add(`あと1勝で${BREAK_NAME}`, `連勝${D.st[i]}:次に勝つと${BREAK_NAME}(相手のDFSを無視して ダメージ×2.4)`, 'up');
+    else if (D.st[i]) add(`連勝${D.st[i]}`, `連勝${D.st[i]}(3連勝で${BREAK_NAME})`, 'info');
+    if (D.buff[i]) add(`次撃+${Math.round(D.buff[i] * .4)}`, `次の攻撃だけ ダメージ+${Math.round(D.buff[i] * .4)}(当てると消える)`, 'up');
+    if (D.climax) add('あとひと刻', 'あとひと刻:どちらかのHPが25%以下。決着は目の前', 'info');
+    return st;
+  }
+  function renderSts() { for (const [i, id] of [[0, 'dbStM'], [1, 'dbStF']]) { const e = $(id); if (e) e.innerHTML = effects(i).map((x) => `<span class="sc ${x.k}">${x.s}</span>`).join(''); } }
+  // 手のボタンの中身:手・技の名前・強さ(色はカットインと同じ)
+  function renderCmd() {
+    q('.cmd').querySelectorAll('button[data-h]').forEach((b) => {
+      const h = b.dataset.h, [nm, pw] = MOVES[0][h]; b.querySelectorAll('.h, .wn, .p').forEach((e) => e.remove());
+      b.insertAdjacentHTML('beforeend', `<span class="h">${HAND[h]}</span><span class="wn">${nm}</span><span class="p ${TCLS[pw]}">${TIER[pw]}</span>`);
+    });
+  }
+  // 相手の技(1行。押すとくわしく)
+  function renderStrip() {
+    $('dbFS').innerHTML = `<span class="fsl">相手の技</span>${['rock', 'scissors', 'paper'].map((h) => { const [nm, pw] = MOVES[1][h]; return `<span class="fsi">${HAND[h]}${nm}・<i class="${TCLS[pw]}">${TIER[pw]}</i>${sigOf(1, h) ? '<i class="fsg">必殺</i>' : ''}</span>`; }).join('')}<span class="fsm">くわしく ▸</span>`;
+  }
+  function renderInfo() { renderCmd(); renderStrip(); renderSts(); }
+  // くわしい情報の画面(本番と同じ openSheet。side:0=自分、1=相手、hl:長押しした手)
+  function openInfo(side, hl) {
+    const card = side ? (CH[1].id === 'kaji' ? charById('kaji') : ENEMIES[CH[1].id]) : charById(CH[0].id), st = effects(side);
+    const acts = ['rock', 'scissors', 'paper'].map((h) => { const [nm, pw] = MOVES[side][h], sg = sigOf(side, h);
+      return `<div class="act ciact${h === hl ? ' hl' : ''}${sg ? ' sig' : ''}"><span class="ico">${HAND[h]}</span><span class="txt"><b>${HANDS[h].power}「${nm}」<i class="${TCLS[pw]}">${TIER[pw]}</i>${sg ? '<i class="ciSig">必殺技</i>' : ''}</b>${moveTxt(side, h)}</span></div>`; }).join('');
+    const sg = SIG[CH[side].id], tr = card ? traitsOf(card) : [];
+    openSheet(NAME[side], `
+      <p class="sub" style="margin:0"><span class="s-hp">HP ${Math.round(D.hp[side])} / ${D.max[side]}</span>　連勝 ${D.st[side]} / 3</p>
+      <h3>技</h3><div class="ciacts">${acts}</div>
+      ${sg ? `<h3>必殺技</h3><p><b style="color:#ffd36a">${HAND[sg.hand]}「${MOVES[side][sg.hand][0]}」</b>${SIG_TXT[CH[side].id] || ''}。この手で勝つと専用の演出で出る(${BREAK_NAME}と重なったときは${BREAK_NAME}の一撃になる)</p>` : ''}
+      <p class="sub">3連勝で${BREAK_NAME}:相手のDFSを無視して ダメージ×2.4</p>
+      <h3>特性</h3>${tr.length ? tr.map((x) => `<p><b style="color:#c9b8ff">「${escHtml(x.name)}」</b>${escHtml(x.desc)}</p>`).join('') + '<p class="sub">(この試作では まだ働きません)</p>' : '<p>なし</p>'}
+      <h3>かかっている効果</h3>${st.length ? `<ul class="stl">${st.map((x) => `<li class="${x.k}">${x.l}</li>`).join('')}</ul>` : '<p>なし</p>'}`);
+  }
   // 必殺技の手のボタンに「必殺」のロゴを貼る(自分のキャラの必殺技の手だけ)
   function markSig() {
     const cmd = q('.cmd'); cmd.querySelectorAll('.hlogo').forEach((e) => e.remove());
@@ -11852,8 +11917,10 @@ const DotBattle = (() => {
       if (!root.parentNode) $('main').appendChild(root);
       cv = q('canvas.dfx'); g = cv.getContext('2d');
       root.classList.add('on'); setP(0, 'idle'); setP(1, 'idle');
-      if (!root.dataset.framed) { root.dataset.framed = 1; q('.cmd').querySelectorAll('button').forEach((b) => frame(b, 'l')); }
-      q('.cmd').querySelectorAll('button').forEach((b) => { b.onclick = () => rally(b.dataset.h); });
+      if (!root.dataset.framed) {
+        root.dataset.framed = 1; renderInfo(); q('.cmd').querySelectorAll('button').forEach((b) => { frame(b, 'l'); bindPress(b, () => rally(b.dataset.h), () => openInfo(0, b.dataset.h)); });
+        $('dbBoxM').onclick = () => openInfo(0); $('dbBoxF').onclick = () => openInfo(1); $('dbFS').onclick = () => openInfo(1);
+      }
       addEventListener('resize', layout);
       requestAnimationFrame(() => { layout(); requestAnimationFrame(tick); });
       q('[data-demo]').onclick = async () => {
