@@ -12070,7 +12070,9 @@ if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() =
   #dotBattle.embed .scene { flex: 1 1 100%; }
   #dotBattle.embed .ui, #dotBattle.embed .start { display: none; }
   #dotBattle.embed .sts { display: none; }
-  #dotBattle .dbbrk { margin-left: 8px; font-size: 13px; font-weight: 900; letter-spacing: .06em; }
+  #dotBattle.embed .pips { margin-top: 0; }
+  /* 「BREAK!」:◇と同じ高さ・同じ大きさ(英大文字の高さ≒◇の縦の長さ 約12.7px)。--bk-y で上下を細かく合わせる */
+  #dotBattle .dbbrk { display: inline-flex; align-items: center; height: 18px; margin-left: 2px; font-size: 17px; line-height: 1; font-weight: 900; letter-spacing: .04em; transform: translateY(var(--bk-y, 2px)); }
   #battle #hands button { position: relative; overflow: visible !important; } #battle .cols, #battle .cols > .col, #battle #hands { overflow: visible; }
   #hands .hlogo { position: absolute; left: -7px; top: -12px; width: 44px; height: 44px; z-index: 6; pointer-events: none; background: url(img/dot/ui/hissatsu.webp) center/contain no-repeat; filter: drop-shadow(0 2px 3px rgba(0,0,0,.7)); }   /* 必殺技の手 */
   .signote { display: inline-block; margin-left: 6px; color: #ffb86b; font-size: .85em; }   /* 名前の札には、かかっている効果(バフ・デバフ)を出さない(オーナー決定) */
