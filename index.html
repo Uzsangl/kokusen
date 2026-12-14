@@ -2556,6 +2556,19 @@ function traitAtk(S, att, def, isBreak) {
 
 // 攻撃1回ぶんのダメージ。att / def は場に出ているカード
 // 掛け算するのは「ATK × ダメージ係数 × フィジカル係数 × DFS軽減」だけで、強化・弱体はすべてATKとDFSへの足し引き
+// ===== 必殺技(1キャラ1つ。その手で技を当てるとダメージ×1.25。オーナー決定) =====
+// プレイヤーが使えるキャラだけ(敵の ENEMIES・ボスにはない)。CPUや相手がそのキャラを使うときも効く。
+// どの手か:いちばん強い技(通常<大<特大<極大)。同じ強さが並ぶときはグー。SIG_PICK は並んだときに別の手にするキャラ
+const SIG_MUL = 1.25;
+const SIG_PICK = { p_xeno_adapt: 'scissors', g_a4: 'scissors', g_a3b: 'scissors' };   // ゼノ【適応】✌先喰い・トモシ✌灯し火・イソ✌しぶき
+function sigHandOf(card) {
+  const ch = card && (card.ch || card), acts = (card && card.actions) || (ch && ch.actions);
+  if (!ch || !acts || ch.boss || ENEMIES[ch.id]) return null;
+  if (SIG_PICK[ch.id]) return SIG_PICK[ch.id];
+  let best = null;
+  for (const h of ['rock', 'scissors', 'paper']) if (acts[h] && (!best || (acts[h].rate || 0) > (acts[best].rate || 0))) best = h;
+  return best && acts[best].rate ? best : null;
+}
 function damage(S, att, def, rate, isBreak) {
   // 特性「鏡写し」:自分のATKの代わりに、相手の今のATKで攻撃する
   if (traitOf(att, 'mirrorAtk')) trig(att, 'mirrorAtk');
@@ -2811,6 +2824,7 @@ function act(S, side, hand, log, isBreak) {
     // カジ【刻破】:奇数ラリー目の BREAK は3倍(刻破)、グーは BREAK 中2倍(噛み合えば6倍)
     const ob = isBreak && traitOf(w, 'oddBreak'), om = ob && w.turn % 2 === 1 ? ob.mul : 1, bm = isBreak && a.breakMul ? a.breakMul : 1;
     const ba = isBreak && traitOf(w, 'breakAmp'), am = ba ? ba.mul : 1;   // レイ・素顔の「素顔の刻」:BREAKはいつも2倍
+    if (sigHandOf(w) === hand) { d = Math.round(d * SIG_MUL); log(`　必殺技「${a.name}」:ダメージ×${SIG_MUL}`); }   // 必殺技
     if (om * bm * am > 1) { d = Math.round(d * om * bm * am); if (om > 1) trig(w, 'oddBreak'); if (am > 1) trig(w, 'breakAmp'); log(`　${[om > 1 && `「${ob.name}」×${om}`, bm > 1 && `「${a.name}」×${bm}`, am > 1 && `「${ba.name}」×${am}`].filter(Boolean).join('・')} → ダメージ${om * bm * am}倍`); }
     // ウロ・叛の「数え線」:同じ手を出した回数ぶん、その手の技で受けるダメージが減る
     const cl = traitOf(l, 'countLine'), cn = cl ? (l['cnt_' + hand] || 0) - (isBreak ? 0 : 1) : 0;
@@ -3516,7 +3530,7 @@ function pickBreakHand(S, side) {
   let best = HAND_KEYS[0], bestScore = -1;
   for (const h of HAND_KEYS) {
     const a = me.actions[h];
-    const d = a.rate ? damage(S, me, foe, rateOf(a, me, foe, n, true), true) : 0;
+    const d = a.rate ? Math.round(damage(S, me, foe, rateOf(a, me, foe, n, true), true) * (sigHandOf(me) === h ? SIG_MUL : 1)) : 0;   // 必殺技の×1.25も込みで倒せるか見る
     let s = Math.min(d, foe.hp) + (d >= foe.hp ? 1e6 : 0);
     if (a.heal) s += Math.min(a.heal, me.max - me.hp);
     if (a.poison) s += Math.min(a.poison * hit * POISON_RATE, foe.hp);
@@ -5216,10 +5230,12 @@ const logLater = (t) => logBuf.push(t);
 function flushLog() { logBuf.forEach(log); logBuf = []; }
 
 // ----- 描画 -----
+// 必殺技の手の説明に足す一言
+const sigNote = (card, h) => (sigHandOf(card) === h ? `<b class="signote">【必殺技】ダメージ×${SIG_MUL}</b>` : '');
 function actionList(ch, tag, cls) {
   return HAND_KEYS.map((h) => {
     const a = ch.actions[h];
-    return `<${tag} class="${cls}">${HANDS[h].icon} ${HANDS[h].power}「${a.name}」:${describe(a)}</${tag}>`;
+    return `<${tag} class="${cls}">${HANDS[h].icon} ${HANDS[h].power}「${a.name}」:${describe(a)}${sigNote(ch, h)}</${tag}>`;
   }).join('');
 }
 // 能力値を、素の値より上がっていれば↑、下がっていれば↓を付けて表示する
@@ -5394,7 +5410,7 @@ function actHtml(card, foe, h, isBreak) {
   const wd = S && wanedAct(S, card, h);   // 欠け
   if (wd && !wd.a) return { hot: false, warm: false, html: `<span class="ico">${HANDS[h].icon}</span><span class="txt"><b>${HANDS[h].power}「${a.name}」</b>欠け:勝っても技が出ない</span>` };
   if (wd) return { hot, warm, html: `<span class="ico">${HANDS[h].icon}</span><span class="txt"><b>${HANDS[h].power}「${wd.a.name}」</b>欠け→カスミの技:${describe(wd.a, 0, true)}</span>` };
-  return { hot, warm, html: `<span class="ico">${HANDS[h].icon}</span><span class="txt"><b>${HANDS[h].power}「${a.name}」</b>${describe(a, changed ? rate : 0, true)}${nul ? '(棄却:効果なし)' : ''}</span>` };
+  return { hot, warm, html: `<span class="ico">${HANDS[h].icon}</span><span class="txt"><b>${HANDS[h].power}「${a.name}」</b>${describe(a, changed ? rate : 0, true)}${nul ? '(棄却:効果なし)' : ''}${sigNote(card, h)}</span>` };
 }
 
 // 手のボタン(大きな3つ)の中身:手・技の名前・強さだけ。強さの色はカットインと同じ(赤 極大/オレンジ 特大/緑 大/青 通常/白 ダメージなし)
@@ -5407,7 +5423,8 @@ function actTile(card, foe, h, isBreak) {
   const shown = wd ? wd.a : a, r = wd ? (wd.a && wd.a.rate ? rateOf(wd.a, card, foe, card.turn + 1, isBreak) : 0) : rate;
   const tier = wd && !wd.a ? '欠け' : r ? RATE_SHORT[r] || '' : shown && shown.heal ? '回復' : 'ダメージなし';
   const tcls = wd && !wd.a ? 't-0' : TIER_CLS(r);
-  return { hot, warm, tier, tcls, name: (shown || a).name, html: `<span class="ico">${HANDS[h].icon}</span><span class="tn">${escHtml((shown || a).name)}</span><span class="tt ${tcls}">${r && !(wd && !wd.a) ? tier + 'ダメージ' : tier}</span>` };   // 手のボタンは「通常ダメージ」「大ダメージ」まで書く(相手の1行は短く)
+  const sig = sigHandOf(card) === h ? '<i class="hlogo" aria-label="必殺技"></i>' : '';   // 必殺技:左上に「必殺」のロゴ
+  return { hot, warm, tier, tcls, sig: !!sig, name: (shown || a).name, html: `${sig}<span class="ico">${HANDS[h].icon}</span><span class="tn">${escHtml((shown || a).name)}</span><span class="tt ${tcls}">${r && !(wd && !wd.a) ? tier + 'ダメージ' : tier}</span>` };   // 手のボタンは「通常ダメージ」「大ダメージ」まで書く(相手の1行は短く)
 }
 // 相手の技を1行にまとめる(押すと くわしい説明)
 function foeStrip(foe, me, isBreak) {
@@ -9256,7 +9273,7 @@ function openCharDetail(ch, back) {   // back:閉じたあとに戻る画面(ガ
     (unlocked ? '' : `<div class="sub" style="color:var(--gold)">🔒 ${unlockText(ch)}</div>`) +
     (clash ? `<div class="sub">${sameClash(ch, picked) ? '同じ人物なので、同じパーティには入れられない' : '★4以上は1パーティに1枚まで(もう入っている)'}</div>` : '') +
     (hide ? '' : (trs.length ? `<div class="cdsec"><h5>特性</h5><div class="bd">${trs.map((t) => `<div class="cdtr"><b>${escHtml(t.name)}</b><br>${t.desc}</div>`).join('')}</div></div>` : '') +
-      `<div class="cdsec"><h5>技</h5><div class="bd">${HAND_KEYS.map((h) => `<div class="cdac"><span class="h">${HANDS[h].icon}</span><div><b>${HANDS[h].power}「${escHtml(ch.actions[h].name)}」</b><small>${describe(ch.actions[h])}</small></div></div>`).join('')}</div></div>`) +
+      `<div class="cdsec"><h5>技</h5><div class="bd">${HAND_KEYS.map((h) => `<div class="cdac"><span class="h">${HANDS[h].icon}</span><div><b>${HANDS[h].power}「${escHtml(ch.actions[h].name)}」</b><small>${describe(ch.actions[h])}${sigNote(ch, h)}</small></div></div>`).join('')}</div></div>`) +
     (canToggle ? `<div class="row"><button id="cdPick" style="border-color:var(--gold);color:var(--gold);font-weight:700">${order >= 0 ? 'パーティから外す' : `${picked.length + 1}番手に入れる`}</button></div>` : '') + (back ? '<div class="row"><button id="cdBack">◀ ガチャに戻る</button></div>' : '') + `</div>`);
   if (back) $('cdBack').onclick = () => { Sound.click(); back(); };
   if (voice) $('cdVoice').onclick = (e) => { e.stopPropagation(); Sound.playVoice(ch); };
@@ -12042,7 +12059,10 @@ if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() =
   #dotBattle.embed .app { max-width: none; }
   #dotBattle.embed .scene { flex: 1 1 100%; }
   #dotBattle.embed .ui, #dotBattle.embed .start { display: none; }
-  #dotBattle.embed .sts { display: none; }   /* 名前の札には、かかっている効果(バフ・デバフ)を出さない(オーナー決定) */
+  #dotBattle.embed .sts { display: none; }
+  #battle #hands button { position: relative; overflow: visible !important; } #battle .cols, #battle .cols > .col, #battle #hands { overflow: visible; }
+  #hands .hlogo { position: absolute; left: -7px; top: -12px; width: 44px; height: 44px; z-index: 6; pointer-events: none; background: url(img/dot/ui/hissatsu.webp) center/contain no-repeat; filter: drop-shadow(0 2px 3px rgba(0,0,0,.7)); }   /* 必殺技の手 */
+  .signote { display: inline-block; margin-left: 6px; color: #ffb86b; font-size: .85em; }   /* 名前の札には、かかっている効果(バフ・デバフ)を出さない(オーナー決定) */
   #dotBattle.embed .box { cursor: pointer; clip-path: none !important; border: 1.5px solid rgba(210,180,110,.85); border-radius: 8px; }   /* 角を切ると線が途切れるので、四角でぐるっと囲う */
   body.dot-on #battle > .teams, body.dot-on #battle > .stage { display: none; }
 </style>
