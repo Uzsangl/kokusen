@@ -11646,10 +11646,12 @@ function makeDotBattle() {
   // ゼノ:✌️先喰い(背後の時計の針が先へ回り、5体の残像が同時に斬る。針が止まって「……遅い」、遅れて5発まとめて当たる)
   const SIG = { kaji: { hand: 'rock', fn: (i) => sigKaji(i) }, xeno_body: { hand: 'scissors', fn: (i) => sigZeno(i) } };
   let FROZEN = false, dials = [], shards = [];
-  const sigOf = (i, hand) => { const s = SIG[CH[i].id]; return s && s.hand === hand ? s : null; };
+  const sigOf = (i, hand) => { const s = SIG[CH[i].id]; if (s) return s.hand === hand ? s : null;
+    const d = typeof sigHandOf === 'function' && CH[i].actions && sigFxOf(CH[i]), h = d && sigHandOf({ ch: CH[i] });   // ほかのキャラ:必殺技の手(sigHandOf)で勝ったとき
+    return h && h === hand ? { hand: h, fn: (k) => (d.fn ? d.fn(k) : sigGen(k, Object.assign({ hand: h }, d))) } : null; };
   const focusAt = (x, y, s, ms) => { cam.tx = x; cam.ty = y; cam.ts = s; cam.idle = 0; cam.sp = ms ? 16 / ms : .12; };
   function flashC(c, ms = 160) { const f = document.createElement('div'); f.style.cssText = `position:absolute;inset:0;z-index:40;pointer-events:none;background:${c}`; scene().appendChild(f); f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms }).onfinish = () => f.remove(); }
-  function sub(t, col = '#fff') { const d = document.createElement('div'); d.textContent = t; d.style.cssText = `position:absolute;left:0;right:0;top:40%;z-index:41;text-align:center;font-weight:900;font-size:24px;letter-spacing:.08em;color:${col};text-shadow:0 0 12px rgba(0,0,0,.9),0 2px 0 #000;pointer-events:none`; scene().appendChild(d); d.animate([{ opacity: 0, transform: 'scale(1.3)' }, { opacity: 1, transform: 'scale(1)', offset: .15 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 1300 }).onfinish = () => d.remove(); }
+  function sub(t, col = '#fff') { const d = document.createElement('div'), fs = Math.min(24, Math.floor((W() - 24) / ([...t].length * 1.1))); d.textContent = t; d.style.cssText = `position:absolute;left:0;right:0;top:40%;z-index:41;text-align:center;font-weight:900;font-size:${fs}px;white-space:nowrap;letter-spacing:.08em;color:${col};text-shadow:0 0 12px rgba(0,0,0,.9),0 2px 0 #000;pointer-events:none`; scene().appendChild(d); d.animate([{ opacity: 0, transform: 'scale(1.3)' }, { opacity: 1, transform: 'scale(1)', offset: .15 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 1300 }).onfinish = () => d.remove(); }
   // 残像(そのキャラの絵を、指定の場所に半透明で出す)
   function ghost(i, src, x, y, o = {}) { const el = $(MON[i]), w = el.offsetWidth, im = document.createElement('img'); im.src = src;
     im.style.cssText = `position:absolute;width:${w}px;left:${x - w / 2}px;top:${y - w * .62}px;image-rendering:pixelated;pointer-events:none;z-index:5;opacity:${o.op ?? .7};filter:${o.filter || 'none'};transform:${(o.flip ? 'scaleX(-1) ' : '') + (o.tf || '')}`;
@@ -11702,7 +11704,7 @@ function makeDotBattle() {
     await sigEnd(i, ti, dmg, name);
   }
 
-  async function sigZeno(i) {
+  async function sigZeno(i, line) {
     const ti = 1 - i, A = monC(MON[i]), T = monC(MON[ti]), name = MOVES[i].scissors[0], red = '255,60,80', gw = '225,230,245';
     lock(i, 1); lock(ti, 1); setP(i, 'idle'); setP(ti, 'idle'); seqId[ti]++;
     flashC('rgba(200,0,30,.55)', 160); Sound.deepHit(); await sleep2(50);                                   // 0.00 赤く光る「ズン」
@@ -11720,7 +11722,7 @@ function makeDotBattle() {
     Sound.hit(4); Sound.tie(); world().style.filter = 'invert(1) grayscale(1) contrast(2)'; await sleep2(100); world().style.filter = '';
     dial.spd = 0; FROZEN = true; Sound.stop(); gs.forEach((im) => im.animate([{ opacity: .8 }, { opacity: 0 }], { duration: 200 }).onfinish = () => im.remove()); grayOut(true, i);   // 1.25 針が止まる
     const bx = T.x + (T.x - A.x) * .28, by = T.y + (T.y - A.y) * .28; $(MON[i]).style.transform = `translate(${bx - A.x}px,${by - A.y}px)`; $(MON[i]).style.opacity = 1;
-    await sleep2(200); focusAt(bx, by - A.h * .1, 1.7, 160); sub('……遅い', '#ffb3bd'); await sleep2(330);  // 1.45 「……遅い」
+    await sleep2(200); focusAt(bx, by - A.h * .1, 1.7, 160); sub(line || '……遅い', '#ffb3bd'); await sleep2(330);  // 1.45 「……遅い」
     FROZEN = false; grayOut(false); focusAt(T.x, T.y, 1.25, 100); seq(ti, 'heavy', 120);                  // 1.75 5発まとめて当たる
     const total = sigDmg(i, 3), part = Math.round(total / 5);
     for (let k = 0; k < 5; k++) { const ox = (Math.random() - .5) * T.w * .5, oy = (Math.random() - .5) * T.h * .4; Sound.hit(3.6); burst(T.x + ox, T.y + oy, 26, k % 2 ? red : gw, 7, { d: .45 }); slash(T.x + ox, T.y + oy, Math.random() * 6.28, T.w * 1.1, 8, gw, .25); camShake(9, 160); flashC('rgba(255,255,255,.35)', 90); bigDmg(T.x + ox * 1.5, T.y - T.h * .25 + k * 6, part, 26, '#555'); await sleep2(70); }
@@ -11732,6 +11734,167 @@ function makeDotBattle() {
     await sigEnd(i, ti, total, name);
   }
 
+  // ===== ほかのキャラの必殺技(オーナー決定:緩急をつける) =====
+  // 段:S 特上(約3秒・時が止まる)/A 上(約2秒・そのキャラだけの見せ場)/B 中(約1.5秒・溜めと小物)/C 軽(約1秒・カットインとセリフと一撃)
+  // 型:cut 斬る(突っ込んで一撃)/shot 射る(その場から光の矢)/art 術(相手のまわりに出る)。色は陣営(col)、見せ場は pre(溜め)・act(技)・hit(命中)
+  const SC = { 錨: '255,190,90', 零: '175,145,255', 矢: '215,235,255', 赤: '255,60,80', 白: '240,240,255', 金: '255,215,110' };
+  const SIG_TYPE = { 錨: 'cut', 零: 'art', 矢: 'shot' };
+  const streak = (x0, y0, x1, y1, c, lw = 6, d = .3) => slash((x0 + x1) / 2, (y0 + y1) / 2, Math.atan2(y1 - y0, x1 - x0), Math.hypot(x1 - x0, y1 - y0), lw, c, d);
+  const inward = (x, y, R, n, c, sp = 4) => { for (let k = 0; k < n; k++) { const a = Math.random() * 6.28, r = R * (.8 + Math.random() * .4); parts.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r * .6, vx: -Math.cos(a) * sp, vy: -Math.sin(a) * sp * .6, gy: 0, dr: .97, t: 0, d: .45 + Math.random() * .2, s: 2 + Math.random() * 2, tr: 2.4, c }); } };
+  const knock = (c, k = .14, deg = 10) => $(MON[c.ti]).animate([{ transform: 'none' }, { transform: `translate(${(c.T.x - c.A.x) * k}px,${(c.T.y - c.A.y) * k}px) rotate(${c.i ? -deg : deg}deg)`, offset: .3 }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  const sweep = (c, col, dir = 1, n = 8) => { for (let k = 0; k < n; k++) setTimeout(() => { const x = c.T.x + (k / (n - 1) - .5) * c.T.w * 2.4 * dir; burst(x, c.T.y + c.T.h * .25, 14, col, 5, { ang: -1.57, spread: 1.2, gy: .12, d: .5 }); ring(x, c.T.y + c.T.h * .35, c.T.w * .35, col, .35, .3, 4); }, k * 35); };
+  const ghosts3 = (c, cols, dx) => [-1, 0, 1].map((k) => ghost(c.i, $(IMG[c.i]).src, c.A.x + k * dx, c.A.y, { op: .55, life: 700, filter: `drop-shadow(0 0 8px rgb(${cols[k + 1]})) brightness(1.2)` }));
+  // 型ごとの動き(命中の直前まで)
+  const SIG_ACT = {
+    async cut(c) { seq(c.i, 'wind', 50); await sleep2(70 + c.lv * 30); seq(c.i, 'dash', 40); c.dx = (c.T.x - c.A.x) * .74; c.dy = (c.T.y - c.A.y) * .74; c.moved = true;
+      for (let k = 1; k <= 2 + c.lv; k++) setTimeout(() => { ghost(c.i, $(IMG[c.i]).src, c.A.x + c.dx * k / (3 + c.lv), c.A.y + c.dy * k / (3 + c.lv), { op: .45, life: 320, filter: `drop-shadow(0 0 6px rgb(${c.col})) brightness(1.3)` }); Sound.reel(); }, k * 28);
+      focusAt(c.T.x, c.T.y, 1.2 + c.lv * .05, 150); await anim(c.i, [{ transform: 'none' }, { transform: `translate(${c.dx}px,${c.dy}px)` }], { duration: 160 - c.lv * 10, easing: 'cubic-bezier(.6,0,1,.6)' }).finished;
+      seq(c.i, 's1', 45); slash(c.T.x, c.T.y, -.6, c.T.w * (2 + c.lv * .3), 10 + c.lv * 6, c.col, .4); if (c.lv >= 1) slash(c.T.x, c.T.y, -.6, c.T.w * 2.4, 6, '255,255,255', .3); },
+    async shot(c) { seq(c.i, 'wind', 70); ring(c.A.x, c.A.y - c.A.h * .1, c.A.w * .5, c.col, .4, .9, 3); await sleep2(160 + c.lv * 40); seq(c.i, 's1', 50); Sound.reel();
+      const x0 = c.A.x, y0 = c.A.y - c.A.h * .15; streak(x0, y0, c.T.x, c.T.y, c.col, 8 + c.lv * 3, .32); streak(x0, y0, c.T.x, c.T.y, '255,255,255', 3, .25);
+      for (let k = 1; k <= 6; k++) setTimeout(() => burst(x0 + (c.T.x - x0) * k / 6, y0 + (c.T.y - y0) * k / 6, 6, c.col, 2, { d: .3, gy: 0 }), k * 14);
+      focusAt(c.T.x, c.T.y, 1.2 + c.lv * .05, 120); await sleep2(110); },
+    async art(c) { seq(c.i, 'buff', 70); focusAt(c.T.x, c.T.y, 1.15 + c.lv * .05, 160);
+      for (let k = 0; k < 2 + c.lv; k++) { ring(c.T.x, c.T.y + c.T.h * .3, c.T.w * (1.4 - k * .25), c.col, .45, .32, 4); inward(c.T.x, c.T.y, c.T.w * 1.1, 10, c.col, 4); Sound.tick(k); await sleep2(90); }
+      seq(c.i, 's1', 50); }
+  };
+  async function sigGen(i, d) {
+    const ti = 1 - i, A = monC(MON[i]), T = monC(MON[ti]), name = MOVES[i][d.hand][0], lv = { C: 0, B: 1, A: 2, S: 3 }[d.tier] ?? 0;
+    const c = { i, ti, A, T, lv, col: d.col, col2: d.col2 || '255,255,255', name };
+    lock(i, 1); lock(ti, 1); setP(i, 'idle'); setP(ti, 'idle'); seqId[ti]++;
+    flashC(`rgba(${c.col},${.3 + lv * .15})`, 110 + lv * 40); if (lv >= 2) Sound.deepHit(); else Sound.crack(); await sleep2(40);   // 光る
+    if (lv >= 1) { focusAt(A.x, A.y - A.h * .12, 1.5 + lv * .3, 130); seq(i, 'buff', 70); Sound.secRise(0);   // 溜め(中から)
+      ring(A.x, A.y + A.h * .4, A.w * .8, c.col, .5, .3, 5); burst(A.x, A.y + A.h * .4, 14 + lv * 10, c.col, 3 + lv, { ang: -1.57, spread: 1.3, gy: -.04, d: .6, dr: .97 }); await sleep2(150 + lv * 50); }
+    if (lv >= 3) { FROZEN = true; grayOut(true, i); Sound.tick(1); camShake(4, 200); await sleep2(150); }   // 特上:時が止まる
+    if (d.pre) await d.pre(c);
+    Sound.wazaCut(lv >= 2 ? 4 : 3); await WazaCut.play(CH[i], name, d.cut || 'gold', [560, 700, 820, 900][lv], i === 1, '必殺技');   // カットイン
+    sub(d.line, d.lc || `rgb(${c.col})`); if (lv >= 2) Sound.heart(); await sleep2([180, 300, 380, 440][lv]);   // セリフ
+    if (lv >= 3) { FROZEN = false; grayOut(false); }
+    await (d.act || SIG_ACT[d.type || 'cut'])(c);   // 技
+    seq(ti, 'heavy', 130); Sound.hit(3 + lv * .5); if (lv >= 1) Sound.breakHit();   // 命中
+    if (lv >= 2) { world().style.filter = 'invert(1) grayscale(1) contrast(2)'; await sleep2(80); world().style.filter = ''; }
+    burst(T.x, T.y, 22 + lv * 16, c.col, 5 + lv * 2, { d: .6 }); ring(T.x, T.y, T.w * (1.1 + lv * .3), c.col, .5, .5, 8); if (lv >= 1) ring(T.x, T.y, T.w * 1.6, c.col2, .45, .45, 5);
+    flashC(`rgba(${c.col},${.25 + lv * .12})`, 200 + lv * 80); camShake(6 + lv * 4, 260 + lv * 120); shake(lv >= 2);
+    if (lv >= 2) { const p = toScreen(T.x, T.y); Sound.glass(); glassAt(p.x, p.y, 18 + lv * 12); }
+    if (d.hit) await d.hit(c);
+    knock(c, .1 + lv * .03, 6 + lv * 2);
+    const dmg = sigDmg(i, 3); await sleep2(160 + lv * 60);
+    seq(i, 'follow', 80);
+    const back = () => { $(MON[i]).getAnimations().forEach((x) => x.cancel()); $(MON[i]).style.opacity = 1; $(MON[i]).style.transform = ''; seqId[i]++; seqId[ti]++; setP(i, 'idle'); setP(ti, 'idle'); lock(i, 0); lock(ti, 0); };
+    if (c.moved) anim(i, [{ transform: `translate(${c.dx}px,${c.dy}px)` }, { transform: 'none' }], { duration: 320, delay: 120, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished.then(back); else setTimeout(back, 300);
+    await sigEnd(i, ti, dmg, name);
+  }
+  // キャラごとの見せ場(主要キャラ)。段・型・色・セリフ
+  const SIGFX = {
+    // 錨
+    p_kaji_shi: { tier: 'A', type: 'cut', col: '255,80,50', line: 'ここから、始める', cut: 'red',
+      pre: async (c) => { for (let k = 0; k < 3; k++) { burst(c.A.x, c.A.y + c.A.h * .4, 30, '255,90,40', 7, { ang: -1.57, spread: .9, gy: -.08, d: .6 }); Sound.lever(); await sleep2(80); } },
+      hit: async (c) => { slash(c.T.x, c.T.y, -1.45, c.T.h * 1.6, 22, '255,80,50', .45); slash(c.T.x, c.T.y, -1.45, c.T.h * 1.8, 6, '255,240,200', .35); } },
+    st_kaji_mukae: { tier: 'A', type: 'cut', col: '190,110,255', line: '迎えに行く。……一緒に来い',
+      act: async (c) => { seq(c.i, 'wind', 60); Sound.lever(); streak(c.A.x, c.A.y - c.A.h * .1, c.T.x, c.T.y, '190,110,255', 5, .5); streak(c.A.x, c.A.y - c.A.h * .1, c.T.x, c.T.y, '120,150,255', 2, .5); await sleep2(160);
+        Sound.tie(); $(MON[c.ti]).animate([{ transform: 'none' }, { transform: `translate(${(c.A.x - c.T.x) * .3}px,${(c.A.y - c.T.y) * .3}px)` }, { transform: 'none' }], { duration: 520, easing: 'ease-in-out' }); await sleep2(200);
+        await SIG_ACT.cut(c); slash(c.T.x, c.T.y, .5, c.T.w * 2.2, 8, '120,150,255', .4); } },
+    st_kaji_ima: { tier: 'A', type: 'cut', col: '255,215,110', line: '未来はいらない。今を守る',
+      pre: async (c) => { for (let k = 0; k < 4; k++) { inward(c.A.x, c.A.y - c.A.h * .1, c.A.w * 1.2, 14, '255,215,110', 3.5); Sound.click(); await sleep2(90); } ring(c.A.x, c.A.y, c.A.w * .9, '255,230,150', .5, .5, 6); },
+      hit: async (c) => { burst(c.T.x, c.T.y + c.T.h * .3, 50, '255,225,140', 9, { ang: -1.57, spread: .5, gy: -.02, d: .8 }); } },
+    st_kaji_kokuha: { tier: 'S', type: 'cut', col: '255,60,60', line: '始まりの色で、終わらせる', cut: 'red',
+      pre: async (c) => { for (const [k, cc] of [['0', '255,190,90'], ['1', '175,145,255'], ['2', '240,240,255']]) { ring(c.A.x, c.A.y - c.A.h * .1, c.A.w * (.7 + k * .25), cc, .6, .6, 5); Sound.tick(+k); await sleep2(90); } },
+      hit: async (c) => { for (const [k, cc] of [[0, '255,190,90'], [1, '175,145,255'], [2, '240,240,255']]) { slash(c.T.x, c.T.y, -.9 + k * .9, c.T.w * 2.8, 16, cc, .45); Sound.hit(4); camShake(10, 160); await sleep2(80); } const p = toScreen(W() / 2, H() / 2); glassAt(p.x, p.y, 40); flashC('rgba(255,40,40,.5)', 400); } },
+    tomari: { tier: 'B', type: 'cut', col: '255,200,90', line: '港は、わしが先に守っておる',
+      hit: async (c) => { for (let k = 0; k < 3; k++) setTimeout(() => ring(c.T.x, c.T.y + c.T.h * .4, c.T.w * (1 + k * .6), '255,210,120', .5, .25, 6), k * 80); } },
+    mio: { tier: 'B', type: 'art', col: '255,190,90', line: 'この一瞬、留め置きます',
+      pre: async (c) => { for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28; burst(c.A.x + Math.cos(a) * c.A.w * .5, c.A.y + Math.sin(a) * c.A.h * .25, 3, '255,200,110', .6, { gy: 0, d: .6 }); } await sleep2(120); },
+      hit: async (c) => { FROZEN = true; await sleep2(220); FROZEN = false; burst(c.T.x, c.T.y, 30, '255,220,150', 7); } },
+    moyai: { tier: 'B', type: 'art', col: '230,170,100', line: '逃がすかよ。舫っとけ!',
+      act: async (c) => { seq(c.i, 'wind', 60); streak(c.A.x, c.A.y - c.A.h * .1, c.T.x, c.T.y, '200,150,90', 5, .45); Sound.lever(); await sleep2(150); seq(c.i, 's1', 50); Sound.tie();
+        $(MON[c.ti]).animate([{ transform: 'none' }, { transform: `translate(${(c.A.x - c.T.x) * .2}px,${(c.A.y - c.T.y) * .2 - 20}px)` }, { transform: 'translateY(6px)' }, { transform: 'none' }], { duration: 480 }); await sleep2(320); } },
+    shio: { tier: 'B', type: 'art', col: '120,210,255', line: '戻させないわ。今のまま、治すの',
+      hit: async (c) => { sweep(c, '130,215,255', 1); } },
+    // 零
+    rei: { tier: 'S', type: 'art', col: '175,145,255', line: 'それを、負けのまま残すのか', cut: 'evil',
+      pre: async (c) => { c.dial = { x: c.A.x, y: c.A.y - c.A.h * .25, r: c.A.w * .45, rot: 0, spd: -30, a: .8, t: 0, glow: 'rgba(170,140,255,.9)' }; dials.push(c.dial); Sound.secReveal(0); await sleep2(200); },
+      act: async (c) => { await SIG_ACT.art(c); Sound.mu(); flashC('rgba(255,255,255,.95)', 420); $(MON[c.ti]).animate([{ filter: 'brightness(4) grayscale(1)' }, { filter: 'brightness(4) grayscale(1)', offset: .6 }, { filter: 'none' }], { duration: 600 }); ring(c.T.x, c.T.y, c.T.w * 2.4, '255,255,255', .6, .5, 10); await sleep2(160); if (c.dial) c.dial.out = c.dial.t; } },
+    st_rei_sugao: { tier: 'A', type: 'cut', col: '200,180,255', line: 'もう、やり直さない',
+      pre: async (c) => { burst(c.A.x, c.A.y - c.A.h * .25, 16, '175,145,255', 2, { gy: 0, d: .5 }); await sleep2(120); },
+      hit: async (c) => { slash(c.T.x, c.T.y, -.3, c.T.w * 3.4, 5, '255,255,255', .5); } },
+    hajime: { tier: 'B', type: 'art', col: '235,240,255', line: '大丈夫。痛む前に戻そう',
+      hit: async (c) => { for (let k = 0; k < 4; k++) slash(c.T.x, c.T.y + (k - 1.5) * c.T.h * .12, .15 * (k % 2 ? 1 : -1), c.T.w * 1.6, 4, '240,240,255', .5); $(MON[c.ti]).animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 300, iterations: 2 }); } },
+    st_hajime_yura: { tier: 'B', type: 'art', col: '210,200,255', line: '治すよ。……戻してでも',
+      hit: async (c) => { slash(c.T.x, c.T.y, .78, c.T.w * 2.4, 10, '240,240,255', .45); slash(c.T.x, c.T.y, -.78, c.T.w * 2.4, 10, '160,120,255', .45); } },
+    uro: { tier: 'B', type: 'art', col: '150,120,170', line: 'ひとつ。ふたつ。まだ疼くだろう',
+      hit: async (c) => { for (let k = 0; k < 3; k++) { slash(c.T.x + (k - 1) * c.T.w * .2, c.T.y + (k % 2 ? -1 : 1) * c.T.h * .1, 1 + k * .7, c.T.w * .9, 3, '200,170,220', .6); Sound.tick(k); await sleep2(70); } } },
+    st_uro_han: { tier: 'A', type: 'art', col: '120,140,230', line: '……数え終わった。次は、おまえ',
+      pre: async (c) => { for (let k = 0; k < 5; k++) { const x = c.T.x - c.T.w * .4 + k * c.T.w * .2; if (k < 4) slash(x, c.T.y - c.T.h * .45, 1.57, c.T.h * .25, 3, '150,170,255', .9); else slash(c.T.x, c.T.y - c.T.h * .45, .5, c.T.w, 3, '150,170,255', .9); Sound.tick(k); await sleep2(80); } },
+      hit: async (c) => { for (let k = 0; k < 5; k++) burst(c.T.x - c.T.w * .4 + k * c.T.w * .2, c.T.y - c.T.h * .4, 14, '150,170,255', 6); } },
+    moto: { tier: 'B', type: 'art', col: '240,235,220', line: '元に戻すだけだ。何も足さない',
+      hit: async (c) => { burst(c.T.x, c.T.y, 30, '255,250,230', 7, { ang: Math.atan2(c.A.y - c.T.y, c.A.x - c.T.x), spread: .6, gy: 0, d: .7 }); } },
+    st_moto_hakai: { tier: 'B', type: 'art', col: '160,120,255', line: '禁を破ってでも、戻す',
+      act: async (c) => { seq(c.i, 'buff', 60); for (let k = 0; k < 4; k++) { streak(c.A.x + (k - 1.5) * 8, c.A.y - c.A.h * .2, c.T.x + (k - 1.5) * 10, c.T.y, '160,120,255', 3, .5); Sound.tick(k); await sleep2(60); } seq(c.i, 's1', 50); } },
+    kasumi: { tier: 'B', type: 'cut', col: '210,190,255', line: '見えているうちに、斬っておくね',
+      act: async (c) => { burst(c.A.x, c.A.y, 30, '220,200,255', 4, { d: .5 }); $(MON[c.i]).style.opacity = 0; Sound.mu(); await sleep2(160);
+        c.dx = (c.T.x - c.A.x) * 1.22; c.dy = (c.T.y - c.A.y) * 1.22; c.moved = true; $(MON[c.i]).style.transform = `translate(${c.dx}px,${c.dy}px)`; await sleep2(40); $(MON[c.i]).style.opacity = 1; burst(c.A.x + c.dx, c.A.y + c.dy, 24, '220,200,255', 3); focusAt(c.T.x, c.T.y, 1.25, 100); seq(c.i, 's1', 45); slash(c.T.x, c.T.y, .6, c.T.w * 2.2, 12, '220,200,255', .4); } },
+    // 矢
+    tsuru: { tier: 'S', type: 'shot', col: '215,235,255', line: '当たるよ。もう見たから',
+      pre: async (c) => { slash(c.A.x, c.A.y - c.A.h * .1, 0, c.A.w * 1.6, 2, '230,240,255', .8); Sound.tie(); await sleep2(120); const gh = ghost(c.ti, $(IMG[c.ti]).src, c.T.x + c.T.w * .1, c.T.y, { op: .4, life: 700, filter: 'grayscale(1) brightness(1.6) drop-shadow(0 0 8px #cde)', flip: c.ti === 1 && !$('dbFoe').classList.contains('noflip') }); burst(c.T.x, c.T.y, 20, '220,235,255', 3); await sleep2(260); } },
+    p_tsuru_ten: { tier: 'A', type: 'shot', col: '200,170,255', line: '目を開けても、結末は同じ',
+      act: async (c) => { seq(c.i, 'wind', 70); await sleep2(180); seq(c.i, 's1', 50); for (let k = 0; k < 5; k++) { const ox = (k - 2) * c.T.w * .18; streak(c.A.x, c.A.y - c.A.h * .15, c.T.x + ox, c.T.y + Math.abs(ox) * .3, '200,170,255', 5, .32); Sound.reel(); await sleep2(30); } focusAt(c.T.x, c.T.y, 1.25, 100); await sleep2(80); } },
+    st_tsuru_kyoku: { tier: 'S', type: 'art', col: '255,70,100', col2: '230,240,255', line: '全部、あたしが決めた結末', cut: 'evil',
+      act: async (c) => { seq(c.i, 'buff', 60); for (let k = 0; k < 9; k++) { streak(c.A.x, c.A.y - c.A.h * .2, c.T.x + (Math.random() - .5) * c.T.w, c.T.y + (Math.random() - .5) * c.T.h * .6, k % 2 ? '255,80,110' : '230,240,255', 2, .7); await sleep2(25); }
+        Sound.tie(); focusAt(c.T.x, c.T.y, 1.3, 120); $(MON[c.ti]).animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-14deg) translateY(-10px)' }, { transform: 'rotate(12deg)' }, { transform: 'none' }], { duration: 420 }); await sleep2(260);
+        for (let k = 0; k < 4; k++) slash(c.T.x, c.T.y, k * .8, c.T.w * 2.4, 6, '255,80,110', .4); seq(c.i, 's1', 50); } },
+    st_tsuru_mob: { tier: 'S', type: 'art', col: '255,50,90', line: 'ほら。もう、終わらない', cut: 'evil',
+      act: async (c) => { seq(c.i, 'buff', 60); focusAt(c.T.x, c.T.y, 1.25, 160); for (let k = 0; k < 6; k++) { inward(c.T.x, c.T.y, c.T.w * (1.6 - k * .15), 22, k % 2 ? '255,60,100' : '255,190,210', 5); Sound.tick(k); await sleep2(70); }
+        $(MON[c.ti]).animate([{ transform: 'none' }, { transform: 'scaleX(-1)' }, { transform: 'none' }], { duration: 380 }); await sleep2(200); seq(c.i, 's1', 50); } },
+    haya: { tier: 'A', type: 'shot', col: '255,120,70', line: '遅い遅い、もう着いて——',
+      pre: async (c) => { ghost(c.i, $(IMG[c.i]).src, c.A.x + (c.T.x - c.A.x) * .2, c.A.y + (c.T.y - c.A.y) * .2, { op: .5, life: 500, filter: 'sepia(1) saturate(4) hue-rotate(-20deg) brightness(1.3)' }); Sound.reel(); await sleep2(100); },
+      act: async (c) => { burst(c.T.x, c.T.y, 30, '255,140,80', 6); Sound.hit(3); await SIG_ACT.shot(c); } },
+    st_haya: { tier: 'A', type: 'shot', col: '255,150,90', col2: '230,240,255', line: '待ってたよ。……今だ',
+      pre: async (c) => { for (let k = 0; k < 3; k++) { ring(c.A.x, c.A.y - c.A.h * .1, c.A.w * (.9 - k * .2), '255,170,110', .5, .9, 3); Sound.heart(); await sleep2(180); } } },
+    yajiri: { tier: 'B', type: 'shot', col: '220,235,255', line: '狙うのは、一点だけ',
+      pre: async (c) => { inward(c.T.x, c.T.y, c.T.w * 1.2, 24, '230,240,255', 5); Sound.click(); await sleep2(150); } },
+    hane: { tier: 'B', type: 'shot', col: '255,240,170', line: '追い風、来てるよ!',
+      act: async (c) => { seq(c.i, 'wind', 60); burst(c.A.x, c.A.y, 26, '255,250,220', 4, { ang: -1.57, spread: 1.6, gy: -.03, d: .8 }); await sleep2(160); seq(c.i, 's1', 50);
+        for (let k = 0; k < 3; k++) { const x = c.T.x + (k - 1) * c.T.w * .25; streak(x - 20, c.T.y - c.T.h * .9, x, c.T.y, '255,240,170', 5, .3); Sound.reel(); await sleep2(50); } focusAt(c.T.x, c.T.y, 1.2, 100); } },
+    // 敵側
+    p_tokibami: { tier: 'S', type: 'art', col: '170,100,230', line: 'おまえは来た。おまえは来る。だから、今', cut: 'evil',
+      pre: async (c) => { flashC('rgba(10,0,20,.85)', 700); for (let k = 0; k < 3; k++) dials.push({ x: c.T.x + (k - 1) * c.T.w * .7, y: c.T.y - c.T.h * (.3 + (k % 2) * .2), r: c.T.w * .22, rot: 0, spd: 60, a: .7, t: 0, glow: 'rgba(170,100,230,.9)' }); Sound.deepHit(); await sleep2(260); },
+      hit: async (c) => { dials.forEach((d) => { if (!d.out) d.out = d.t; }); burst(c.T.x, c.T.y, 60, '120,60,180', 9, { d: .8 }); } },
+    p_xeno: { fn: (i) => sigZeno(i) },
+    p_xeno_adapt: { fn: (i) => sigZeno(i, 'その手は、もう覚えた') },
+    g_z5: { tier: 'S', type: 'cut', col: '255,60,80', col2: '175,145,255', line: '戻れないなら、跳べばいい', cut: 'evil',
+      act: async (c) => { seq(c.i, 'dash', 40); c.dx = (c.T.x - c.A.x) * .74; c.dy = (c.T.y - c.A.y) * .74; c.moved = true;
+        for (let k = 1; k <= 10; k++) { ghost(c.i, $(IMG[c.i]).src, c.A.x + c.dx * k / 10, c.A.y + c.dy * k / 10, { op: .5, life: 500, filter: 'grayscale(1) brightness(1.3) drop-shadow(0 0 6px rgba(255,60,80,.9))' }); Sound.click(); await sleep2(22); }
+        $(MON[c.i]).style.transform = `translate(${c.dx}px,${c.dy}px)`; focusAt(c.T.x, c.T.y, 1.3, 100); seq(c.i, 's1', 45); slash(c.T.x, c.T.y, -.6, c.T.w * 2.8, 16, '255,60,80', .45); slash(c.T.x, c.T.y, .6, c.T.w * 2.4, 8, '175,145,255', .4); } },
+    st_zeno_musu: { tier: 'A', type: 'art', col: '255,70,80', col2: '210,160,110', line: 'もう、ほどかせねえ', cut: 'evil',
+      hit: async (c) => { for (let k = 0; k < 4; k++) { slash(c.T.x, c.T.y, k * .79, c.T.w * 1.5, 5, k % 2 ? '210,160,110' : '255,70,80', .55); await sleep2(40); } Sound.tie(); ring(c.T.x, c.T.y, c.T.w * .5, '255,90,90', .4, .6, 8); } },
+    st_zeno_saka: { tier: 'A', type: 'art', col: '255,70,80', col2: '90,110,220', line: '満ちたまま、引かせない', cut: 'evil',
+      hit: async (c) => { sweep(c, '110,130,240', -1, 10); } },
+    st_zeno_kake: { tier: 'A', type: 'cut', col: '255,70,80', col2: '240,240,255', line: '欠けたところから、斬るね', cut: 'evil',
+      pre: async (c) => { ring(c.A.x + c.A.w * .15, c.A.y - c.A.h * .35, c.A.w * .4, '240,240,255', .7, 1, 6); ring(c.A.x + c.A.w * .3, c.A.y - c.A.h * .35, c.A.w * .3, '255,70,80', .7, 1, 4); await sleep2(160); },
+      act: async (c) => { await SIGFX.kasumi.act(c); slash(c.T.x, c.T.y, -.6, c.T.w * 2.4, 10, '255,70,80', .4); } },
+    q_kasane: { tier: 'A', type: 'art', col: '255,190,90', col2: '175,145,255', line: '重なった。重なる。もう、重なっていた',
+      pre: async (c) => { ghosts3(c, ['175,145,255', '255,190,90', '240,240,255'], c.A.w * .25); Sound.secReveal(0); await sleep2(200); },
+      hit: async (c) => { [['175,145,255', -.9], ['255,190,90', 0], ['240,240,255', .9]].forEach(([cc, a]) => slash(c.T.x, c.T.y, a - .3, c.T.w * 2.4, 12, cc, .45)); } },
+    st_mobius: { tier: 'S', type: 'art', col: '255,50,80', col2: '255,200,120', line: 'おかえりなさい。輪の中へ', cut: 'evil',
+      pre: async (c) => { q('.bg').animate([{ filter: 'hue-rotate(0) brightness(.6)' }, { filter: 'hue-rotate(-40deg) brightness(.4) saturate(2)' }, { filter: 'none' }], { duration: 1600 }); for (const [k, cc] of [[0, '255,190,90'], [1, '175,145,255'], [2, '240,240,255']]) { ring(c.T.x, c.T.y, c.T.w * (1.2 + k * .4), cc, .8, .35, 5); await sleep2(90); } },
+      hit: async (c) => { $(MON[c.ti]).animate([{ opacity: 1 }, { opacity: .15 }, { opacity: .8 }, { opacity: .2 }, { opacity: 1 }], { duration: 700 }); for (let k = 0; k < 5; k++) inward(c.T.x, c.T.y, c.T.w * 1.8, 20, k % 2 ? '255,60,90' : '255,220,160', 6); } },
+    // ★4(中)
+    p_awai: { tier: 'B', line: 'ここに、縫い止めておくね' }, k_isami: { tier: 'B', line: '勇み足でも、前へ!' }, k_setsuna: { tier: 'B', line: '……まだ、行かないで' },
+    k_osore: { tier: 'B', line: 'こ、来ないで……!' }, k_utsuro: { tier: 'B', line: '……何も、ない', col: '200,200,215' }, g_a4: { tier: 'B', line: 'この灯は、消させない' },
+    g_z4: { tier: 'B', line: '映るのは、おまえ自身だ' }, g_y4: { tier: 'B', line: '流れ星に、願いな' },
+    // 軽
+    yugake: { line: '狙いは、外さない' }, k_hare: { line: '晴れ間を、照らすよ!' }, k_yuragi: { line: '迷ったまま、打つ!' }, k_urei: { line: '……晴れないね、お互い' },
+    q_emo: { line: 'ぎゅーってしてあげる!' }, q_rizu: { line: '以上、証明終了' },
+    g_a1: { line: '通さねえ!' }, g_a2: { line: '沈めぇ……!' }, g_a3a: { line: '旗のもとに、つなげ!' }, g_a3b: { line: '波しぶき、浴びな!' }, g_a3c: { line: '叩き割る!' },
+    g_z1: { line: '空っぽで、十分だ' }, g_z2: { line: '砂よ、止まれ' }, g_z3a: { line: '白紙に、送ってあげる' }, g_z3b: { line: 'まだだ、まだ倒れん!' }, g_z3c: { line: '一緒に、落ちよう?' },
+    g_y1: { line: '当たれっ!' }, g_y2: { line: '先手、もらった!' }, g_y3a: { line: '鳴れ、鏑矢!' }, g_y3b: { line: '……そこ' }, g_y3c: { line: '全部、撃ち込む!' }
+  };
+  // 表にないところは陣営で決める(段 C・陣営の型と色)
+  function sigFxOf(ch) {
+    const d = SIGFX[ch.id]; if (!d) return null; if (d.fn) return d;
+    const f = ch.faction, col = d.col || SC[f] || '200,200,215', type = d.type || SIG_TYPE[f] || 'art';
+    return Object.assign({ tier: 'C' }, d, { col, type });
+  }
   // 得意な手。移動・命中・戻りまでをここで演じ、ダメージ計算は通常技と共有する。
   async function signature(i, A, T, isBreak) {
     const ti = 1 - i, kaji = CH[i].id === 'kaji';
