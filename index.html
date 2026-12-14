@@ -11986,7 +11986,7 @@ function makeDotBattle() {
     },
     // ===== 本物の試合に埋め込む(上半分の舞台だけ。下の手のボタンなどは本番のまま) =====
     embOpen(host, before, ext) {
-      EMB = ext; root.classList.add('embed', 'on');
+      EMB = ext; EMB.brk = [false, false]; root.classList.add('embed', 'on');
       if (root.parentNode !== host) host.insertBefore(root, before);
       cv = q('canvas.dfx'); g = cv.getContext('2d');
       $('dbBoxM').onclick = () => openCardInfo(0); $('dbBoxF').onclick = () => openCardInfo(1);
@@ -11996,6 +11996,7 @@ function makeDotBattle() {
     embClose() { root.classList.remove('on'); },
     // 場のカードをつなぐ:id はコマの名前(img/dot/<id>_…)。絵のマスの動き・透明度も元に戻す
     embBind(i, ch, dot, card, t) {
+      if (!EMB.brk) EMB.brk = [false, false];
       CH[i] = ch; NAME[i] = nameOf(card); SHEET[i] = mkSheet(dot, i ? 'f' : 'b'); preload(SHEET[i]);
       MOVES[i] = Object.fromEntries(['rock', 'scissors', 'paper'].map((h) => [h, [card.actions[h].name, 1]]));
       const el = $(MON[i]); el.getAnimations().forEach((a) => a.cancel()); el.style.opacity = ''; el.style.transform = ''; lock(i, 0);
@@ -12005,12 +12006,21 @@ function makeDotBattle() {
     // HPの札を本物の値に合わせる(減ったときはゲージが減っていく)
     embHud(i, card, t, now) {
       const box = $(i ? 'dbBoxF' : 'dbBoxM'); box.querySelector('.nm').textContent = nameOf(card); box.querySelector('.lv').textContent = `${card.ch.faction || ''} ★${rarityOf(card.ch)}`;
-      D.max[i] = card.max; D.st[i] = Math.min(t.streak, 3); const was = D.hp[i]; D.hp[i] = Math.max(0, card.hp);
+      if (t.breakReady) EMB.brk[i] = true;   // BREAKがたまった:技を打つまで◇3つ+「BREAK!」のまま
+      D.max[i] = card.max; D.st[i] = EMB.brk[i] ? 3 : Math.min(t.streak, 3); const was = D.hp[i]; D.hp[i] = Math.max(0, card.hp);
+      this.embBrk(i);
       if (now || shown[i] === D.hp[i]) { shown[i] = D.hp[i]; setHud(); } else if (was !== D.hp[i] || shown[i] !== D.hp[i]) drain(i);
+    },
+    // 「BREAK!」の虹の文字(連勝の◇の右)
+    embBrk(i) {
+      const pp = $(i ? 'dbPipF' : 'dbPipM'); if (!pp) return;
+      let b = pp.parentNode.querySelector('.dbbrk'); if (!b) { b = document.createElement('span'); b.className = 'dbbrk break'; b.textContent = `${BREAK_NAME}!`; pp.after(b); }
+      b.style.display = EMB.brk[i] ? '' : 'none';
     },
     // 勝った側の動き(技名のカットイン・ダメージの数字・HPの計算は本番がする)。pw:0 ダメージなし・1 通常〜4 極大
     async embMove(i, hand, pw, isBreak, dmg) {
       EMB.dmg = dmg;
+      if (isBreak && EMB.brk[i]) { EMB.brk[i] = false; D.st[i] = 0; setHud(); this.embBrk(i); }   // BREAKの技を打った瞬間に◇が0個に戻る
       const ti = 1 - i, A = monC(MON[i]), T = monC(MON[ti]);
       if (sigOf(i, hand)) { MOVES[i][hand][1] = 3; await sigOf(i, hand).fn(i); return; }   // 必殺技はBREAK中でも専用の演出(オーナー決定)
       focus(KEY[i], 1.22, 180); await sleep2(160); lock(i, 1);
@@ -12060,6 +12070,7 @@ if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() =
   #dotBattle.embed .scene { flex: 1 1 100%; }
   #dotBattle.embed .ui, #dotBattle.embed .start { display: none; }
   #dotBattle.embed .sts { display: none; }
+  #dotBattle .dbbrk { margin-left: 8px; font-size: 13px; font-weight: 900; letter-spacing: .06em; }
   #battle #hands button { position: relative; overflow: visible !important; } #battle .cols, #battle .cols > .col, #battle #hands { overflow: visible; }
   #hands .hlogo { position: absolute; left: -7px; top: -12px; width: 44px; height: 44px; z-index: 6; pointer-events: none; background: url(img/dot/ui/hissatsu.webp) center/contain no-repeat; filter: drop-shadow(0 2px 3px rgba(0,0,0,.7)); }   /* 必殺技の手 */
   .signote { display: inline-block; margin-left: 6px; color: #ffb86b; font-size: .85em; }   /* 名前の札には、かかっている効果(バフ・デバフ)を出さない(オーナー決定) */
