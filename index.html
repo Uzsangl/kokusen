@@ -12065,17 +12065,20 @@ if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() =
   .signote { display: inline-block; margin-left: 6px; color: #ffb86b; font-size: .85em; }   /* 名前の札には、かかっている効果(バフ・デバフ)を出さない(オーナー決定) */
   #dotBattle.embed .box { cursor: pointer; clip-path: none !important; border: 1.5px solid rgba(210,180,110,.85); border-radius: 8px; }   /* 角を切ると線が途切れるので、四角でぐるっと囲う */
   body.dot-on #battle > .teams, body.dot-on #battle > .stage { display: none; }
+  body.match-over #battle > .cols, body.match-over #dotParty, body.match-over #hands::after { display: none; }   /* 決着のあとは手のボタンの欄をしまう(スクロールしなくてもボタンが見える) */
   /* パーティの様子(ドット絵のときは上の欄を隠すので、ここにまとめる):相手とあなたの3人・HP・倒れたか・場の特性 */
   #dotParty { display: none; margin: 0 0 6px; padding: 6px 8px; border: 1px solid #f0c04055; border-radius: 10px; background: #0b0e22cc; }
   body.dot-on #dotParty { display: block; }
   body.dot-on #traitYou, body.dot-on #traitCpu { display: none; }
-  #dotParty .pr { display: flex; align-items: center; gap: 6px; }
-  #dotParty .pr + .pr { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #f0c04033; }
-  #dotParty .lb { flex: none; width: 3.2em; font-size: .68rem; font-weight: 800; color: #f0c040; line-height: 1.2; }
-  #dotParty .lb small { display: block; color: #c9b8ff; font-weight: 700; }
+  #dotParty .prs { display: flex; gap: 8px; }
+  #dotParty .pr { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; }
+  #dotParty .pr + .pr { padding-left: 8px; border-left: 1px dashed #f0c04044; }
+  #dotParty .pr .tr { flex: 1 1 100%; }
+  #dotParty .lb { flex: 1 1 100%; font-size: .7rem; font-weight: 800; color: #f0c040; line-height: 1.2; white-space: nowrap; }
+  #dotParty .lb small { margin-left: 6px; color: #c9b8ff; font-weight: 700; }
   #dotParty .mem { display: flex; gap: 4px; flex: none; }
-  #dotParty .m { position: relative; display: block; width: 38px; cursor: pointer; text-align: center; }
-  #dotParty .m .cico { width: 34px; height: 34px; border-radius: 8px; display: block; margin: 0 auto; }
+  #dotParty .m { position: relative; display: block; width: 32px; cursor: pointer; text-align: center; }
+  #dotParty .m .cico { width: 30px; height: 30px; border-radius: 8px; display: block; margin: 0 auto; }
   #dotParty .m.on .cico { outline: 2px solid #f0c040; outline-offset: 1px; }
   #dotParty .m.ko { opacity: .38; filter: grayscale(1); }
   #dotParty .m.ko::after { content: '✕'; position: absolute; left: 0; right: 0; top: 4px; font-size: 1.3rem; font-weight: 900; color: #ff6b6b; text-shadow: 0 0 4px #000; }
@@ -12083,7 +12086,7 @@ if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() =
   #dotParty .m .hb i { display: block; height: 100%; background: #46d17a; }
   #dotParty .m .hb i.mid { background: #e8c040; } #dotParty .m .hb i.low { background: #e05050; }
   #dotParty .m.hid .cico { visibility: hidden; } #dotParty .m.hid::before { content: '？'; position: absolute; left: 0; right: 0; top: 6px; font-weight: 900; color: #889; }
-  #dotParty .tr { flex: 1; min-width: 0; font-size: .7rem; line-height: 1.3; cursor: pointer; color: #dde; }
+  #dotParty .tr { flex: 1; min-width: 0; font-size: .66rem; line-height: 1.3; cursor: pointer; color: #dde; }
   #dotParty .tr b { color: #fff; }
 </style>
 <script>
@@ -12123,9 +12126,11 @@ function dotPartyRow(i) {
 function dotParty() {
   let el = $('dotParty');
   if (!el) { el = document.createElement('div'); el.id = 'dotParty'; $('battle').insertBefore(el, document.querySelector('#battle > .cols')); el.onclick = (e) => { const m = e.target.closest('[data-dp]'), tr = e.target.closest('[data-dt]'); if (m) { const [i, j] = m.dataset.dp.split(':').map(Number), c = S.teams[i].cards[j]; if (c && !m.classList.contains('hid')) openCharDetail(c.ch); } else if (tr) openCardInfo(+tr.dataset.dt); }; }
-  el.innerHTML = dotPartyRow(1) + dotPartyRow(0);
+  el.innerHTML = `<div class="prs">${dotPartyRow(0)}${dotPartyRow(1)}</div>`;   // 横一列:左=あなた・右=相手
 }
 function dotSync(view) {
+  const over = !!(S && S.over && !S.spectate && !$('battle').classList.contains('hidden'));
+  if (over !== document.body.classList.contains('match-over')) { document.body.classList.toggle('match-over', over); if (over) setTimeout(() => { const f = document.querySelector('#battle .foot'); if (f && f.getBoundingClientRect().bottom > innerHeight) f.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, 200); }
   const cs = view || (S ? [active(S.teams[0]), active(S.teams[1])] : []), use = dotUsable(cs);
   if (use !== DOTX.on) { DOTX.on = use; document.body.classList.toggle('dot-on', use); if (use) { dotDb().embOpen($('battle'), $('result'), { dmg: 0, effects: (i) => statusList(S.teams[i], DOTX.bound[i] || active(S.teams[i])).map((x) => ({ s: x.s, k: x.k })) }); DOTX.bound = [null, null]; } else if (DOTX.db) DOTX.db.embClose(); }
   if (!use) return;
