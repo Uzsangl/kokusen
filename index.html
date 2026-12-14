@@ -398,6 +398,7 @@
   #battle .foot.endfoot { flex-wrap: wrap; }
   #battle .foot.endfoot #rematch, #battle .foot.endfoot #retry, #battle .foot.endfoot #toQuest { flex: 1 1 100%; min-height: 3.2rem; font-size: 1rem; font-weight: 800; }
   #battle .foot.endfoot #rematch { order: 1; color: var(--gold); } #battle .foot.endfoot #retry { order: 2; } #battle .foot.endfoot #toQuest { order: 3; }
+  #battle .foot.endfoot #nextStage { order: 0; flex: 1 1 100%; min-height: 3.4rem; font-size: 1.05rem; font-weight: 900; color: #1a1300; background: linear-gradient(#ffe08a, #e0a83a) !important; }   /* 勝ったら一番上に「次へ」 */
   #battle .foot.endfoot #chain { order: 0; flex: 1 1 100%; } #battle .foot.endfoot #logBtn { order: 4; flex: 1 1 100%; }
 
   /* ===== ソロの地図 ===== */
@@ -443,7 +444,21 @@
   #battle #hands .tn { font-weight: 800; color: var(--text); font-size: .8rem; line-height: 1.2; }
   #battle #hands .tt { font-weight: 800; font-size: .78rem; }
   #battle #hands button::after { display: none; }
-  #battle #hands::after { content: '押して出す・長押しで技のくわしい説明'; grid-column: 1 / -1; text-align: center; font-size: .68rem; color: var(--sub); margin-top: -4px; }
+  /* 「押して出す・長押しで…」の一言はなくした(画面の大きさを変えないため。詳しくは長押しで開いた人にだけ) */
+  body.in-battle #bgmCredit { display: none; }
+  #select .cgrid { grid-template-columns: repeat(5, 1fr); gap: 5px; }   /* キャラ選択:1行5人(スクロールを減らす) */
+  #select .ctile { padding: 4px 1px 3px; font-size: .62rem; }
+  #select .ctile .cico { max-width: 58px; }
+  #select .picks button { display: flex; align-items: center; gap: 5px; min-height: 0; padding: 4px 6px; font-size: .72rem; text-align: left; }   /* 1番手〜3番手は横並びで背を低く */
+  #select .picks button b { font-size: .6rem; white-space: nowrap; }
+  #select .picks .cico { width: 28px; height: 28px; flex: none; }
+  #select h2 #bonusNote { display: inline; margin: 0 0 0 8px !important; font-size: .7rem; font-weight: 400; min-height: 0; }   /* 陣営ボーナスは見出しの横に(1行へらす) */
+  #select #factions { margin: 0 0 6px; } #select #factions button { padding-top: 6px; padding-bottom: 6px; }
+  #select .picks button { white-space: nowrap; overflow: hidden; }
+  #bonusNote .bn-i { cursor: pointer; color: var(--sub); text-decoration: underline dotted; }
+  header .seltop { margin: 0 0 0 auto; } header .seltop > span { display: none; } header #toTitle { display: none; }   /* 丸いボタンはロゴの横 */
+  body.in-battle header .seltop, body.on-title header .seltop { display: none; }
+  .acct .who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* ログインの案内は1行 */   /* 曲のクレジットは設定の「クレジット」にある */
   .t-max { color: #ff5a5a; } .t-huge { color: #ffa94d; } .t-big { color: #5be38a; } .t-n { color: #6ab0ff; } .t-0 { color: #d8dbe8; }
   #cpuActs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: .7rem; color: var(--sub); background: rgba(255,255,255,.04); border: 1px dashed rgba(255,255,255,.18); border-radius: 10px; padding: 6px 8px; cursor: pointer; position: relative; z-index: 6; }
   #battle #cpuActs { flex-direction: row; justify-content: flex-start; text-align: left; }
@@ -1456,6 +1471,7 @@
       <button id="logBtn">ログを見る</button>
       <button id="resign" class="resign">リタイア</button>
       <button id="tutNext" class="hidden">次はストーリーへ ▶</button>
+      <button id="nextStage" class="hidden">次のステージへ ▶</button>
       <button id="rematch" class="hidden">再戦する</button>
       <button id="retry" class="hidden">キャラ選択に戻る</button>
       <button id="toQuest" class="hidden">クエスト選択に戻る</button>
@@ -5477,6 +5493,9 @@ function render(view) {
   if (!S.tutEnded) { const solo = MODE === 'solo' && !(S.stage && S.stage.lt), endOk = S.over && !S.spectate && !PVP.on && !S.botFree && !S.coop;
     $('rematch').classList.toggle('hidden', !(endOk && (solo || MODE === 'cpu')));
     $('toQuest').classList.toggle('hidden', !(endOk && solo));
+    const nxs = endOk && solo && S.winner === 0 && !S.stage.chainOnly && !chainNext ? nextStageOf(S.stage) : null;
+    $('nextStage').classList.toggle('hidden', !nxs);
+    if (nxs) $('nextStage').textContent = `次へ:${nxs.st.name} ▶`;
     document.querySelector('#battle .foot').classList.toggle('endfoot', endOk && (solo || MODE === 'cpu')); }
   $('ltBack').classList.toggle('hidden', !S.over || !!S.spectate || !(S.stage && S.stage.lt));   // ブレイクラッシュ:「もう一度挑む」のほかに、一覧へ戻る道
   $('retry').textContent = S && S.stage && S.stage.lt ? 'もう一度挑む' : MODE === 'pvp' && PVP.rank ? (PVP.rank.over ? 'ランク戦を終える' : '次の試合へ') : 'キャラ選択に戻る';
@@ -7977,7 +7996,8 @@ function mountTop(panel) {
     bn = document.createElement('div'); bn.id = 'pageBanner'; bn.innerHTML = '<button class="pbBack" aria-label="もどる">◀</button><span></span>';
     bn.querySelector('.pbBack').onclick = () => ($('select').dataset.step === 'pick' && !$('select').classList.contains('hidden') ? $('toMenu') : $('toTitle')).click();   // キャラ選択ではキャラ選択の「戻る」、ほかは上の「もどる」と同じ
   }
-  into.prepend(bn); into.prepend(acct); into.prepend(top);
+  into.prepend(bn); into.prepend(acct);
+  const hd = document.querySelector('body > header, header'); if (hd && top.parentNode !== hd) hd.appendChild(top);   // 丸いボタンはロゴの横(1行へらす)
   bn.style.setProperty('--pbx', getComputedStyle(panel).paddingLeft);
   const t = [].concat(pageTitle(panel));   // [ひとつ前, いま] か [いま]
   bn.querySelector('span').innerHTML = t.length > 1 ? `<i>${escHtml(t[0])}</i><em>-</em>${escHtml(t[1])}` : escHtml(t[0]);
@@ -8156,7 +8176,7 @@ const SOLO_MAPS = {
     e: [['s', 'a1'], ['s', 'z1'], ['s', 'y1'], ['a1', 'a2'], ['a2', 'a3'], ['z1', 'z2'], ['z2', 'z3'], ['y1', 'y2'], ['y2', 'y3'], ['a3', 't4'], ['z3', 't4'], ['y3', 't4'],
       ['t4', 'k4'], ['k4', 'k5', 'chain', '勝つとそのまま続けて'], ['t4', 'x5'], ['x5', 'rush']],
     order: ['a1', 'z1', 'y1', 'a2', 'z2', 'y2', 'a3', 'z3', 'y3', 't4', 'k4', 'k5', 'x5', 'rush'] },
-  advance: { title: '刻の回廊', sub: 'アドバンス・すべてのキャラが使える', h: 740, fmt: 'advance',
+  advance: { title: '刻の回廊', sub: 'アドバンス・すべてのキャラが使える', h: 740, squeeze: 0.92, fmt: 'advance',
     roads: [['刻喰い', 48, 58], ['鏡', 136, 58], ['流星', 224, 58], ['灯と天眼', 312, 58]],
     n: { r1_2: [48, 120], r1_3: [48, 250], r1_4: [48, 380], r1_5: [48, 510], r2_2: [136, 120], r2_3: [136, 250], r2_4: [136, 380], r2_5: [136, 510],
       r3_2: [224, 120], r3_3: [224, 250], r3_4: [224, 380], r3_5: [224, 510], r4_2: [312, 120], r4_3: [312, 250], r4_4: [312, 380], r4_5: [312, 510], xs5: [120, 650] },
@@ -8189,8 +8209,11 @@ function mapFace(st) {
   const star = (st.feature && fs.find((f) => f.id === st.feature)) || fs.filter((f) => f.boss).pop() || fs[fs.length - 1];
   return star ? iconHtml(star, 'md') : '';
 }
+const MAP_SQUEEZE = 0.78;   // 地図の縦の詰め具合(スクロールを減らす。データの位置はそのまま、描くときだけ縦を縮める)
 function renderSoloMap(f) {
-  const M = SOLO_MAPS[f], ids = Object.keys(M.n), S0 = {};
+  const M0 = SOLO_MAPS[f], K = M0.squeeze || MAP_SQUEEZE;
+  const M = { ...M0, h: Math.round(M0.h * K), n: Object.fromEntries(Object.entries(M0.n).map(([id, [x, y]]) => [id, [x, Math.round(y * K)]])), roads: (M0.roads || []).map(([t, x, y]) => [t, x, Math.round(y * K)]) };
+  const ids = Object.keys(M.n), S0 = {};
   ids.forEach((id) => { S0[id] = mapState(id, M); });
   const nx = M.order.find((id) => S0[id] === 'open'); if (nx) S0[nx] = 'next';
   const left = ids.filter((id) => S0[id] !== 'done' && S0[id] !== 'hide').length;
@@ -8219,6 +8242,25 @@ function renderSoloMap(f) {
   const nb = nx && $('groupBtns').querySelector(`[data-mid="${nx}"]`); if (nb) setTimeout(() => nb.scrollIntoView({ block: 'center', behavior: 'smooth' }), 150);   // 「次はここ」まで動かす
 }
 // 地図のステージを押したとき:説明と「挑む」
+// 勝ったあとの「次のステージへ」:地図の「次はここ」のステージ(いま勝ったステージとちがうもの)
+function nextStageOf(st) {
+  const k = st && mapKeyOf(st.id); if (!k) return null;
+  const M = SOLO_MAPS[k], id = M.order.find((i) => mapState(i, M) === 'open');
+  return id && id !== st.id ? { st: STAGES.find((x) => x.id === id), key: k } : null;
+}
+// 同じパーティのまま次のステージへ。パーティがそのステージで使えないとき(決まりがある・区分けがちがう)は、キャラ選択で止める
+function goNextStage() {
+  const nx = nextStageOf(S && S.stage); if (!nx || !nx.st) return;
+  const ids = (LAST_MATCH && LAST_MATCH.mine ? LAST_MATCH.mine : S.teams[0].cards.map((c) => c.ch)).map((c) => c.id);
+  clearTimeout(tickTimer); Sound.click(); Bgm.play('menu');
+  $('battle').classList.add('hidden'); $('select').classList.remove('hidden'); document.body.classList.remove('in-battle');
+  const st = nx.st, M = SOLO_MAPS[nx.key];
+  openSolo(M.fmt, nx.key === 'advance' ? st.corridor : stageGroup(st)); SOLO.stage = st.id; try { localStorage.setItem('kokusen.stage', st.id); } catch (e) { /* 保存できなくても動く */ }
+  renderStages(); goPickNow();
+  picked = ids.filter((id) => charById(id) && charUnlocked(charById(id))); renderSelect();
+  const free = !(st.need || st.ban || st.solo1 || st.lastFix);
+  if (free && picked.length === TEAM_SIZE && !$('start').disabled) $('start').click();   // そのまま始められるときは1タップで始める
+}
 function mapStage(id, f, s0) {
   const st = STAGES.find((x) => x.id === id), M = SOLO_MAPS[f]; if (!st) return;
   if (s0 === 'hide') { openSheet('？？？', '<p class="sub">刻の回廊★★★★★「巻き戻らぬ刻」に勝つと、ときどき、このまま続けて挑める相手が現れる。</p>'); return; }
@@ -8806,7 +8848,7 @@ function renderAcct() {
     ? acctBoard(p)
     : ACC.session
       ? `<span class="who">ログイン中(読み込んでいます…)</span><button id="accOpen">アカウント</button>`
-      : `<span class="who">ログインすると、クリア記録とレーティングを保存できます(${SHARD_IC}${shardCount()})</span><button id="accOpen">ログイン</button>`;
+      : `<span class="who">ログインで記録とレートを保存 ${SHARD_IC}${shardCount()}</span><button id="accOpen">ログイン</button>`;
   $('accOpen').onclick = () => accOpen();
 }
 const ACC_LEGAL = '<p class="sub" style="margin-top:12px"><a href="terms.html" target="_blank" rel="noopener" style="color:var(--gold)">利用規約</a> ・ <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--gold)">プライバシーポリシー</a> ・ <a href="https://x.com/kokusenofficial" target="_blank" rel="noopener" style="color:var(--gold)">通報・お問い合わせ(X)</a> ・ <a href="https://line.me/ti/g2/-5DyDGVxiRfsG2cihgbqj2cae0sPVaB6C-ZtPA" target="_blank" rel="noopener" style="color:var(--gold)">公式オープンチャット(LINE)</a></p>';
@@ -10576,7 +10618,8 @@ function renderSelect() {
   const fb = factionBonus(picked.map((id) => charById(id)));
   $('bonusNote').innerHTML = fb
     ? `<b style="color:var(--gold)">陣営ボーナス発動:${fb.faction}の3枚で、全員に${fb.text}</b>`
-    : `陣営ボーナス:同じ陣営で3枚そろえると全員に効果(錨 ${FACTION_BONUS['錨'].text} / 零 ${FACTION_BONUS['零'].text} / 矢 ${FACTION_BONUS['矢'].text})`;
+    : `<span class="bn-i" id="bonusMore">陣営ボーナス ⓘ</span>`;   // くわしくは押した人にだけ
+  if ($('bonusMore')) $('bonusMore').onclick = () => openSheet('陣営ボーナス', `<p>同じ陣営で3枚そろえると、全員に効果。</p><ul class="rb sm"><li>錨:${FACTION_BONUS['錨'].text}</li><li>零:${FACTION_BONUS['零'].text}</li><li>矢:${FACTION_BONUS['矢'].text}</li></ul>`);
   // 陣営のボタン(その陣営から選んだ枚数も出す)
   if (!$('factions').children.length) {
     FACTIONS.forEach((f) => {
@@ -11105,6 +11148,7 @@ function init() {
     setStep('menu'); showNewTitles();
   };
   $('rematch').onclick = () => { Sound.click(); retryMatch(); };
+  $('nextStage').onclick = () => goNextStage();
   $('tutNext').onclick = () => { Sound.click(); tutLeave(true); };   // チュートリアルのあと:第一章の地図へ
   $('tutSkip').onclick = () => { Sound.click(); if (S && S.tutorial) tutLeave(false); else { TUT_GUIDE = null; $('tutTip').classList.add('hidden'); $('tutSkip').classList.add('hidden'); } };   // 同じパーティ・同じ相手で、もう一度
   $('toQuest').onclick = () => {   // ステージ(地図)・陣営の選択に戻る
@@ -12158,6 +12202,8 @@ function dotSync(view) {
   });
 }
 const DOT_PW = (rate, dmg) => (!dmg ? 0 : rate >= RATE.max ? 4 : rate >= RATE.huge ? 3 : rate >= RATE.big ? 2 : 1);
+// キャラ選択:陣営ボーナスの一言を、見出し「出す順に3枚選ぶ」の横に移す(1行へらす)
+{ const h = $('pickTitle') && $('pickTitle').parentNode, bn = $('bonusNote'); if (h && bn) h.appendChild(bn); }
 // 画面の描き直しのたびに、舞台も合わせる
 { const f0 = render; render = function (view) { f0(view); try { dotSync(view); } catch (e) { console.error(e); } }; }
 // 出した手:両方の頭の上に手を出す。あいこならぶつかり合い
