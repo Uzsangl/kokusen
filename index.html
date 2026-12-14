@@ -12065,6 +12065,26 @@ if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() =
   .signote { display: inline-block; margin-left: 6px; color: #ffb86b; font-size: .85em; }   /* 名前の札には、かかっている効果(バフ・デバフ)を出さない(オーナー決定) */
   #dotBattle.embed .box { cursor: pointer; clip-path: none !important; border: 1.5px solid rgba(210,180,110,.85); border-radius: 8px; }   /* 角を切ると線が途切れるので、四角でぐるっと囲う */
   body.dot-on #battle > .teams, body.dot-on #battle > .stage { display: none; }
+  /* パーティの様子(ドット絵のときは上の欄を隠すので、ここにまとめる):相手とあなたの3人・HP・倒れたか・場の特性 */
+  #dotParty { display: none; margin: 0 0 6px; padding: 6px 8px; border: 1px solid #f0c04055; border-radius: 10px; background: #0b0e22cc; }
+  body.dot-on #dotParty { display: block; }
+  body.dot-on #traitYou, body.dot-on #traitCpu { display: none; }
+  #dotParty .pr { display: flex; align-items: center; gap: 6px; }
+  #dotParty .pr + .pr { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #f0c04033; }
+  #dotParty .lb { flex: none; width: 3.2em; font-size: .68rem; font-weight: 800; color: #f0c040; line-height: 1.2; }
+  #dotParty .lb small { display: block; color: #c9b8ff; font-weight: 700; }
+  #dotParty .mem { display: flex; gap: 4px; flex: none; }
+  #dotParty .m { position: relative; display: block; width: 38px; cursor: pointer; text-align: center; }
+  #dotParty .m .cico { width: 34px; height: 34px; border-radius: 8px; display: block; margin: 0 auto; }
+  #dotParty .m.on .cico { outline: 2px solid #f0c040; outline-offset: 1px; }
+  #dotParty .m.ko { opacity: .38; filter: grayscale(1); }
+  #dotParty .m.ko::after { content: '✕'; position: absolute; left: 0; right: 0; top: 4px; font-size: 1.3rem; font-weight: 900; color: #ff6b6b; text-shadow: 0 0 4px #000; }
+  #dotParty .m .hb { display: block; height: 4px; margin-top: 2px; border-radius: 2px; background: #2a2f48; overflow: hidden; }
+  #dotParty .m .hb i { display: block; height: 100%; background: #46d17a; }
+  #dotParty .m .hb i.mid { background: #e8c040; } #dotParty .m .hb i.low { background: #e05050; }
+  #dotParty .m.hid .cico { visibility: hidden; } #dotParty .m.hid::before { content: '？'; position: absolute; left: 0; right: 0; top: 6px; font-weight: 900; color: #889; }
+  #dotParty .tr { flex: 1; min-width: 0; font-size: .7rem; line-height: 1.3; cursor: pointer; color: #dde; }
+  #dotParty .tr b { color: #fff; }
 </style>
 <script>
 // img/dot にあるコマ:名前 → 'bf'(後ろ姿と正面)/ 'f'(正面だけ=敵だけ)。tools/sprites/slice_char.sh で切り分けたもの
@@ -12089,10 +12109,27 @@ function dotUsable(cs) {
 // 数字・ガラスの出どころ:side 0/1 は舞台の真ん中寄りの左右、-1 は真ん中の少し上
 function dotPopAt(side) { if (!DOTX.on) return null; const r = $('dotBattle').getBoundingClientRect(); return { x: r.left + r.width * (side === 0 ? .38 : side === 1 ? .62 : .5), y: r.top + r.height * (side < 0 ? .4 : .46) }; }
 function dotPanel(side) { return DOTX.on ? $(side === 0 ? 'dbMe' : 'dbFoe') : null; }
+// パーティの様子の欄(相手・あなたの3人。場にいる子は金の枠、倒れた子は✕、出てくるまで伏せる子は？)
+function dotPartyRow(i) {
+  const t = S.teams[i], lab = i ? '相手' : 'あなた';
+  const mem = t.cards.map((c, j) => {
+    const hid = (c.ch.hiddenUntilActive && j > t.idx) || (S.stage && (S.stage.quest || S.stage.justice) && i === 1 && j > t.idx && j < 3);
+    const k = Math.max(0, c.hp) / c.max, cls = c.result === 'lose' || c.hp <= 0 ? 'ko' : j === t.idx ? 'on' : '';
+    return `<span class="m ${cls}${hid ? ' hid' : ''}" data-dp="${i}:${j}">${iconHtml(c.ch, 'sm', c.form)}<span class="hb"><i class="${k <= .2 ? 'low' : k <= .5 ? 'mid' : ''}" style="width:${hid ? 0 : Math.round(k * 100)}%"></i></span></span>`;
+  }).join('');
+  const left = t.cards.filter((c) => !(c.result === 'lose' || c.hp <= 0)).length;
+  return `<div class="pr"><span class="lb">${lab}<small>残り${left}体</small></span><span class="mem">${mem}</span><span class="tr" data-dt="${i}">${(i ? $('traitCpu') : $('traitYou')).innerHTML}</span></div>`;
+}
+function dotParty() {
+  let el = $('dotParty');
+  if (!el) { el = document.createElement('div'); el.id = 'dotParty'; $('battle').insertBefore(el, document.querySelector('#battle > .cols')); el.onclick = (e) => { const m = e.target.closest('[data-dp]'), tr = e.target.closest('[data-dt]'); if (m) { const [i, j] = m.dataset.dp.split(':').map(Number), c = S.teams[i].cards[j]; if (c && !m.classList.contains('hid')) openCharDetail(c.ch); } else if (tr) openCardInfo(+tr.dataset.dt); }; }
+  el.innerHTML = dotPartyRow(1) + dotPartyRow(0);
+}
 function dotSync(view) {
   const cs = view || (S ? [active(S.teams[0]), active(S.teams[1])] : []), use = dotUsable(cs);
   if (use !== DOTX.on) { DOTX.on = use; document.body.classList.toggle('dot-on', use); if (use) { dotDb().embOpen($('battle'), $('result'), { dmg: 0, effects: (i) => statusList(S.teams[i], DOTX.bound[i] || active(S.teams[i])).map((x) => ({ s: x.s, k: x.k })) }); DOTX.bound = [null, null]; } else if (DOTX.db) DOTX.db.embClose(); }
   if (!use) return;
+  dotParty();
   [0, 1].forEach((i) => {
     const c = cs[i]; if (!c) return;
     if (DOTX.entering[i]) return;   // 交代の途中は、駆け込みの演出で入れ替える
