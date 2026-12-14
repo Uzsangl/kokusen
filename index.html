@@ -11422,6 +11422,15 @@ init();
   #dotBattle .cmd button[data-h=scissors] { --tint: 110,200,255; }
   #dotBattle.gold .cmd button.tf .tfr .fillp { fill: rgba(40,26,4,.7); }
   #dotBattle.gold .cmd button.tf { color: #fff6dc; text-shadow: 0 0 6px rgba(255,190,60,.8), 0 1px 2px #000; }
+
+  /* 必殺技の手:ボタンに筆で描いた丸(円相)と「必殺」の印。指示を待つたびに、筆で描き直す */
+  #dotBattle .cmd button .enso { position: absolute; left: -14%; top: -22%; width: 128%; height: 144%; pointer-events: none; z-index: 3; overflow: visible; }
+  #dotBattle .cmd button .enso path { fill: none; stroke-linecap: round; }
+  #dotBattle .cmd button .enso .ink { stroke: #ffb72e; stroke-width: 7; filter: url(#dbBrush) drop-shadow(0 0 4px rgba(255,170,40,.8)); }
+  #dotBattle .cmd button .enso .ink2 { stroke: #fff1c4; stroke-width: 2.2; opacity: .85; filter: url(#dbBrush); }
+  #dotBattle .cmd button .enso .drop { fill: #ffb72e; filter: url(#dbBrush); }
+  #dotBattle .cmd button .hissatsu { position: absolute; right: -6px; top: -12px; z-index: 4; padding: 1px 5px 2px; font: 900 12px/1 "Hiragino Mincho ProN", "Yu Mincho", serif; color: #2a1500; background: #ffb72e; border-radius: 3px; transform: rotate(8deg); box-shadow: 0 0 8px rgba(255,170,40,.8); letter-spacing: .1em; }
+  #dotBattle .cmd.off button .enso, #dotBattle .cmd.off button .hissatsu { opacity: .55; }
   @keyframes dbGoldPulse { from { box-shadow: 0 3px 0 rgba(0,0,0,.5), 0 0 6px rgba(255,200,80,.4); } to { box-shadow: 0 3px 0 rgba(0,0,0,.5), 0 0 18px rgba(255,200,80,.95); } }
 </style>
 <script>
@@ -11785,7 +11794,24 @@ const DotBattle = (() => {
     for (const [id, h, p] of [['dbHM', m, a], ['dbHF', f, b]]) { const e = $(id); e.textContent = HAND[h]; e.style.left = p.x - 25 + 'px'; e.style.top = p.y - 60 + 'px'; e.animate([{ opacity: 0, transform: 'translateY(10px) scale(.4)' }, { opacity: 1, transform: 'translateY(-8px) scale(1.25)', offset: .25 }, { opacity: 1, transform: 'scale(1)', offset: .8 }, { opacity: 0 }], { duration: 900, easing: 'ease-out' }); }
     Sound.click();
   }
-  async function prompt() { await say('カジは どの手を 出す?', 0); q('.cmd').classList.remove('off'); D.busy = false; }
+
+  // 必殺技の手のボタンに、筆の丸を描く(自分のキャラの必殺技の手だけ)
+  function markSig() {
+    const cmd = q('.cmd'); cmd.querySelectorAll('.enso,.hissatsu').forEach((e) => e.remove());
+    if (!q('#dbBrushDefs')) { const d = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); d.id = 'dbBrushDefs'; d.setAttribute('width', 0); d.setAttribute('height', 0); d.style.position = 'absolute';
+      d.innerHTML = '<filter id="dbBrush" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"/></filter>'; root.appendChild(d); }
+    const s0 = SIG[CH[0].id]; if (!s0) return;
+    const b = cmd.querySelector(`button[data-h="${s0.hand}"]`); if (!b) return;
+    const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('class', 'enso'); sv.setAttribute('viewBox', '0 0 100 100'); sv.setAttribute('preserveAspectRatio', 'none');
+    // 筆の丸:左上から入って、ぐるっと回り、最後は少し離して払う(閉じない)
+    const d = 'M30 16 C52 4 86 10 92 40 C98 70 76 94 48 92 C20 90 6 70 9 47 C11 31 20 21 33 15';
+    sv.innerHTML = `<path class="ink" d="${d}"/><path class="ink2" d="${d}"/><circle class="drop" cx="34" cy="14" r="3.6"/>`;
+    b.appendChild(sv); const tag = document.createElement('span'); tag.className = 'hissatsu'; tag.textContent = '必殺'; b.appendChild(tag);
+    sv.querySelectorAll('path').forEach((pth, k) => { const L = pth.getTotalLength(); pth.style.strokeDasharray = L; pth.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 520, delay: k * 40, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'backwards' }); });
+    sv.querySelector('.drop').animate([{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 160, delay: 480, fill: 'backwards' });
+    tag.animate([{ opacity: 0, transform: 'rotate(8deg) scale(2)' }, { opacity: 1, transform: 'rotate(8deg) scale(1)' }], { duration: 220, delay: 520, fill: 'backwards', easing: 'cubic-bezier(.2,1.6,.4,1)' });
+  }
+  async function prompt() { await say('カジは どの手を 出す?', 0); q('.cmd').classList.remove('off'); markSig(); D.busy = false; }
   async function rally(mh) {
     if (D.busy) return; D.busy = true; q('.cmd').classList.add('off');
     const fh = ['rock', 'scissors', 'paper'][Math.random() * 3 | 0]; showHands(mh, fh); await sleep2(900);
