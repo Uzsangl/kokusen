@@ -11448,13 +11448,13 @@ const DotBattle = (() => {
   const shown = [12000, 15000];
   // コマ:自分(手前)は後ろ姿12コマ、相手(奥)は正面8コマ。動きの名前でコマを選ぶ
   const SHEET = [
-    { src: (n) => `img/dot/kaji_b_${n}.webp`, n: 12, idle: [1, 2, 3, 2], wind: 4, dash: 5, s1: 6, s2: 7, follow: 8, hit: 9, heavy: 10, buff: 11, win: 12 },
+    { src: (n) => `img/dot/kaji_b_${n}.webp`, n: 12, idleSrc: (n) => `img/dot/kaji_bi_${n}.webp`, idleN: 8, idleEvery: 1, idle: [1, 2, 3, 4, 5, 6, 7, 8], wind: 4, dash: 5, s1: 6, s2: 7, follow: 8, hit: 9, heavy: 10, buff: 11, win: 12 },
     // ゼノ:✊圧し止めは文字盤→手のひらの衝撃波、✌️先喰いは突進→時計の針の刃で2連斬り、🖐呑み戻しは針の逆回り
-    { src: (n) => `img/dot/zeno_${n}.webp`, n: 12, idle: [1, 2, 3, 2], wind: 4, dash: 6, s1: 7, s2: 8, follow: 8, hit: 10, heavy: 11, buff: 9, win: 12, strike: { rock: 5, paper: 9 } },
+    { src: (n) => `img/dot/zeno_${n}.webp`, n: 12, idleEvery: 2, idle: [1, 2, 3, 2], wind: 4, dash: 6, s1: 7, s2: 8, follow: 8, hit: 10, heavy: 11, buff: 9, win: 12, strike: { rock: 5, paper: 9 } },
   ];
-  SHEET.forEach((sh) => { for (let n = 1; n <= sh.n; n++) new Image().src = sh.src(n); });
+  SHEET.forEach((sh) => { for (let n = 1; n <= sh.n; n++) new Image().src = sh.src(n); for (let n = 1; n <= (sh.idleN || 0); n++) new Image().src = sh.idleSrc(n); });
   const IMG = ['dbImgM', 'dbImgF'], MON = ['dbMe', 'dbFoe'], KEY = ['M', 'F'], pose = ['idle', 'idle'], idx = [0, 0];
-  const setP = (i, name, frame) => { pose[i] = name; const sh = SHEET[i], v = frame || sh[name]; $(IMG[i]).src = sh.src(Array.isArray(v) ? v[idx[i] % v.length] : v); };
+  const setP = (i, name, frame) => { pose[i] = name; const sh = SHEET[i], v = frame || sh[name], n = Array.isArray(v) ? v[Math.floor(idx[i] / (sh.idleEvery || 1)) % v.length] : v; $(IMG[i]).src = name === 'idle' && sh.idleSrc ? sh.idleSrc(n) : sh.src(n); };
   const POS = { F: { x: .70, y: .57, w: .40 }, M: { x: .30, y: .96, w: .58 } };
   const platSvg = (c) => `<svg viewBox="-100 -30 200 60"><ellipse rx="98" ry="28" fill="${c}" fill-opacity=".18" stroke="${c}" stroke-opacity=".8" stroke-width="1.2"/><ellipse rx="78" ry="21" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width=".8" stroke-dasharray="2 5"/>${Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<line x1="${Math.cos(a) * 86}" y1="${Math.sin(a) * 24}" x2="${Math.cos(a) * 95}" y2="${Math.sin(a) * 27}" stroke="${c}" stroke-width="${i % 3 ? 1 : 2.2}"/>`; }).join('')}</svg>`;
   let cv, g;
@@ -11621,7 +11621,8 @@ const DotBattle = (() => {
     draw(); new ResizeObserver(draw).observe(el);
   }
   let idleT = 0;
-  setInterval(() => { if (!root.classList.contains('on')) return; for (const i of [0, 1]) { idx[i]++; if (pose[i] === 'idle') setP(i, 'idle'); } }, 300);
+  // 立ちのコマ送り:0.15秒ごと(カジの後ろ姿は8コマで一周、ゼノは2回に1回進める)
+  setInterval(() => { if (!root.classList.contains('on')) return; for (const i of [0, 1]) { idx[i]++; if (pose[i] === 'idle') setP(i, 'idle'); } }, 150);
   return {
     on: true,
     open() {
