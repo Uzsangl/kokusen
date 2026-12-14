@@ -11323,6 +11323,116 @@ function init() {
 }
 init();
 </script>
+<!-- ===== 新バトルUI(試験中・マスターだけ)。本物の試合(S)をそのまま映す新しい画面の枠 =====
+     設定の「新バトルUI」をONにすると、ソロ・CPU戦の上半分(チーム名・VS・HPの欄)をこの画面に差し替える。
+     手のボタン・相手の技・ログ・決着のあとのボタンは今までのものを使う(デザインが決まったら順に差し替える)。
+     キャラの絵:NB_DOT にあるキャラは img/dot/<名前>_<b|f><i|a|s|h>_<番号>.webp のコマで動く(自分は後ろ姿 b、相手は正面 f)。
+     コマがまだないキャラは、大きい顔の絵を立て札にして出す。絵ができたら NB_DOT に1行足すだけで差し替わる。 -->
+<style>
+  body.nb-on #battle > .teams, body.nb-on #battle > .stage { display: none; }
+  #nbScene { display: none; position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 52vh; margin: 0 auto 6px; border-radius: 14px; overflow: hidden; border: 1px solid #f0c04055; background: #0b0d1c; }
+  body.nb-on #nbScene { display: block; }
+  #nbScene .nbbg { position: absolute; inset: -6%; background: url(bg/tower.webp) center 30%/cover; filter: brightness(.55) saturate(.9); }
+  #nbScene .nbplat { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(closest-side, #f0c04033, #f0c04011 70%, transparent); border: 1px solid #f0c04066; }
+  #nbScene .nbmon { position: absolute; transform: translate(-50%, -100%); display: flex; align-items: flex-end; justify-content: center; pointer-events: auto; cursor: pointer; }
+  #nbScene .nbmon img { width: 100%; image-rendering: pixelated; display: block; }
+  #nbScene .nbmon.stand img { image-rendering: auto; border-radius: 12px; border: 2px solid #f0c040aa; box-shadow: 0 6px 18px #000a; aspect-ratio: 1; object-fit: cover; }   /* 絵がまだないキャラ:顔の絵の立て札 */
+  #nbScene .nbmon .nbbob { width: 100%; animation: nbBob 2.4s ease-in-out infinite; }
+  @keyframes nbBob { 50% { transform: translateY(-3%); } }
+  #nbScene #nbMon0.stand { width: 30% !important; } #nbScene #nbMon1.stand { width: 22% !important; }   /* 立て札は小さめ(HPの欄にかぶらないように) */
+  #nbScene .nbmon.hit { animation: nbHit .42s ease-out; }
+  @keyframes nbHit { 0%, 100% { transform: translate(-50%, -100%); filter: none; } 20% { transform: translate(-56%, -100%); filter: brightness(2.2); } 45% { transform: translate(-45%, -100%); } 70% { transform: translate(-52%, -100%); filter: brightness(1.5); } }
+  #nbScene .nbmon.lunge { animation: nbLunge .45s ease-out; }
+  @keyframes nbLunge { 40% { transform: translate(-50%, -100%) translate(var(--lx, 8%), var(--ly, -6%)) scale(1.06); } }
+  #nbScene .nbbox { position: absolute; width: 47%; padding: 5px 8px 6px; border-radius: 10px; background: #0b0e22dd; border: 1px solid #f0c04077; color: #eef; font-size: .74rem; line-height: 1.25; box-shadow: 0 3px 0 #0008; }
+  #nbScene .nbbox.f { left: 3%; top: 4%; } #nbScene .nbbox.m { right: 3%; bottom: 4%; }
+  #nbScene .nbbox .r1 { display: flex; justify-content: space-between; gap: 6px; font-weight: 800; }
+  #nbScene .nbbox .r1 small { color: #f0c040; font-weight: 700; }
+  #nbScene .nbbox .tr { height: 7px; border-radius: 4px; background: #222842; margin: 4px 0 2px; overflow: hidden; }
+  #nbScene .nbbox .tr i { display: block; height: 100%; background: linear-gradient(#7ef0a0, #34c46a); transition: width .5s; }
+  #nbScene .nbbox .tr i.mid { background: linear-gradient(#ffe28a, #e0b030); } #nbScene .nbbox .tr i.low { background: linear-gradient(#ff8a8a, #d83838); }
+  #nbScene .nbbox .r2 { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  #nbScene .nbbox .pips { display: flex; gap: 3px; } #nbScene .nbbox .pips i { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid #f0c040; }
+  #nbScene .nbbox .pips i.on { background: #f0c040; box-shadow: 0 0 6px #f0c040; }
+  #nbScene .nbbox .sts { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 3px; max-height: 2.6em; overflow: hidden; } #nbScene .nbbox .sts .sc { font-size: .62rem; padding: 0 4px; }
+  #nbScene .nbbub { position: absolute; transform: translate(-50%, -100%); font-size: 2.2rem; filter: drop-shadow(0 2px 4px #000); pointer-events: none; transition: opacity .2s; }
+  #nbScene .nbdmg { position: absolute; left: 0; right: 0; top: 44%; text-align: center; font-weight: 900; font-size: .95rem; color: #fff; text-shadow: 0 0 8px #000, 0 2px 0 #000; pointer-events: none; padding: 0 8px; }
+  #nbScene .nbtag { position: absolute; left: 6px; bottom: 6px; font-size: .6rem; color: #f0c040aa; letter-spacing: .1em; pointer-events: none; }
+  #nbScene .nbsw { position: absolute; right: 6px; top: 6px; z-index: 3; font-size: .62rem; padding: 2px 8px; min-height: 0; border-radius: 10px; background: #0008; color: #f0c040; border: 1px solid #f0c04077; }
+</style>
+<script>
+// 新バトルUIを使うか(マスターだけ。設定で切り替える。kokusen.newUi)
+const NB_DOT = { kaji: 'kaji', xeno_body: 'zeno', tomari: 'tomari', mio: 'mio', moyai: 'moyai', shio: 'shio' };   // キャラの id → img/dot のコマの名前(絵ができたら足す)
+const NB = (() => {
+  let want = false;
+  try { want = localStorage.getItem('kokusen.newUi') === '1'; } catch (e) { /* 読めなければ使わない */ }
+  const on = () => want && IS_MASTER && !$('battle').classList.contains('hidden') && S && !S.spectate && (MODE === 'solo' || MODE === 'cpu') && !S.coop;
+  let el = null;
+  const st = [{ id: null, hp: null, k: 0 }, { id: null, hp: null, k: 0 }];
+  const frames = (dot, side, kind) => Array.from({ length: kind === 'a' ? 12 : 8 }, (_, i) => `img/dot/${dot}_${side ? 'f' : 'b'}${kind}_${i + 1}.webp`);
+  function build() {
+    el = document.createElement('div'); el.id = 'nbScene';
+    el.innerHTML = `<div class="nbbg"></div><div class="nbplat" style="left:70%;top:52%;width:42%;height:12%"></div><div class="nbplat" style="left:30%;top:90%;width:56%;height:15%"></div>
+      <div class="nbmon" id="nbMon1" style="left:70%;top:54%;width:34%"></div><div class="nbmon" id="nbMon0" style="left:30%;top:94%;width:46%"></div>
+      <div class="nbbub" id="nbBub1" style="left:70%;top:20%"></div><div class="nbbub" id="nbBub0" style="left:30%;top:52%"></div>
+      <div class="nbbox f" id="nbBox1"></div><div class="nbbox m" id="nbBox0"></div><div class="nbdmg" id="nbDmg"></div>
+      <span class="nbtag">新バトルUI(試験中)</span><button class="nbsw" id="nbSw">今のUIに戻す</button>`;
+    $('battle').insertBefore(el, $('result'));
+    el.querySelector('#nbSw').onclick = () => { setWant(false); };
+    [0, 1].forEach((i) => { el.querySelector('#nbMon' + i).onclick = () => { const c = S && active(S.teams[i]); if (c) openCharDetail(c.ch); }; });
+  }
+  // 立ち(コマを回す)
+  setInterval(() => { if (!el || !document.body.classList.contains('nb-on')) return; [0, 1].forEach((i) => { const s = st[i]; if (!s.dot || s.busy) return; s.k = (s.k + 1) % 8; const im = el.querySelector(`#nbMon${i} img`); if (im) im.src = frames(s.dot, i, 'i')[s.k]; }); }, 160);
+  async function playSeq(i, kind, n, ms) { const s = st[i]; if (!s.dot) return; s.busy = true; const L = frames(s.dot, i, kind).slice(0, n); for (const u of L) { const im = el.querySelector(`#nbMon${i} img`); if (!im) break; im.src = u; await new Promise((r) => setTimeout(r, ms)); } s.busy = false; }
+  function mon(i, c) {
+    const s = st[i], box = el.querySelector('#nbMon' + i), dot = NB_DOT[c.ch.id];
+    if (s.id === c.ch.id) return;
+    s.id = c.ch.id; s.hp = c.hp; s.dot = dot || null; s.k = 0;
+    box.classList.toggle('stand', !dot);
+    box.innerHTML = dot ? `<img src="${frames(dot, i, 'i')[0]}" alt="">` : `<div class="nbbob"><img src="${faceSrc(c.ch.id)}" alt=""></div>`;
+    if (dot) [...frames(dot, i, 'i'), ...frames(dot, i, 'a'), ...frames(dot, i, 'h')].forEach((u) => { new Image().src = u; });
+  }
+  function boxHtml(t, c) {
+    const k = c.hp / c.max, cls = k <= .2 ? 'low' : k <= .5 ? 'mid' : '', sl = statusList(t, c);
+    return `<div class="r1"><span>${escHtml(nameOf(c))}</span><small>★${rarityOf(c.ch)}</small></div>
+      <div class="tr"><i class="${cls}" style="width:${Math.max(0, k * 100)}%"></i></div>
+      <div class="r2"><span>HP ${c.hp.toLocaleString()} / ${c.max.toLocaleString()}</span><span class="pips">${[0, 1, 2].map((j) => `<i class="${j < Math.min(t.streak, BREAK_STREAK) ? 'on' : ''}"></i>`).join('')}</span></div>
+      <div class="r2"><span>ATK ${shownAtk(t, c)} ・ DFS ${baseDfs(c)}</span><span>${t.breakReady ? '<b style="color:#ffd24a">BREAK!</b>' : ''}</span></div>
+      <div class="sts">${sl.map((x) => `<span class="sc ${x.k}">${x.s}</span>`).join('')}</div>`;
+  }
+  function sync(view) {
+    const use = on();
+    document.body.classList.toggle('nb-on', use);
+    if (!use) return;
+    if (!el) build();
+    const cs = view || [active(S.teams[0]), active(S.teams[1])];
+    const hit = [false, false];
+    [0, 1].forEach((i) => {
+      const c = cs[i]; if (!c) return;
+      mon(i, c);
+      if (st[i].hp != null && c.hp < st[i].hp && st[i].id === c.ch.id) hit[i] = true;
+      st[i].hp = c.hp;
+      el.querySelector('#nbBox' + i).innerHTML = boxHtml(S.teams[i], c);
+      el.querySelector('#nbBub' + i).textContent = (i ? $('slotCpu') : $('slotYou')).textContent.replace('?', '');
+    });
+    el.querySelector('#nbDmg').textContent = $('dmgLine').textContent;
+    // 片方だけ減ったら:減らした側が踏み込み、減った側がよろける(コマがあれば攻撃・やられのコマ)
+    [0, 1].forEach((i) => {
+      if (!hit[i]) return;
+      const a = 1 - i, ma = el.querySelector('#nbMon' + a), mv = el.querySelector('#nbMon' + i);
+      if (!hit[a]) { ma.style.setProperty('--lx', a ? '-8%' : '8%'); ma.style.setProperty('--ly', a ? '6%' : '-6%'); ma.classList.remove('lunge'); void ma.offsetWidth; ma.classList.add('lunge'); playSeq(a, 'a', 12, 45); }
+      mv.classList.remove('hit'); void mv.offsetWidth; mv.classList.add('hit'); playSeq(i, 'h', 2, 160);
+    });
+  }
+  function setWant(v) { want = v; try { localStorage.setItem('kokusen.newUi', v ? '1' : '0'); } catch (e) { /* 保存できなくても動く */ } if (S && !$('battle').classList.contains('hidden')) render(); else sync(); }
+  return { sync, setWant, get want() { return want; } };
+})();
+// 画面の描き直しのたびに、新バトルUIも合わせる(元の render はそのまま)
+{ const r0 = render; render = function (view) { r0(view); try { NB.sync(view); } catch (e) { console.error(e); } }; }
+// 設定:マスターだけ「新バトルUI」の切り替えを出す
+{ const o0 = openSettings; openSettings = function () { o0(); if (!IS_MASTER) return; const row = document.createElement('div'); row.className = 'srow'; row.innerHTML = `<div>新バトルUI<small>試験中・マスターだけ。ソロ・CPU戦の画面が新しくなる</small></div><button class="sw${NB.want ? ' on' : ''}" id="sNewUi" aria-pressed="${NB.want}"></button>`; const box = $('sheetBody'); box.insertBefore(row, box.firstChild); $('sNewUi').onclick = () => { NB.setWant(!NB.want); Sound.click(); openSettings(); }; }; }
+</script>
+
 <!-- ===== ドット絵バトルの試作(URLに ?dot を付けたときだけ。スプラッシュを割ると開く) ===== -->
 <style>
   #dotBattle { position: fixed; inset: 0; z-index: 4; background: #04060b; display: none; }
