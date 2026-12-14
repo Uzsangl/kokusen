@@ -12042,6 +12042,7 @@ if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() =
   #dotBattle.embed .app { max-width: none; }
   #dotBattle.embed .scene { flex: 1 1 100%; }
   #dotBattle.embed .ui, #dotBattle.embed .start { display: none; }
+  #dotBattle.embed .sts { display: none; }   /* 名前の札には、かかっている効果(バフ・デバフ)を出さない(オーナー決定) */
   #dotBattle.embed .box { cursor: pointer; clip-path: none !important; border: 1.5px solid rgba(210,180,110,.85); border-radius: 8px; }   /* 角を切ると線が途切れるので、四角でぐるっと囲う */
   body.dot-on #battle > .teams, body.dot-on #battle > .stage { display: none; }
 </style>
