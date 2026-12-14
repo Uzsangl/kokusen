@@ -12053,7 +12053,7 @@ if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() =
 <!-- ===== ドット絵バトル(試作・マスターだけ)。本物の試合(rally() と S)はそのままで、上半分の見せ方だけ DotBattle の舞台にする =====
      設定の「ドット絵バトル(試作)」(kokusen.dotTrial)をオンにすると、ソロ・CPU戦で、場の2人ともにドット絵があるときだけ舞台を出す(どちらかに絵がなければ今の画面)。
      つなぎ目:spin(出した手・あいこ)/ strike と wazaCut(勝った側の技。必殺技は専用の演出)/ aftermath(倒れる)/ entryFx(次の番手が出てくる)/ render(HPの札)。
-     絵を足したら DOT_ID に1行足す(キャラの id → img/dot のコマの名前)。 -->
+     絵の名前は、キャラのアイコンの名前と同じ(dotIdOf)。絵を足したら DOT_SHEETS に足す(b=後ろ姿あり・f=正面あり)。 -->
 <style>
   #dotBattle.embed { position: relative; inset: auto; z-index: auto; height: min(56vh, 440px); margin: 0 auto 6px; border-radius: 14px; overflow: hidden; border: 1px solid #f0c04055; }
   #dotBattle.embed .app { max-width: none; }
@@ -12067,14 +12067,23 @@ if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() =
   body.dot-on #battle > .teams, body.dot-on #battle > .stage { display: none; }
 </style>
 <script>
-const DOT_ID = { kaji: 'kaji', xeno_body: 'zeno', tomari: 'tomari', mio: 'mio', moyai: 'moyai', shio: 'shio' };
-const DOTX = { want: false, on: false, bound: [null, null], entering: [false, false], pend: null, db: null };
+// img/dot にあるコマ:名前 → 'bf'(後ろ姿と正面)/ 'f'(正面だけ=敵だけ)。tools/sprites/slice_char.sh で切り分けたもの
+const DOT_SHEETS = { kaji: 'bf', zeno: 'bf', tomari: 'bf', mio: 'bf', moyai: 'bf', shio: 'bf' };
+const DOT_ALIAS = { xeno_body: 'zeno', tsuru2: 'tsuru_ten' };   // アイコンの名前と絵の名前がちがうもの
+// 場のカードの絵の名前(姿が変わったら、その姿の絵。レイ→仮面なし など)。side 0=自分(後ろ姿が要る)、1=相手(正面が要る)
+function dotIdOf(card, side) {
+  if (!card) return null;
+  const base = ICON_ALIAS[card.ch.id] || card.ch.id, id0 = (card.form && ICON_FORM[base]) || base, id = DOT_ALIAS[id0] || id0;
+  const has = DOT_SHEETS[id] || '';
+  return has.includes(side ? 'f' : 'b') ? id : null;
+}
+const DOTX = { want: false, on: false, bound: [null, null], bdot: [null, null], entering: [false, false], pend: null, db: null };
 try { DOTX.want = localStorage.getItem('kokusen.dotTrial') === '1'; } catch (e) { /* 読めなければ使わない */ }
 const dotDb = () => DOTX.db || (DOTX.db = DotBattle.on ? DotBattle : (DotBattle = makeDotBattle()));
 // 舞台を出してよいか:マスター・切り替えオン・ソロかCPU戦・場の2人ともドット絵がある
 function dotUsable(cs) {
   if (!DOTX.want || !IS_MASTER || !S || S.spectate || S.coop || PVP.on || !(MODE === 'solo' || MODE === 'cpu') || $('battle').classList.contains('hidden')) return false;
-  return [0, 1].every((i) => cs[i] && (DOT_ID[cs[i].ch.id] || DOTX.entering[i]));
+  return [0, 1].every((i) => cs[i] && (dotIdOf(cs[i], i) || DOTX.entering[i]));
 }
 // 本番の火花・数字・崩れる砂は、場の札(slotYou/slotCpu)の位置に出る。舞台のときはドット絵の位置に出す
 // 数字・ガラスの出どころ:side 0/1 は舞台の真ん中寄りの左右、-1 は真ん中の少し上
@@ -12087,7 +12096,8 @@ function dotSync(view) {
   [0, 1].forEach((i) => {
     const c = cs[i]; if (!c) return;
     if (DOTX.entering[i]) return;   // 交代の途中は、駆け込みの演出で入れ替える
-    if (DOTX.bound[i] !== c) { DOTX.bound[i] = c; dotDb().embBind(i, c.ch, DOT_ID[c.ch.id], c, S.teams[i]); }
+    const did = dotIdOf(c, i);
+    if (DOTX.bound[i] !== c || DOTX.bdot[i] !== did) { DOTX.bound[i] = c; DOTX.bdot[i] = did; dotDb().embBind(i, c.ch, did, c, S.teams[i]); }   // 姿が変わったときも絵を入れ替える
     else dotDb().embHud(i, c, S.teams[i]);
   });
 }
@@ -12116,7 +12126,8 @@ const DOT_PW = (rate, dmg) => (!dmg ? 0 : rate >= RATE.max ? 4 : rate >= RATE.hu
     DOTX.entering[i] = false;
     const c = S && active(S.teams[i]);
     if (!S || S.over || !c) continue;
-    if (DOTX.on && DOT_ID[c.ch.id]) { DOTX.bound[i] = c; dotDb().embBind(i, c.ch, DOT_ID[c.ch.id], c, S.teams[i]); await dotDb().embEnter(i); }
+    const did = dotIdOf(c, i);
+    if (DOTX.on && did) { DOTX.bound[i] = c; DOTX.bdot[i] = did; dotDb().embBind(i, c.ch, did, c, S.teams[i]); await dotDb().embEnter(i); }
   }
   render();
   return f0(); }; }
