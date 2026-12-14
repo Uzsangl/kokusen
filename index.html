@@ -11439,7 +11439,7 @@ const DotBattle = (() => {
     <div class="box" id="dbBoxM"><div class="row"><span class="nm">カジ</span><span class="lv">刻 ★3</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillM"></div></div></div><div class="hpnum" id="dbNumM"></div><div class="pips" id="dbPipM"><i></i><i></i><i></i></div></div>
     </div><div class="ui"><div class="msg"><span id="dbTxt"></span></div>
     <div class="cmd off"><button data-h="rock"><span class="h">✊</span>堰切り<span class="p">特大</span></button><button data-h="scissors"><span class="h">✌️</span>踏み越し<span class="p">小+強化</span></button><button data-h="paper"><span class="h">🖐</span>構え直し<span class="p">強化(大)</span></button></div></div>
-    <div class="start"><div class="pick"><p>相手をえらぶ</p><button data-foe="zeno">ゼノ</button><button data-foe="kaji">カジ(奥から見た向き)</button></div></div></div>`;
+    <div class="start"><div class="pick"><p>相手をえらぶ</p><button data-foe="zeno">ゼノ</button><button data-foe="kaji">カジ(奥から見た向き)</button><button data-demo>堰切りと先喰いを試し撃ち</button></div></div></div>`;
   const q = (s) => root.querySelector(s);
   const scene = () => q('.scene'), world = () => q('.world'), W = () => scene().clientWidth, H = () => scene().clientHeight;
   const HAND = { rock: '✊', scissors: '✌️', paper: '🖐' }, BEATS = { rock: 'scissors', scissors: 'paper', paper: 'rock' };
@@ -11537,23 +11537,90 @@ const DotBattle = (() => {
   async function blink(i, n = 2) { const el = $(MON[i]); for (let k = 0; k < n; k++) { el.style.opacity = 0; await sleep2(60); el.style.opacity = 1; await sleep2(60); } }
   function dmgText(x, y, v, big) { const p = toScreen(x, y), d = document.createElement('div'); d.className = 'dmg'; d.textContent = v.toLocaleString(); d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; d.style.fontSize = (big ? 40 : 26) + 'px'; scene().appendChild(d);
     d.animate([{ transform: 'translate(-50%,0) scale(2.4)', opacity: 0 }, { transform: 'translate(-50%,-10px) scale(.9)', opacity: 1, offset: .15 }, { transform: 'translate(-50%,-16px)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,-46px)', opacity: 0 }], { duration: 1100 }).onfinish = () => d.remove(); }
-  // 技:本物の技名カットイン(色は威力の段階)と効果音のあとに、ドット絵が動く
-  async function doMove(i, hand, isBreak) {
-    const [name, pw] = MOVES[i][hand], ti = 1 - i, A = monC(MON[i]), T = monC(MON[ti]);
-    await say(`${NAME[i]}の ${name}!`, 120);
-    Sound.wazaCut(pw); await WazaCut.play(CH[i], name, KIND[pw], 1300, i === 1);
-    if (isBreak) await breakIn(i);
-    focus(KEY[i], 1.22, 180); await sleep2(200); lock(i, 1);
-    if (pw === 0) {   // 強化技:オーラをまとう(ダメージなし)
-      seq(i, 'buff', 110); Sound.buff(true);
-      for (let k = 0; k < 3; k++) { ring(A.x, A.y + A.h * .45, A.w * .9, '255,200,90', .55, .3, 5); burst(A.x, A.y + A.h * .4, 26, '255,200,90', 4, { ang: -Math.PI / 2, spread: 1.4, gy: -.05, d: .8, dr: .97 }); await sleep2(160); }
-      D.buff[i] = 2500; await sleep2(450); seqId[i]++; setP(i, 'idle'); lock(i, 0); home(); await say(`${NAME[i]}の 次の一撃が 強くなった!`, 600); return;
+  // 得意な手。移動・命中・戻りまでをここで演じ、ダメージ計算は通常技と共有する。
+  async function signature(i, A, T, isBreak) {
+    const ti = 1 - i, kaji = CH[i].id === 'kaji';
+    const gold = '255,184,42', silver = '198,226,255', color = kaji ? gold : silver;
+    const strong = isBreak || (kaji && D.hp[i] <= D.max[i] / 2);
+    const dx = T.x - A.x, dy = T.y - A.y;
+    const move = (k, scale) => `translate(${dx * k}px,${dy * k}px) scale(${scale})`;
+    const contact = move(.71, i ? 1.18 : .91);
+    const actor = $(MON[i]), target = $(MON[ti]);
+    const hold = (who, poseName, frame = 0) => { seqId[who]++; setP(who, poseName, frame); };
+    const angle = i ? .88 : -.88;
+    lock(ti, 1);
+    hold(ti, 'idle');
+    actor.style.zIndex = '2';
+    $('dbSh' + KEY[i]).style.opacity = 0;
+    if (kaji) {
+      // 鎖を引き、足元の火花が上がりきったところで踏み込む。
+      Sound.lever();
+      seq(i, 'buff', 85);
+      burst(A.x, A.y + A.h * .38, strong ? 56 : 30, gold, 6, { ang: -Math.PI / 2, spread: 1.1, gy: -.04, d: .48 });
+      await sleep2(330);
+      hold(i, 'bkWind');
+      await sleep2(strong ? 160 : 85);
+      focus(KEY[ti], 1.19, 125);
+      hold(i, 'bkDash');
+      await anim(i, [{ transform: 'none' }, { transform: contact }], { duration: 125, easing: 'ease-in' }).finished;
+      hold(i, 'bkHit');
+      hold(ti, 'heavy');
+      slash(T.x, T.y, angle, T.w * 1.8, strong ? 42 : 30, gold, .38);
+      Sound.stop();
+      await sleep2(strong ? 160 : 95);
+      if (strong) ring(T.x, T.y, T.w, gold, .54, .16, 12);
+    } else {
+      // 時計が止まる。相手を静止させたまま、二筋の斬撃だけを先に残す。
+      Sound.tick(1);
+      seq(i, 'buff', 95);
+      await sleep2(300);
+      Sound.tick(2);
+      world().style.filter = 'grayscale(1) brightness(.78)';
+      await sleep2(135);
+      focus(KEY[ti], 1.12, 120);
+      hold(i, 'bkDash');
+      // 相手の向こう側に抜けても手前の画面端からはみ出さないようにする。
+      const beyond = `translate(${dx * 1.44}px,${dy * .70}px) scale(1.08)`;
+      await anim(i, [{ transform: 'none' }, { transform: contact, opacity: 0, offset: .55 }, { transform: beyond, opacity: 1 }], { duration: 145 }).finished;
+      hold(i, 's1', 1);
+      slash(T.x, T.y, -.72, T.w * 1.35, 6, silver, .6);
+      await sleep2(100);
+      hold(i, 's2');
+      slash(T.x, T.y, .72, T.w * 1.35, 6, silver, .54);
+      await sleep2(95);
+      hold(i, 'follow', 2);
+      await sleep2(isBreak ? 235 : 135);
+      world().style.filter = '';
+      hold(ti, 'heavy');
+      for (const a of [-.72, .72]) slash(T.x, T.y, a, T.w * 1.65, isBreak ? 24 : 16, silver);
+      Sound.glass();
     }
+    if (isBreak) Sound.breakHit(); else Sound.hit(4);
+    ring(T.x, T.y, T.w * .85, color, .38, .18, 8);
+    burst(T.x, T.y, strong ? 74 : 46, color, strong ? 9 : 6);
+    flash(`rgba(${color},.34)`);
+    camShake(strong ? 17 : 10, 280);
+    target.animate([{ transform: 'none' }, { transform: move(strong ? .23 : .14, 1), offset: .28 }, { transform: 'none' }], { duration: 385 });
+    blink(ti);
+    await sleep2(105);
+    hold(ti, 'heavy', 1);
+    if (kaji) seq(i, 'follow', 80);
+    else hold(i, 'bkLand');
+    // ダメージ表示中に帰還。最後に攻撃中の位置固定も解除する。
+    const back = anim(i, [{ transform: getComputedStyle(actor).transform }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
+    back.finished.then(() => {
+      actor.getAnimations().forEach(a => a.cancel());
+      actor.style.zIndex = '';
+      $('dbSh' + KEY[i]).style.opacity = '';
+      for (const who of [i, ti]) { hold(who, 'idle'); lock(who, 0); }
+    });
+  }
+  async function ordinaryMove(i, ti, A, T, hand, pw, big, isBreak) {
     const BK = isBreak && SHEET[i].bkWind; seq(i, BK ? 'bkWind' : 'wind', 70); await anim(i, [{ transform: 'none' }, { transform: `translate(${i ? 12 : -12}px,${i ? -6 : 8}px) scale(.96,1.03)` }], { duration: 220, easing: 'ease-out' }).finished;
     const dx = (T.x - A.x) * .72, dy = (T.y - A.y) * .72; seq(i, BK ? 'bkDash' : 'dash', 50); focus(KEY[ti], 1.15, 260);
     for (let k = 1; k <= 5; k++) setTimeout(() => burst(A.x + dx * k / 5, A.y + dy * k / 5, 6, i ? '210,200,255' : '255,200,120', 2, { d: .3 }), k * 22);
     await anim(i, [{ transform: `translate(${i ? 12 : -12}px,${i ? -6 : 8}px) scale(.96,1.03)` }, { transform: `translate(${dx}px,${dy}px) scale(${i ? 1.18 : .92})` }], { duration: pw >= 3 ? 130 : 170, easing: 'cubic-bezier(.6,0,1,.6)' }).finished;
-    const hits = pw === 1 ? 3 : 1, big = pw >= 3 || isBreak;
+    const hits = pw === 1 ? 3 : 1;
     for (let h = 0; h < hits; h++) {
       const ang = (h % 2 ? 1 : -1) * (.6 + Math.random() * .25); const ov = (SHEET[i].strike || {})[hand]; if (BK) seq(i, 'bkHit', 50); else if (ov) seq(i, 's1', 50, ov); else seq(i, h % 2 ? 's2' : 's1', 45); seq(ti, big ? 'heavy' : 'hit', 140);
       slash(T.x, T.y, ang, T.w * (1.3 + pw * .3), 8 + pw * 5, i ? '255,90,120' : '255,200,90', .28);
@@ -11568,6 +11635,25 @@ const DotBattle = (() => {
     }
     seq(i, BK ? 'bkLand' : 'follow', 90); setTimeout(() => { seqId[i]++; seqId[ti]++; setP(i, 'idle'); setP(ti, 'idle'); }, BK ? 520 : 330);
     anim(i, [{ transform: `translate(${dx}px,${dy}px) scale(${i ? 1.18 : .92})` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished.then(() => { $(MON[i]).getAnimations().forEach((a) => a.cancel()); lock(i, 0); });
+  }
+  // 技:本物の技名カットイン(色は威力の段階)と効果音のあとに、ドット絵が動く
+  async function doMove(i, hand, isBreak) {
+    const [name, pw] = MOVES[i][hand], ti = 1 - i, A = monC(MON[i]), T = monC(MON[ti]);
+    await say(`${NAME[i]}の ${name}!`, 120);
+    Sound.wazaCut(pw); await WazaCut.play(CH[i], name, KIND[pw], 1300, i === 1);
+    if (isBreak) await breakIn(i);
+    focus(KEY[i], 1.22, 180); await sleep2(200); lock(i, 1);
+    if (pw === 0) {   // 強化技:オーラをまとう(ダメージなし)
+      seq(i, 'buff', 110); Sound.buff(true);
+      for (let k = 0; k < 3; k++) { ring(A.x, A.y + A.h * .45, A.w * .9, '255,200,90', .55, .3, 5); burst(A.x, A.y + A.h * .4, 26, '255,200,90', 4, { ang: -Math.PI / 2, spread: 1.4, gy: -.05, d: .8, dr: .97 }); await sleep2(160); }
+      D.buff[i] = 2500; await sleep2(450); seqId[i]++; setP(i, 'idle'); lock(i, 0); home(); await say(`${NAME[i]}の 次の一撃が 強くなった!`, 600); return;
+    }
+    const big = pw >= 3 || isBreak;
+    if ((CH[i].id === 'kaji' && hand === 'rock') || (CH[i].id === 'xeno_body' && hand === 'scissors')) {
+      await signature(i, A, T, isBreak);
+    } else {
+      await ordinaryMove(i, ti, A, T, hand, pw, big, isBreak);
+    }
     const base = [0, 900, 1300, 2000, 2600][pw], dmg = Math.round((base + D.buff[i] * .4) * (isBreak ? 2.4 : 1) * (.92 + Math.random() * .16)); D.buff[i] = 0;
     D.hp[ti] = Math.max(0, D.hp[ti] - dmg); dmgText(T.x, T.y - T.h * .2, dmg, big);
     await sleep2(220); home(); await drain(ti);
@@ -11663,7 +11749,18 @@ const DotBattle = (() => {
       q('.cmd').querySelectorAll('button').forEach((b) => { b.onclick = () => rally(b.dataset.h); });
       addEventListener('resize', layout);
       requestAnimationFrame(() => { layout(); requestAnimationFrame(tick); });
-      q('.start').querySelectorAll('button').forEach((b) => { b.onclick = async () => { setFoe(b.dataset.foe); q('.start').remove(); Sound.wake(); Bgm.unlock(); Sound.preload(); Bgm.play(FOE.bgm); await intro(); }; });
+      q('[data-demo]').onclick = async () => {
+        const menu = q('.start');
+        menu.style.display = 'none';
+        Sound.wake(); Sound.preload();
+        setFoe('zeno'); setHud();
+        await doMove(0, 'rock', false);
+        await doMove(1, 'scissors', false);
+        D.hp = [...D.max]; shown.splice(0, 2, ...D.max); setHud();
+        $('dbTxt').textContent = '';
+        menu.style.display = '';
+      };
+      q('.start').querySelectorAll('[data-foe]').forEach((b) => { b.onclick = async () => { setFoe(b.dataset.foe); q('.start').remove(); Sound.wake(); Bgm.unlock(); Sound.preload(); Bgm.play(FOE.bgm); await intro(); }; });
     },
   };
 })();
