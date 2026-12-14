@@ -11423,14 +11423,9 @@ init();
   #dotBattle.gold .cmd button.tf .tfr .fillp { fill: rgba(40,26,4,.7); }
   #dotBattle.gold .cmd button.tf { color: #fff6dc; text-shadow: 0 0 6px rgba(255,190,60,.8), 0 1px 2px #000; }
 
-  /* 必殺技の手:技名の左に、小さな筆の丸(円相)。指示を待つたびに、筆で描き直す */
-  #dotBattle .cmd button .wn { display: inline-flex; align-items: center; gap: 3px; }
-  #dotBattle .cmd button .enso { width: 19px; height: 19px; flex: none; overflow: visible; pointer-events: none; }
-  #dotBattle .cmd button .enso path { fill: none; stroke-linecap: round; }
-  #dotBattle .cmd button .enso .ink { stroke: #ffb72e; stroke-width: 15; filter: url(#dbBrush) drop-shadow(0 0 2px rgba(255,170,40,.7)); }
-  #dotBattle .cmd button .enso .drop { fill: #ffb72e; filter: url(#dbBrush); }
-  #dotBattle.gold .cmd button .enso .ink, #dotBattle.gold .cmd button .enso .drop { stroke: #e2402a; fill: #e2402a; }
-  #dotBattle.gold .cmd button .enso .ink { fill: none; filter: url(#dbBrush) drop-shadow(0 0 2px rgba(226,64,42,.7)); }
+  /* 必殺技の手:ボタンの左上に「必殺」の筆のロゴ(円相)を貼る。指示を待つたびに、ポンと押す */
+  #dotBattle .cmd button .hlogo { position: absolute; left: -6px; top: -16px; width: 48px; height: 48px; z-index: 4; pointer-events: none; background: url(img/dot/ui/hissatsu.webp) center/contain no-repeat; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+  #dotBattle .cmd.off button .hlogo { opacity: .6; }
   @keyframes dbGoldPulse { from { box-shadow: 0 3px 0 rgba(0,0,0,.5), 0 0 6px rgba(255,200,80,.4); } to { box-shadow: 0 3px 0 rgba(0,0,0,.5), 0 0 18px rgba(255,200,80,.95); } }
 </style>
 <script>
@@ -11795,23 +11790,13 @@ const DotBattle = (() => {
     Sound.click();
   }
 
-  // 必殺技の手のボタン:技名の左に小さな筆の丸を描く(自分のキャラの必殺技の手だけ)
+  // 必殺技の手のボタンに「必殺」のロゴを貼る(自分のキャラの必殺技の手だけ)
   function markSig() {
-    const cmd = q('.cmd'); cmd.querySelectorAll('.enso').forEach((e) => e.remove());
-    if (!q('#dbBrushDefs')) { const d = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); d.id = 'dbBrushDefs'; d.setAttribute('width', 0); d.setAttribute('height', 0); d.style.position = 'absolute';
-      d.innerHTML = '<filter id="dbBrush" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9"/></filter>'; root.appendChild(d); }
-    // 技名を span で包んでおく(丸を左に置くため)
-    cmd.querySelectorAll('button').forEach((b) => { if (b.querySelector('.wn')) return; const t = [...b.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()); if (!t) return; const w = document.createElement('span'); w.className = 'wn'; t.replaceWith(w); w.append(t); });
+    const cmd = q('.cmd'); cmd.querySelectorAll('.hlogo').forEach((e) => e.remove());
     const s0 = SIG[CH[0].id]; if (!s0) return;
-    const w = cmd.querySelector(`button[data-h="${s0.hand}"] .wn`); if (!w) return;
-    const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('class', 'enso'); sv.setAttribute('viewBox', '0 0 100 100');
-    // 筆の丸:左上から入って、ぐるっと回り、最後は少し離して払う(閉じない)
-    const d = 'M34 14 C60 4 90 20 90 50 C90 78 70 92 48 90 C24 88 10 70 11 47 C12 31 22 20 36 15';
-    sv.innerHTML = `<path class="ink" d="${d}"/><circle class="drop" cx="37" cy="12" r="6"/>`;
-    w.prepend(sv);
-    const pth = sv.querySelector('path'), L = pth.getTotalLength(); pth.style.strokeDasharray = L;
-    pth.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 420, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'backwards' });
-    sv.querySelector('.drop').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: 380, fill: 'backwards' });
+    const b = cmd.querySelector(`button[data-h="${s0.hand}"]`); if (!b) return;
+    const l = document.createElement('i'); l.className = 'hlogo'; b.appendChild(l);
+    l.animate([{ opacity: 0, transform: 'scale(2.2) rotate(-25deg)' }, { opacity: 1, transform: 'scale(.92) rotate(4deg)', offset: .7 }, { opacity: 1, transform: 'scale(1) rotate(0)' }], { duration: 300, easing: 'cubic-bezier(.3,1.4,.5,1)' });
   }
   async function prompt() { await say('カジは どの手を 出す?', 0); q('.cmd').classList.remove('off'); markSig(); D.busy = false; }
   async function rally(mh) {
