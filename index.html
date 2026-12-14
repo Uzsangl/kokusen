@@ -446,7 +446,8 @@
   #battle #hands button::after { display: none; }
   /* 「押して出す・長押しで…」の一言はなくした(画面の大きさを変えないため。詳しくは長押しで開いた人にだけ) */
   body.in-battle #bgmCredit { display: none; }
-  #select .cgrid { grid-template-columns: repeat(5, 1fr); gap: 5px; }   /* キャラ選択:1行5人(スクロールを減らす) */
+  #select .cgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }   /* 長い名前でも列が広がらない(どの陣営でもアイコンが同じ大きさ) */
+  #select .ctile { min-width: 0; } #select .ctile .nm { font-size: .6rem; letter-spacing: -.04em; } #select .ctile .nm.long { font-size: .52rem; }   /* 8文字以上の名前は少し小さく(切れないように) */   /* キャラ選択:1行5人(スクロールを減らす) */
   #select .ctile { padding: 4px 1px 3px; font-size: .62rem; }
   #select .ctile .cico { max-width: 58px; }
   #select .picks button { display: flex; align-items: center; gap: 5px; min-height: 0; padding: 4px 6px; font-size: .72rem; text-align: left; }   /* 1番手〜3番手は横並びで背を低く */
@@ -10656,7 +10657,7 @@ function renderSelect() {
     const off = dt ? dt.off : !unlocked || clash || full || locked;
     b.classList.toggle('off', off && order < 0);
     b.classList.toggle('locked', !unlocked);
-    b.innerHTML = `${order >= 0 ? `<i class="ord">${order + 1}</i>` : ''}${unlocked ? '' : '<span class="lk">🔒</span>'}${iconHtml(ch, 'lg')}${secretOn(ch) && !ch.secretUnlock && !unlocked ? '' : rarHtml(ch)}<span class="nm">${dispName(ch)}</span>${dt && dt.tag ? `<span class="dtag${dt.foe ? ' foe' : ''}">${dt.tag}</span>` : ''}`;
+    b.innerHTML = `${order >= 0 ? `<i class="ord">${order + 1}</i>` : ''}${unlocked ? '' : '<span class="lk">🔒</span>'}${iconHtml(ch, 'lg')}${secretOn(ch) && !ch.secretUnlock && !unlocked ? '' : rarHtml(ch)}<span class="nm${[...dispName(ch)].length >= 8 ? ' long' : ''}">${dispName(ch)}</span>${dt && dt.tag ? `<span class="dtag${dt.foe ? ' foe' : ''}">${dt.tag}</span>` : ''}`;
     b.setAttribute('aria-label', `${dispName(ch)}${order >= 0 ? `(${order + 1}番手)` : ''}。長押しで詳細`);
     const tap = () => {
       if (dr && dr !== 'order') { rankTap(ch, dt); return; }   // ランク戦のBAN・ピック
