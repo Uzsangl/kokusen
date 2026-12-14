@@ -6890,21 +6890,22 @@ const RATE_BOT_BAN = {
   ゼノ二段構え: 'g_a4', 連勝イサミ: 'st_kaji_mukae', ウツロあいこ: 'g_a4', トモシコントロール: 'rei', 仮面ワンショット: 'st_kaji_mukae', 天眼ブレイカー: 'st_kaji_mukae', 零単カジ: 'rei',
 };
 // ボットのデッキのキャラがBANされたときの代わり(席はそのまま。左から順に、使えるものを入れる)。
-// 環境デッキどうしの総当たり(手はでたらめ・各組み合わせ約1800戦)で、代わりに入れて勝率が高かった上位3体
+// 環境デッキどうしの総当たり(手はでたらめ・各組み合わせ約1800戦・レート戦と同じ★4以上1体までのルール)で、代わりに入れて勝率が高かった上位3体。
+// 候補はレート戦で使える★3以上のキャラ全部(デッキにもう★4以上がいれば★3から選ばれる)
 const RATE_BOT_SUB = {
-  零単レイ: { q_rizu: ['g_z5', 'st_kaji_mukae', 'k_osore'], p_awai: ['g_z4', 'g_z5', 'k_osore'], rei: ['g_z5', 'k_osore', 'g_z4'] },
-  恐れヘイト: { moyai: ['g_y4', 'k_setsuna', 'k_utsuro'], g_a3a: ['g_z4', 'g_y4', 'k_utsuro'], k_osore: ['st_kaji_mukae', 'p_kaji_shi', 'g_z4'] },
-  アグロフルパワー: { k_hare: ['k_isami', 'k_utsuro', 'p_tsuru_ten'], g_y4: ['k_isami', 'p_tsuru_ten', 'q_emo'], yajiri: ['k_isami', 'p_tsuru_ten', 'g_z4'] },
-  鏡カウンター: { moyai: ['g_y4', 'k_utsuro', 'k_isami'], g_a3a: ['g_y4', 'k_utsuro', 'k_isami'], g_z4: ['st_kaji_mukae', 'p_kaji_shi', 'k_osore'] },
-  セツナバンプ: { k_setsuna: ['k_isami', 'k_utsuro', 'g_y4'], st_rei_sugao: ['k_osore', 'k_isami', 'g_a4'], kaji: ['p_xeno', 'k_osore', 'g_z5'] },
-  錨単カジ: { moyai: ['k_setsuna', 'g_y4', 'k_utsuro'], g_a3a: ['g_z4', 'st_kaji_mukae', 'g_y4'], p_kaji_shi: ['st_kaji_mukae', 'g_z5', 'k_osore'] },
-  ゼノ二段構え: { q_emo: ['k_setsuna', 'k_isami', 'k_utsuro'], g_a3a: ['g_z4', 'k_utsuro', 'g_y4'], p_xeno: ['g_z4', 'k_isami', 'k_osore'] },
-  連勝イサミ: { hane: ['p_tsuru_ten', 'g_y4', 'k_utsuro'], k_isami: ['g_y4', 'p_tsuru_ten', 'q_emo'], g_y3b: ['g_y4', 'p_tsuru_ten', 'q_emo'] },
-  ウツロあいこ: { k_utsuro: ['g_y4', 'k_setsuna', 'k_isami'], q_emo: ['g_z4', 'g_y4', 'k_isami'], k_yuragi: ['g_z4', 'g_y4', 'k_isami'] },
-  トモシコントロール: { mio: ['k_setsuna', 'k_utsuro', 'g_y4'], g_a3a: ['k_setsuna', 'g_z4', 'k_isami'], g_a4: ['st_kaji_mukae', 'g_z5', 'k_isami'] },
-  仮面ワンショット: { g_z5: ['k_isami', 'g_y4', 'p_tsuru_ten'], k_hare: ['g_z4', 'k_utsuro', 'g_y4'], haya: ['g_z4', 'g_y4', 'k_utsuro'] },
-  天眼ブレイカー: { p_tsuru_ten: ['k_isami', 'g_y4', 'k_setsuna'], k_hare: ['k_isami', 'g_y4', 'g_z4'], q_emo: ['g_y4', 'k_isami', 'g_z4'] },
-  零単カジ: { q_rizu: ['g_z5', 'g_z4', 'k_osore'], st_kaji_mukae: ['g_z4', 'g_z5', 'k_osore'], st_rei_sugao: ['g_z4', 'k_utsuro', 'g_z5'] },
+  零単レイ: { q_rizu: ['st_rei_sugao', 'uro', 'st_hajime_yura'], p_awai: ['g_z4', 'g_z5', 'p_xeno_adapt'], rei: ['st_hajime_yura', 'st_rei_sugao', 'g_z3c'] },
+  恐れヘイト: { moyai: ['q_emo', 'q_kasane', 'mio'], g_a3a: ['q_kasane', 'mio', 'q_emo'], k_osore: ['p_xeno_adapt', 'st_kaji_mukae', 'p_kaji_shi'] },
+  アグロフルパワー: { k_hare: ['q_emo', 'g_y3b', 'q_kasane'], g_y4: ['k_isami', 'p_tsuru_ten', 'p_xeno_adapt'], yajiri: ['q_emo', 'haya', 'g_y3c'] },
+  鏡カウンター: { moyai: ['q_kasane', 'q_emo', 'q_rizu'], g_a3a: ['q_emo', 'q_kasane', 'k_yuragi'], g_z4: ['p_xeno_adapt', 'st_kaji_mukae', 'k_osore'] },
+  セツナバンプ: { k_setsuna: ['p_xeno_adapt', 'k_utsuro', 'k_isami'], st_rei_sugao: ['k_yuragi', 'tomari', 'moyai'], kaji: ['q_kasane', 'g_z3c', 'q_emo'] },
+  錨単カジ: { moyai: ['mio', 'q_rizu', 'q_kasane'], g_a3a: ['mio', 'q_emo', 'q_kasane'], p_kaji_shi: ['p_xeno_adapt', 'st_kaji_mukae', 'g_z4'] },
+  ゼノ二段構え: { q_emo: ['q_kasane', 'q_rizu', 'hane'], g_a3a: ['mio', 'q_kasane', 'q_rizu'], p_xeno: ['p_xeno_adapt', 'g_z4', 'k_isami'] },
+  連勝イサミ: { hane: ['q_emo', 'haya', 'yajiri'], k_isami: ['p_xeno_adapt', 'p_tsuru_ten', 'g_y4'], g_y3b: ['q_emo', 'g_y3a', 'g_y3c'] },
+  ウツロあいこ: { k_utsuro: ['p_xeno_adapt', 'k_setsuna', 'k_isami'], q_emo: ['st_rei_sugao', 'st_hajime_yura', 'q_kasane'], k_yuragi: ['q_kasane', 'g_z3c', 'st_moto_hakai'] },
+  トモシコントロール: { mio: ['moyai', 'q_emo', 'q_kasane'], g_a3a: ['q_emo', 'q_kasane', 'g_a3b'], g_a4: ['p_xeno_adapt', 'st_kaji_mukae', 'p_kaji_shi'] },
+  仮面ワンショット: { g_z5: ['k_isami', 'g_y4', 'p_xeno_adapt'], k_hare: ['st_rei_sugao', 'q_kasane', 'q_emo'], haya: ['q_emo', 'st_rei_sugao', 'q_kasane'] },
+  天眼ブレイカー: { p_tsuru_ten: ['k_isami', 'g_y4', 'p_xeno_adapt'], k_hare: ['g_y3b', 'g_y3c', 'haya'], q_emo: ['g_y3b', 'haya', 'g_y3a'] },
+  零単カジ: { q_rizu: ['rei', 'st_moto_hakai', 'uro'], st_kaji_mukae: ['g_z4', 'p_xeno_adapt', 'g_z5'], st_rei_sugao: ['st_hajime_yura', 'uro', 'rei'] },
 };
 // BANが決まったあとの、ボットのデッキ(BANされた席だけ RATE_BOT_SUB の代わりにする)
 function rateBotEff(name, deck) {
