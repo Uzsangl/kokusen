@@ -11377,7 +11377,9 @@ init();
   #dotBattle .cmd.off button::after { animation: none; }
   #dotBattle canvas.dfx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
   #dotBattle .hands { position: absolute; z-index: 25; font-size: 46px; opacity: 0; filter: drop-shadow(0 2px 4px #000); }
-  #dotBattle .start { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); color: #ffe9a8; font-size: 20px; font-weight: 900; letter-spacing: .2em; }
+  #dotBattle .start { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); color: #ffe9a8; font-size: 20px; font-weight: 900; }
+  #dotBattle .start .pick { display: grid; gap: 12px; text-align: center; }
+  #dotBattle .start button { min-width: 220px; padding: 14px 18px; font: inherit; font-size: 17px; color: #fff; background: rgba(10,20,40,.7); border: 1px solid #7fd8ff; border-radius: 10px; box-shadow: 0 0 10px rgba(80,180,255,.5); }
   #dotBattle .dmg { position: absolute; z-index: 26; font-weight: 900; font-style: italic; color: #fff; -webkit-text-stroke: 2px #b30; text-shadow: 0 0 12px rgba(255,120,0,.9); pointer-events: none; white-space: nowrap; }
   /* あとひと刻:UIが金色に変わる */
   #dotBattle.gold .box { border-color: #ffd36a; background: linear-gradient(135deg, rgba(60,40,6,.94), rgba(30,20,4,.94)); animation: dbGoldPulse 1.2s ease-in-out infinite alternate; }
@@ -11436,7 +11438,7 @@ const DotBattle = (() => {
     <div class="box" id="dbBoxM"><div class="row"><span class="nm">カジ</span><span class="lv">刻 ★3</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillM"></div></div></div><div class="hpnum" id="dbNumM"></div><div class="pips" id="dbPipM"><i></i><i></i><i></i></div></div>
     </div><div class="ui"><div class="msg"><span id="dbTxt"></span></div>
     <div class="cmd off"><button data-h="rock"><span class="h">✊</span>堰切り<span class="p">特大</span></button><button data-h="scissors"><span class="h">✌️</span>踏み越し<span class="p">小+強化</span></button><button data-h="paper"><span class="h">🖐</span>構え直し<span class="p">強化(大)</span></button></div></div>
-    <div class="start">タップで開始</div></div>`;
+    <div class="start"><div class="pick"><p>相手をえらぶ</p><button data-foe="zeno">ゼノ</button><button data-foe="kaji">カジ(奥から見た向き)</button></div></div></div>`;
   const q = (s) => root.querySelector(s);
   const scene = () => q('.scene'), world = () => q('.world'), W = () => scene().clientWidth, H = () => scene().clientHeight;
   const HAND = { rock: '✊', scissors: '✌️', paper: '🖐' }, BEATS = { rock: 'scissors', scissors: 'paper', paper: 'rock' };
@@ -11455,7 +11457,19 @@ const DotBattle = (() => {
     // ゼノ:✊圧し止めは文字盤→手のひらの衝撃波、✌️先喰いは突進→時計の針の刃で2連斬り、🖐呑み戻しは針の逆回り
     { idle: Z([1, 1, 2, 2, 3, 3, 2, 2]), wind: Z([4]), dash: Z([6]), s1: Z([7]), s2: Z([8]), follow: Z([8]), hit: Z([10]), heavy: Z([11]), buff: Z([9]), down: Z([11]), win: Z([12]), strike: { rock: Z([5]), paper: Z([9]) } },
   ];
+  // 相手の候補:ゼノ(正面12コマ)と、カジ(奥からこちらを見ている36コマ)。開始の画面で選ぶ
+  const FOES = {
+    zeno: { name: 'ゼノ', lv: '刻 ★5', hp: 15000, ch: { id: 'xeno_body', name: 'ゼノ' }, bgm: 'xeno', line: 'ゼノが 刻の向こうに 立ちはだかる。',
+      moves: { rock: ['圧し止め', 2], scissors: ['先喰い', 3], paper: ['呑み戻し', 1] }, pos: { x: .70, y: .57, w: .40 }, sheet: SHEET[1] },
+    kaji: { name: '相手のカジ', lv: '刻 ★3', hp: 12000, ch: { id: 'kaji', name: 'カジ' }, bgm: 'main', line: 'もう一人のカジが 鎖を鳴らす。',
+      moves: { rock: ['堰切り', 3], scissors: ['踏み越し', 1], paper: ['構え直し', 0] }, pos: { x: .70, y: .57, w: .40, k: 1.5, drop: .057 },
+      sheet: { idle: K('fi', [1, 2, 3, 4, 5, 6, 7, 8]), wind: K('fa', [1, 2, 3]), dash: K('fa', [4, 5, 6]), s1: K('fa', [7, 8]), s2: K('fa', [9]), follow: K('fa', [10, 11, 12]),
+        hit: K('fh', [1, 2]), heavy: K('fh', [3, 4]), buff: K('fs', [1, 2, 3, 4]), bkWind: K('fs', [5]), bkDash: K('fs', [6]), bkHit: K('fs', [7]), bkLand: K('fs', [8]), down: K('fh', [5, 6]), win: K('fh', [7, 8]) } },
+  };
+  let FOE = FOES.zeno;
+  SHEET.push(FOES.kaji.sheet);
   SHEET.forEach((sh) => Object.values(sh).forEach((v) => (Array.isArray(v) ? v : Object.values(v).flat()).forEach((u) => { new Image().src = u; })));
+  SHEET.pop();
   const IMG = ['dbImgM', 'dbImgF'], MON = ['dbMe', 'dbFoe'], KEY = ['M', 'F'], pose = ['idle', 'idle'], idx = [0, 0], seqId = [0, 0];
   // そのコマを出す(立ちは idx で回す)。list を渡せばその絵の列を使う
   const setP = (i, name, k, list) => { pose[i] = name; const L = list || SHEET[i][name] || SHEET[i].s1; $(IMG[i]).src = L[name === 'idle' ? idx[i] % L.length : Math.min(k || 0, L.length - 1)]; };
@@ -11464,6 +11478,12 @@ const DotBattle = (() => {
   const POS = { F: { x: .70, y: .57, w: .40 }, M: { x: .30, y: .96, w: .58, k: 1.5, drop: .057 } };   // k:絵のマスを広げた倍率(エフェクトが切れないように)、drop:足の位置を合わせるずらし
   const platSvg = (c) => `<svg viewBox="-100 -30 200 60"><ellipse rx="98" ry="28" fill="${c}" fill-opacity=".18" stroke="${c}" stroke-opacity=".8" stroke-width="1.2"/><ellipse rx="78" ry="21" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width=".8" stroke-dasharray="2 5"/>${Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return `<line x1="${Math.cos(a) * 86}" y1="${Math.sin(a) * 24}" x2="${Math.cos(a) * 95}" y2="${Math.sin(a) * 27}" stroke="${c}" stroke-width="${i % 3 ? 1 : 2.2}"/>`; }).join('')}</svg>`;
   let cv, g;
+  // 相手を切り替える(技・名前・HP・コマ・立ち位置・札)
+  function setFoe(key) {
+    FOE = FOES[key]; MOVES[1] = FOE.moves; CH[1] = FOE.ch; NAME[1] = FOE.name; SHEET[1] = FOE.sheet; POS.F = FOE.pos;
+    D.max[1] = D.hp[1] = shown[1] = FOE.hp; $('dbBoxF').querySelector('.nm').textContent = FOE.name; $('dbBoxF').querySelector('.lv').textContent = FOE.lv;
+    seqId[1]++; setP(1, 'idle'); layout();
+  }
   function layout() {
     const w = W(), h = H();
     for (const [k, id, pid, sid] of [['F', 'dbFoe', 'dbPlatF', 'dbShF'], ['M', 'dbMe', 'dbPlatM', 'dbShM']]) {
@@ -11552,7 +11572,7 @@ const DotBattle = (() => {
   }
   // BREAK:本物と同じ流れ(ひび→砕ける→ガラスが降る→虹か紫のカットインと「ブレイク」の声)
   async function breakIn(i) {
-    const ch = i ? { id: 'xeno_body', name: 'ゼノ' } : { id: 'kaji', name: 'カジ' };
+    const ch = CH[i];
     await shatter(i === 1);
     await GlassFall.play(ch, i === 1);
     freeze(true); Sound.breakIn(); Sound.breakVoice(ch);
@@ -11588,9 +11608,9 @@ const DotBattle = (() => {
     if (mh === fh) { D.st = [0, 0]; setHud(); await clash(); }
     else { const w = BEATS[mh] === fh ? 0 : 1, wh = w ? fh : mh; D.st[w]++; D.st[1 - w] = 0; setHud(); await doMove(w, wh, D.st[w] >= 3); }
     for (const i of [0, 1]) if (D.hp[i] <= 0) {
-      await faint(i); await say(i ? 'ゼノを 退けた!' : 'カジは 力尽きた……', 1200);
+      await faint(i); await say(i ? `${NAME[1]}を 退けた!` : 'カジは 力尽きた……', 1200);
       D.hp = [...D.max]; shown[0] = D.max[0]; shown[1] = D.max[1]; D.st = [0, 0]; D.climax = false; root.classList.remove('gold'); Aura.stop();
-      $(MON[i]).getAnimations().forEach((a) => a.cancel()); lock(i, 0); seqId[0]++; seqId[1]++; setP(0, 'idle'); setP(1, 'idle'); setHud(); Bgm.play('xeno'); await intro(); return;
+      $(MON[i]).getAnimations().forEach((a) => a.cancel()); lock(i, 0); seqId[0]++; seqId[1]++; setP(0, 'idle'); setP(1, 'idle'); setHud(); Bgm.play(FOE.bgm); await intro(); return;
     }
     await climax();
     await prompt();
@@ -11600,7 +11620,7 @@ const DotBattle = (() => {
     for (const [id, dir] of [['dbPlatF', 1], ['dbShF', 1], ['dbFoe', 1], ['dbPlatM', -1], ['dbShM', -1], ['dbMe', -1]]) { const el = $(id), base = getComputedStyle(el).transform; el.animate([{ transform: `${base === 'none' ? '' : base} translateX(${dir * -120}%)` }, { transform: base === 'none' ? 'none' : base }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
     await sleep2(500); flash('#ffffff'); Sound.stop();
     ['dbBoxF', 'dbBoxM'].forEach((id, k) => $(id).animate([{ transform: `translateX(${k ? 120 : -120}%)` }, { transform: 'none' }], { duration: 500, delay: 300 + k * 150, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }));
-    setHud(); await say('ゼノが 刻の向こうに 立ちはだかる。', 600); await prompt();
+    setHud(); await say(FOE.line, 600); await prompt();
   }
 
   // 枠:段差のある形をSVGで描く(大きさが変わったら描き直す)
@@ -11639,7 +11659,7 @@ const DotBattle = (() => {
       q('.cmd').querySelectorAll('button').forEach((b) => { b.onclick = () => rally(b.dataset.h); });
       addEventListener('resize', layout);
       requestAnimationFrame(() => { layout(); requestAnimationFrame(tick); });
-      q('.start').onclick = async () => { q('.start').remove(); Sound.wake(); Bgm.unlock(); Sound.preload(); Bgm.play('xeno'); await intro(); };
+      q('.start').querySelectorAll('button').forEach((b) => { b.onclick = async () => { setFoe(b.dataset.foe); q('.start').remove(); Sound.wake(); Bgm.unlock(); Sound.preload(); Bgm.play(FOE.bgm); await intro(); }; });
     },
   };
 })();
