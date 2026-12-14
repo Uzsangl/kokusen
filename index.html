@@ -12068,7 +12068,7 @@ if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() =
 </style>
 <script>
 // img/dot にあるコマ:名前 → 'bf'(後ろ姿と正面)/ 'f'(正面だけ=敵だけ)。tools/sprites/slice_char.sh で切り分けたもの
-const DOT_SHEETS = { kaji: 'bf', zeno: 'bf', tomari: 'bf', mio: 'bf', moyai: 'bf', shio: 'bf' };
+const DOT_SHEETS = { a_chain: 'f', a_guard: 'f', a_lamp: 'f', awai: 'bf', emo: 'bf', g_a1: 'bf', g_a2: 'bf', g_a3a: 'bf', g_a3b: 'bf', g_a3c: 'bf', g_a4: 'bf', g_y1: 'bf', g_y2: 'bf', g_y3a: 'bf', g_y3b: 'bf', g_y3c: 'bf', g_y4: 'bf', g_z1: 'bf', g_z2: 'bf', g_z3a: 'bf', g_z3b: 'bf', g_z3c: 'bf', g_z4: 'bf', g_z5: 'bf', hajime: 'bf', hajime_yuragi: 'bf', hane: 'bf', haya: 'bf', justice: 'f', k_hare: 'bf', k_isami: 'bf', k_osore: 'bf', k_setsuna: 'bf', k_urei: 'bf', k_utsuro: 'bf', k_yuragi: 'bf', kaji: 'bf', kaji_ima: 'bf', kaji_kokuha: 'bf', kaji_mukae: 'bf', kaji_shi: 'bf', kasane: 'bf', kasumi: 'bf', mio: 'bf', mobius: 'bf', moto: 'bf', moto_hakai: 'bf', moyai: 'bf', rei: 'bf', rei_open: 'bf', rei_sugao: 'bf', rizu: 'bf', shio: 'bf', tokibami: 'bf', tomari: 'bf', tsuru: 'bf', tsuru_kyokugan: 'bf', tsuru_mobius: 'bf', tsuru_ten: 'bf', uro: 'bf', uro_han: 'bf', xa_body: 'bf', xa_spirit: 'f', xeno_spirit: 'f', y_archer: 'f', y_runner: 'f', y_seer: 'f', yajiri: 'bf', yugake: 'bf', z_mask: 'f', z_wind: 'f', zeno: 'bf', zeno_kakezuki: 'bf', zeno_musubime: 'bf', zeno_sakashio: 'bf' };
 const DOT_ALIAS = { xeno_body: 'zeno', tsuru2: 'tsuru_ten' };   // アイコンの名前と絵の名前がちがうもの
 // 場のカードの絵の名前(姿が変わったら、その姿の絵。レイ→仮面なし など)。side 0=自分(後ろ姿が要る)、1=相手(正面が要る)
 function dotIdOf(card, side) {
@@ -12134,7 +12134,7 @@ const DOT_PW = (rate, dmg) => (!dmg ? 0 : rate >= RATE.max ? 4 : rate >= RATE.hu
 // 試合が始まるとき・終わって画面を出るときは、交代の途中の印を消す
 { const f0 = startMatch; startMatch = function (...a) { DOTX.entering = [false, false]; DOTX.bound = [null, null]; return f0(...a); }; }
 // 設定:マスターだけ「ドット絵バトル(試作)」の切り替え
-{ const f0 = openSettings; openSettings = function () { f0(); if (!IS_MASTER) return; const row = document.createElement('div'); row.className = 'srow'; row.innerHTML = `<div>ドット絵バトル(試作)<small>マスターだけ。ソロ・CPU戦で、場の2人ともドット絵があるとき上半分がドット絵になる(カジ・ゼノ・トマリ・ミオ・モヤイ・シオ)</small></div><button class="sw${DOTX.want ? ' on' : ''}" id="sDotTrial" aria-pressed="${DOTX.want}"></button>`; const box = $('sheetBody'); box.insertBefore(row, box.firstChild); $('sDotTrial').onclick = () => { DOTX.want = !DOTX.want; try { localStorage.setItem('kokusen.dotTrial', DOTX.want ? '1' : '0'); } catch (e) { /* 保存できなくても動く */ } Sound.click(); if (S && !$('battle').classList.contains('hidden')) render(); openSettings(); }; }; }
+{ const f0 = openSettings; openSettings = function () { f0(); if (!IS_MASTER) return; const row = document.createElement('div'); row.className = 'srow'; row.innerHTML = `<div>ドット絵バトル(試作)<small>マスターだけ。ソロ・CPU戦で、場の2人ともドット絵があるとき上半分がドット絵になる(いまはほぼ全員)</small></div><button class="sw${DOTX.want ? ' on' : ''}" id="sDotTrial" aria-pressed="${DOTX.want}"></button>`; const box = $('sheetBody'); box.insertBefore(row, box.firstChild); $('sDotTrial').onclick = () => { DOTX.want = !DOTX.want; try { localStorage.setItem('kokusen.dotTrial', DOTX.want ? '1' : '0'); } catch (e) { /* 保存できなくても動く */ } Sound.click(); if (S && !$('battle').classList.contains('hidden')) render(); openSettings(); }; }; }
 </script>
 
 </body>

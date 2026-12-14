@@ -57,3 +57,8 @@
   - `aftermath` → 倒れた側が `faint()`。`entryFx` → 次の番手が駆け込む `embEnter()`(新しく作った交代の動き)
   - `panelOf` → 舞台のときは火花・数字・崩れる砂をドット絵の位置に出す
 - 絵を足したら `DOT_ID`(キャラの id → img/dot のコマの名前)に1行足す。
+
+## 7. Codex の絵をまとめて入れた(2026-12-14)
+- `anchor/zero/arrow/rei-open/zeno-sprites`・`sprites-batch-3〜13` の16ブランチの全員ぶんを `slice_char.sh <id> 1` で切り分けて `img/dot/` に入れた(75種類。正面だけの敵は11)。元のシート(`assets/sprites/`)はリポジトリに入れていない。
+- どの絵を使うかはキャラのアイコンの名前で決める(`dotIdOf()`。`ICON_ALIAS`・姿の `ICON_FORM` を見る。名前がちがうものは `DOT_ALIAS`)。使える絵の一覧は `DOT_SHEETS`(b=後ろ姿・f=正面)。
+- 倍率はみんな1(背丈がそろっている)。子どもや大柄のキャラを小さく・大きくしたいときは、そのキャラだけ倍率を変えて切り分け直す。
