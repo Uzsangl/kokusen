@@ -12123,7 +12123,7 @@ if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() =
   #battle #hands button { position: relative; overflow: visible !important; } #battle .cols, #battle .cols > .col, #battle #hands { overflow: visible; }
   #hands .hlogo { position: absolute; left: -7px; top: -12px; width: 44px; height: 44px; z-index: 6; pointer-events: none; background: url(img/dot/ui/hissatsu.webp) center/contain no-repeat; filter: drop-shadow(0 2px 3px rgba(0,0,0,.7)); }   /* 必殺技の手 */
   .signote { display: inline-block; margin-left: 6px; color: #ffb86b; font-size: .85em; }   /* 名前の札には、かかっている効果(バフ・デバフ)を出さない(オーナー決定) */
-  #dotBattle.embed #dbBoxF { width: 48%; }   /* 相手の札は細め(相手の顔にかからないように) */
+  #dotBattle.embed .box { width: 48%; }   /* 札は細め(相手の顔にかからないように。味方も同じ大きさにそろえる) */
   #dotBattle.embed .box { cursor: pointer; clip-path: none !important; border: 1.5px solid rgba(210,180,110,.85); border-radius: 8px; }   /* 角を切ると線が途切れるので、四角でぐるっと囲う */
   body.dot-on #battle > .teams, body.dot-on #battle > .stage { display: none; }
   body.match-over #battle > .cols, body.match-over #dotParty, body.match-over #hands::after { display: none; }   /* 決着のあとは手のボタンの欄をしまう(スクロールしなくてもボタンが見える) */
