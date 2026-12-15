@@ -63,7 +63,7 @@ Plain solid green background #00FF00. No shadow, no text, no numbers, no grid li
 | 5 | awai, tsuru_ten (ref tsuru2), tsuru_kyokugan, tsuru_mobius, mobius |
 | 6 | zeno_kakezuki, zeno_sakashio, zeno_musubime, xa_body, tokibami |
 | 7 | k_hare, k_isami, k_urei, k_osore, k_utsuro |
-| 8 | emo, rizu, kasane; FRONT-ONLY: xeno_spirit, xa_spirit, justice |
+| 8 | emo, rizu, kasane, xeno_spirit, xa_spirit; FRONT-ONLY: justice |
 | 9 | g_a1, g_a2, g_a3a, g_a3b, g_a3c |
 | 10 | g_a4, g_z1, g_z2, g_z3a, g_z3b |
 | 11 | g_z3c, g_z4, g_z5, g_y1, g_y2 |
