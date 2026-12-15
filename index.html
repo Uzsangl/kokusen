@@ -4759,6 +4759,14 @@ const COLORS = {
   glass: ['rgba(255,255,255,.55)', 'rgba(190,230,255,.5)', 'rgba(255,255,255,.3)', 'rgba(245,196,81,.45)'],
   glassViolet: ['rgba(255,255,255,.5)', 'rgba(170,140,255,.55)', 'rgba(120,90,230,.4)'],
 };
+// 軽い演出:ぼかし・光のにじみ(フィルター・影)を省き、光の筋を減らす。重い端末(パソコンのGPUが弱いなど)で自動でオンになり、端末に覚える(kokusen.fxLow)
+const FXQ = { low: (() => { try { return localStorage.getItem('kokusen.fxLow') === '1'; } catch (e) { return false; } })(), auto: (() => { try { return localStorage.getItem('kokusen.fxManual') !== '1'; } catch (e) { return true; } })(),
+  set(v) { FXQ.low = !!v; try { localStorage.setItem('kokusen.fxLow', v ? '1' : '0'); } catch (e) { /* 保存できなくても続ける */ } },
+  // 演出のあいだのコマの間かくを見て、遅ければ(中央値が30ミリ秒より長い)次から軽くする
+  watch() { if (FXQ.low) return () => {}; const fr = []; let on = true, last = performance.now(); const f = (t) => { fr.push(t - last); last = t; if (on) requestAnimationFrame(f); }; requestAnimationFrame(f);
+    return () => { on = false; if (fr.length < 6 || !FXQ.auto) return; fr.sort((x, y) => x - y); if (fr[fr.length >> 1] > 30) FXQ.set(true); }; } };
+// 演出のキャンバスの細かさ:端末の細かさ(最大2倍)と、全体で約220万画素までの小さいほう。大きなモニターで重くならないように
+const fxDpr = (w, h) => Math.max(0.6, Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2.2e6 / Math.max(1, w * h))));
 const Particles = (() => {
   let list = [], running = false, cv, g;
   function fit() {
@@ -4927,6 +4935,13 @@ const WazaCut = (() => {
       return { y, x: R() * W * 1.6, len: 90 + R() * 400, th: 1.2 + R() * (band < 0.6 ? 12 : 5), sp: 700 + R() * 1500, a: 0.25 + R() * 0.75, h: R() * 360 };
     });
     const parts = Array.from({ length: 40 }, () => ({ x: R() * W, y: R() * H, r: 1 + R() * 3, sp: 30 + R() * 120, tw: R() * 6 }));
+    if (FXQ.low) streaks.length = 50;   // 軽い演出:光の筋を減らす
+    // 帯(ぼかした光)は動かないので、一度だけ描いておく
+    const bands = document.createElement('canvas'); bands.width = W; bands.height = H; { const bc = bands.getContext('2d');
+      for (const [yc, hh, x0] of [[H * 0.76, 60, -100], [H * 0.76, 18, -100], [H * 0.27, 50, -100], [H * 0.27, 14, -100]]) {
+        const gb = bc.createLinearGradient(0, yc - hh, 0, yc + hh); gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(0.5, 'rgba(255,255,255,.7)'); gb.addColorStop(1, 'rgba(0,0,0,0)');
+        bc.save(); if (!FXQ.low) bc.filter = 'blur(20px)'; bc.globalCompositeOperation = 'lighter'; bc.transform(1, -0.08, 0, 1, 0, 0); bc.fillStyle = gb; bc.fillRect(x0, yc - hh, W - x0 + 150, hh * 2); bc.restore(); } }
+    const glowC = document.createElement('canvas'); glowC.width = W / 4; glowC.height = H / 4; const glowG = glowC.getContext('2d');   // 文字のにじみ(小さく描いて広げる)
     // 文字は一度だけ作っておく
     const tc = document.createElement('canvas'); tc.width = W; tc.height = H; const tx = tc.getContext('2d');
     const fs = solo ? Math.min(sub ? 250 : 320, W * 0.88 / [...name].length) : Math.min(sub ? 170 : 230, W * 0.6 / [...name].length), kan = /[一-鿿]/.test(name) ? 0.6 : 1;
@@ -5011,17 +5026,13 @@ const WazaCut = (() => {
       if (P.rainbow) { const rg = ctx.createLinearGradient(0, 0, W, 0); ['#0c4', '#0cf', '#33f', '#c0f', '#f04', '#f80'].forEach((c, i, a) => rg.addColorStop(i / (a.length - 1), c)); ctx.globalAlpha = 0.55 * (1 - out); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1 - out; }
       ctx.save(); if (flip) ctx.setTransform(-1, 0, 0, 1, W, 0);   // 背景だけ左右を裏返す(キャラと文字は裏返さない)
       ctx.globalCompositeOperation = 'lighter';
-      for (const [yc, hh, x0] of [[H * 0.76, 60, -100], [H * 0.76, 18, -100], [H * 0.27, 50, -100], [H * 0.27, 14, -100]]) {
-        const gb = ctx.createLinearGradient(0, yc - hh, 0, yc + hh);
-        gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(0.5, 'rgba(255,255,255,.7)'); gb.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.save(); ctx.filter = 'blur(20px)'; ctx.transform(1, -0.08, 0, 1, 0, 0); ctx.fillStyle = gb; ctx.fillRect(x0, yc - hh, W - x0 + 150, hh * 2); ctx.restore();
-      }
+      ctx.drawImage(bands, 0, 0);   // 帯(先に描いておいたもの)
       streak(t);
       for (const [y0, x0, x1, amp] of [[H * 0.77, -20, W + 20, 40], [H * 0.71, W * 0.1, W * 0.9, 28], [H * 0.27, -20, W + 20, 28]]) {
         const pts = bolt(y0, x0, x1, amp);
         ctx.save(); ctx.transform(1, -0.08, 0, 1, 0, 30);
         for (const [lw, a, blur] of [[6, 0.25, 18], [1.8, 0.95, 6]]) {
-          ctx.lineWidth = lw; ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.shadowBlur = blur; ctx.shadowColor = P.rainbow ? hue(x0 + t * 400, 60) : rgba(P.main, 1);
+          ctx.lineWidth = lw; ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.shadowBlur = FXQ.low ? 0 : blur; ctx.shadowColor = P.rainbow ? hue(x0 + t * 400, 60) : rgba(P.main, 1);
           ctx.beginPath(); pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
         }
         ctx.restore();
@@ -5050,8 +5061,8 @@ const WazaCut = (() => {
         ctx.drawImage(tc, 0, 0);
         const lt = textFill(t);
         ctx.drawImage(lt, 0, 0);
-        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= 0.55; ctx.filter = 'blur(10px)'; ctx.drawImage(lt, 0, 0);   // 文字のまわりに光がにじむ
-        ctx.filter = 'none'; ctx.restore();
+        if (!FXQ.low) { glowG.clearRect(0, 0, glowC.width, glowC.height); glowG.drawImage(lt, 0, 0, glowC.width, glowC.height); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= 0.55; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(glowC, -6, -6, W + 12, H + 12); }   // 文字のまわりに光がにじむ(小さく描いて広げるとぼけて見える)
+        ctx.restore();
       }
       if (t > 0.24 && t < 0.44) { ctx.fillStyle = `rgba(255,255,255,${(0.44 - t) / 0.2 * 0.6 * (1 - out)})`; ctx.fillRect(0, 0, W, H); }
       if (t < 0.08) { ctx.fillStyle = `rgba(255,255,255,${(0.08 - t) / 0.08})`; ctx.fillRect(0, 0, W, H); }
@@ -5626,7 +5637,7 @@ const GlassFall = (() => {
     // ナギの声は、大きな破片が上から入ってきてナギの顔が見えたところ(スローに入る0.15秒前)で言い始める
     const nagi = !!face && (opt.nagi || (ch && (isKajiCh(ch) || FACE_OF[ch.id] === 'nagi')));   // ナギが映るときは「今を守って」(ガチャの★5・カジのBREAK)
     let said = false;
-    const cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cv = document.createElement('canvas'), dpr = fxDpr(innerWidth, innerHeight);
     cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
     cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;';
     $('fx').appendChild(cv);
@@ -5653,7 +5664,7 @@ const GlassFall = (() => {
       const front = local.map(([x, y]) => tf(x, y, 0)), back = local.map(([x, y]) => tf(x, y, th));
       if (front.some((q) => q[2] + CAMZ < 60)) return;
       const nF = norm(rot([0, 0, -1], AXIS, ang)), view = norm([-pos[0], -pos[1], -(pos[2] + CAMZ)]);
-      g.save(); g.filter = blur > 1.5 ? `blur(${(blur * sc).toFixed(1)}px)` : 'none';
+      g.save(); g.filter = blur > 1.5 && !FXQ.low ? `blur(${(blur * sc).toFixed(1)}px)` : 'none';
       const n = local.length;
       for (let i = 0; i < n; i++) {   // 切り口(厚み):光を受けて明るい
         const a = front[i], b = front[(i + 1) % n], c = back[(i + 1) % n], d = back[i], sn = norm(cross(sub(b, a), sub(d, a)));
@@ -5672,7 +5683,7 @@ const GlassFall = (() => {
       const gl = Math.min(0.75, facing * 0.3 + gF * 1.2);
       if (gl > 0.02) { g.globalAlpha = gl; const rg = g.createRadialGradient(bx + bw * 0.4, by + bh * 0.78, 0, bx + bw * 0.4, by + bh * 0.78, bh * 0.48); rg.addColorStop(0, `rgba(${C.glow},1)`); rg.addColorStop(1, `rgba(${C.glow},0)`); g.fillStyle = rg; g.fillRect(bx, by, bw, bh); }
       g.restore();
-      path(); g.lineJoin = 'round'; g.lineWidth = 2.2 * (F / (pos[2] + CAMZ)); g.shadowColor = `rgba(${C.edge},.95)`; g.shadowBlur = 10 * sc; g.strokeStyle = `rgba(245,250,255,${0.75 + Math.min(0.25, gF)})`; g.stroke();   // ふちが光る
+      path(); g.lineJoin = 'round'; g.lineWidth = 2.2 * (F / (pos[2] + CAMZ)); g.shadowColor = `rgba(${C.edge},.95)`; g.shadowBlur = FXQ.low ? 0 : 10 * sc; g.strokeStyle = `rgba(245,250,255,${0.75 + Math.min(0.25, gF)})`; g.stroke();   // ふちが光る
       g.restore();
     }
     function frame(t) {
@@ -8588,11 +8599,13 @@ function openSettings() {
     <div class="srow"><div>効果音の音量</div><input type="range" id="sSeVol" min="0" max="100" value="${Math.round(FX.seVol * 100)}" aria-label="効果音の音量"></div>
     <div class="srow"><div>演出パターン<small>${FX_PATTERNS[FX.pattern].note}</small></div><div class="seg seg4">${Object.entries(FX_PATTERNS).map(([k, v]) => `<button data-pt="${k}" class="${FX.pattern === k ? 'on' : ''}">${v.name}</button>`).join('')}</div></div>
     <div class="srow"><div>先バレ<small>手を出した瞬間に赤く光ったら、じゃんけん勝ち確定</small></div>${sw('sSaki', FX.sakibare)}</div>
+    <div class="srow"><div>演出を軽くする<small>カットインやガラスのぼかし・光のにじみを省く。動きが重い端末では自動でオンになる</small></div>${sw('sFxLow', FXQ.low)}</div>
     <div class="srow"><div>ホーム画面に追加<small>アイコンから1タップで開ける</small></div><button id="sA2hs">見る</button></div>
     <div class="srow" style="border:0"><div>クレジット</div><button id="sCredit">見る</button></div>`);
   $('sA2hs').onclick = () => { Sound.click(); openA2hs(); };
   document.querySelectorAll('#sheetBody [data-pt]').forEach((b) => { b.onclick = () => { FX.pattern = b.dataset.pt; try { localStorage.setItem('kokusen.pattern', FX.pattern); } catch (e) { /* 保存できなくても動く */ } openSettings(); }; });
   $('sSaki').onclick = () => { FX.sakibare = !FX.sakibare; saveOpt('kokusen.sakibare', FX.sakibare); openSettings(); };
+  $('sFxLow').onclick = () => { FXQ.set(!FXQ.low); FXQ.auto = false; saveOpt('kokusen.fxManual', true); openSettings(); };   // 自分で切り替えたら、それからは自動で変えない
   $('sBgm').onclick = () => { FX.bgm = !FX.bgm; saveOpt('kokusen.bgm', FX.bgm); applyOpts(); openSettings(); };
   $('sSe').onclick = () => { FX.sound = !FX.sound; saveOpt('kokusen.sound', FX.sound); applyOpts(); if (FX.sound) { Sound.wake(); Sound.click(); } openSettings(); };
   $('sBattleBgm').onclick = () => { Sound.click(); openBgmList(); };
@@ -9513,8 +9526,7 @@ const SEC_T = { slow: 370, hold: 220, rush: 520, rushA: 320 };
 function secShards(host, theme) {   // theme:'gold' なら金色の破片(降臨のキャラ解放)
   const G = theme === 'gold';
   return new Promise((done) => {
-    const cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1);
-    const W = innerWidth, H = innerHeight;
+    const W = innerWidth, H = innerHeight, cv = document.createElement('canvas'), dpr = fxDpr(W, H);
     cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
     host.appendChild(cv);
     const c = cv.getContext('2d'); c.scale(dpr, dpr);
@@ -11595,7 +11607,7 @@ function makeDotBattle() {
       const pl = $(pid); pl.style.width = mw * 1.35 + 'px'; pl.style.height = mw * 1.35 * .3 + 'px'; pl.style.left = w * p.x + 'px'; pl.style.top = h * p.y - mw * .02 + 'px';
       const s = $(sid); s.style.width = mw * .8 + 'px'; s.style.height = mw * .16 + 'px'; s.style.left = w * p.x + 'px'; s.style.top = h * p.y + 'px';
     }
-    cv.width = w * devicePixelRatio; cv.height = h * devicePixelRatio; g.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    const dr = fxDpr(w, h); cv.width = Math.round(w * dr); cv.height = Math.round(h * dr); g.setTransform(dr, 0, 0, dr, 0, 0);
   }
   // カメラ:何もしていないときもゆっくり揺れる。攻撃では攻める側→受ける側へ寄る
   const cam = { x: 0, y: 0, s: 1, tx: 0, ty: 0, ts: 1, idle: 1, sp: .08, sh: 0, sk: 0 };
@@ -12221,7 +12233,7 @@ function makeDotBattle() {
     },
     // HPの札を本物の値に合わせる(減ったときはゲージが減っていく)
     embHud(i, card, t, now) {
-      const box = $(i ? 'dbBoxF' : 'dbBoxM'); box.querySelector('.nm').textContent = nameOf(card); box.querySelector('.lv').textContent = `${card.ch.faction || ''} ★${rarityOf(card.ch)}`;
+      const box = $(i ? 'dbBoxF' : 'dbBoxM'), nmT = nameOf(card), nmE = box.querySelector('.nm'); nmE.textContent = nmT; nmE.style.fontSize = [...nmT].length >= 8 ? '12px' : [...nmT].length >= 6 ? '13.5px' : '';   // 長い名前は小さく(1行に収める) box.querySelector('.lv').textContent = `${card.ch.faction || ''} ★${rarityOf(card.ch)}`;
       if (t.breakReady) EMB.brk[i] = true;   // BREAKがたまった:技を打つまで◇3つ+「BREAK!」のまま
       D.max[i] = card.max; D.st[i] = EMB.brk[i] ? 3 : Math.min(t.streak, 3); const was = D.hp[i]; D.hp[i] = Math.max(0, card.hp);
       this.embBrk(i);
@@ -12294,7 +12306,8 @@ if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() =
   #battle #hands button { position: relative; overflow: visible !important; } #battle .cols, #battle .cols > .col, #battle #hands { overflow: visible; }
   #hands .hlogo { position: absolute; left: -7px; top: -12px; width: 44px; height: 44px; z-index: 6; pointer-events: none; background: url(img/dot/ui/hissatsu.webp) center/contain no-repeat; filter: drop-shadow(0 2px 3px rgba(0,0,0,.7)); }   /* 必殺技の手 */
   .signote { display: inline-block; margin-left: 6px; color: #ffb86b; font-size: .85em; }   /* 名前の札には、かかっている効果(バフ・デバフ)を出さない(オーナー決定) */
-  #dotBattle.embed .box { width: 48%; }   /* 札は細め(相手の顔にかからないように。味方も同じ大きさにそろえる) */
+  #dotBattle.embed .box { width: 48%; }
+  #dotBattle.embed .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } #dotBattle.embed .row { gap: 6px; } #dotBattle.embed .lv { white-space: nowrap; flex: none; }   /* 札は細め(相手の顔にかからないように。味方も同じ大きさにそろえる) */
   #dotBattle.embed .box { cursor: pointer; clip-path: none !important; border: 1.5px solid rgba(210,180,110,.85); border-radius: 8px; }   /* 角を切ると線が途切れるので、四角でぐるっと囲う */
   body.dot-on #battle > .teams, body.dot-on #battle > .stage { display: none; }
   body.match-over #battle > .cols, body.match-over #dotParty, body.match-over #hands::after { display: none; }   /* 決着のあとは手のボタンの欄をしまう(スクロールしなくてもボタンが見える) */
@@ -12340,13 +12353,20 @@ function dotBgOf(st) {
   return B('clock_tower');
 }   // アイコンの名前と絵の名前がちがうもの
 // 場のカードの絵の名前(姿が変わったら、その姿の絵。レイ→仮面なし など)。side 0=自分(後ろ姿が要る)、1=相手(正面が要る)
+// 後ろ姿の絵がない姿(正面だけの絵)を、こちら側で使うときの代わり:精神離脱体は肉体の後ろ姿を、白っぽく透けさせて見せる
+const DOT_BACK_SUB = { xeno_spirit: { id: 'zeno', fx: 'grayscale(.75) brightness(1.3) opacity(.82) drop-shadow(0 0 10px rgba(255,60,90,.75))' },
+  xa_spirit: { id: 'xa_body', fx: 'grayscale(.75) brightness(1.3) opacity(.82) drop-shadow(0 0 10px rgba(255,60,90,.75))' } };
+function dotRaw(card) { const base = ICON_ALIAS[card.ch.id] || card.ch.id, id0 = (card.form && ICON_FORM[base]) || base; return DOT_ALIAS[id0] || id0; }
 function dotIdOf(card, side) {
   if (!card) return null;
-  const base = ICON_ALIAS[card.ch.id] || card.ch.id, id0 = (card.form && ICON_FORM[base]) || base, id = DOT_ALIAS[id0] || id0;
-  const has = DOT_SHEETS[id] || '';
-  return has.includes(side ? 'f' : 'b') ? id : null;
+  const id = dotRaw(card), has = DOT_SHEETS[id] || '';
+  if (has.includes(side ? 'f' : 'b')) return id;
+  const sub = !side && DOT_BACK_SUB[id]; return sub ? sub.id : null;
 }
-const DOTX = { hold: 0, want: false, on: false, bound: [null, null], bdot: [null, null], entering: [false, false], pend: null, db: null };
+// 代わりの絵を使うときの見た目(色の変え方)。ふつうは空
+const dotFxOf = (card, side) => { if (!card || side) return ''; const id = dotRaw(card); return !(DOT_SHEETS[id] || '').includes('b') && DOT_BACK_SUB[id] ? DOT_BACK_SUB[id].fx : ''; };
+function dotBind(i, c, did) { DOTX.bound[i] = c; DOTX.bdot[i] = did; DOTX.bfx[i] = dotFxOf(c, i); dotDb().embBind(i, c.ch, did, c, S.teams[i]); $(i ? 'dbImgF' : 'dbImgM').style.filter = DOTX.bfx[i]; }
+const DOTX = { hold: 0, bfx: ['', ''], want: false, on: false, bound: [null, null], bdot: [null, null], entering: [false, false], pend: null, db: null };
 DOTX.want = true;   // ver2.63〜 全員がドット絵バトル(切り替えはなくした。オーナー決定)
 const dotDb = () => DOTX.db || (DOTX.db = DotBattle.on ? DotBattle : (DotBattle = makeDotBattle()));
 // 舞台を出してよいか:マスター・切り替えオン・ソロかCPU戦・場の2人ともドット絵がある
@@ -12388,7 +12408,7 @@ function dotSync(view) {
     if (DOTX.hold > 0 && DOTX.bound[i] && DOTX.bound[i] !== c && DOTX.bound[i].hp <= 0) return;   // ラリーの途中で倒れた子は、倒れる演出(aftermath)まで場に残す(先に次の番手を出さない)
     const did = dotIdOf(c, i);
     const same = DOTX.bound[i] && DOTX.bound[i].ch.id === c.ch.id && DOTX.bdot[i] === did;   // 少し前の写し(view)は別の入れ物なので、キャラと絵で同じかを見る
-    if (!same) { DOTX.bound[i] = c; DOTX.bdot[i] = did; dotDb().embBind(i, c.ch, did, c, S.teams[i]); }   // 姿が変わったときも絵を入れ替える
+    if (!same || DOTX.bfx[i] !== dotFxOf(c, i)) dotBind(i, c, did);   // 姿が変わったときも絵を入れ替える(精神離脱体は肉体と同じ絵で、見た目だけ変わる)
     else dotDb().embHud(i, c, S.teams[i]);
   });
 }
@@ -12409,6 +12429,8 @@ const DOT_PW = (rate, dmg) => (!dmg ? 0 : rate >= RATE.max ? 4 : rate >= RATE.hu
   if (!dotDb().sigHand(p.side, p.hand, p.isBreak)) await f0(card, name, rate, dealt, foe);
   await dotDb().embMove(p.side, p.hand, p.pw, p.isBreak, p.dmg);
 }; }
+// 演出が重い端末かを、カットインとガラスのあいだのコマの間かくで見る(FXQ.watch)
+for (const M of [WazaCut, GlassFall]) { const f0 = M.play; M.play = async function (...a) { const end = FXQ.watch(); try { return await f0.apply(this, a); } finally { end(); } }; }
 // ラリーの途中(計算の直後〜交代まで)は hold を数える。倒れた子は、倒れる演出のあとまで場に残す
 for (const k of ['normalRally', 'playerBreak', 'cpuBreak']) { const f0 = window[k]; window[k] = async function (...a) { DOTX.hold++; try { return await f0(...a); } finally { DOTX.hold = Math.max(0, DOTX.hold - 1); } }; }
 // 倒れる:倒れた側が沈んで消え、勝った側は勝ちのコマ。次の番手は entryFx で駆け込む
@@ -12422,12 +12444,12 @@ for (const k of ['normalRally', 'playerBreak', 'cpuBreak']) { const f0 = window[
     const c = S && active(S.teams[i]);
     if (!S || S.over || !c) continue;
     const did = dotIdOf(c, i);
-    if (DOTX.on && did) { DOTX.bound[i] = c; DOTX.bdot[i] = did; dotDb().embBind(i, c.ch, did, c, S.teams[i]); await dotDb().embEnter(i); }
+    if (DOTX.on && did) { dotBind(i, c, did); await dotDb().embEnter(i); }
   }
   render();
   return f0(); }; }
 // 試合が始まるとき・終わって画面を出るときは、交代の途中の印を消す
-{ const f0 = startMatch; startMatch = function (...a) { DOTX.entering = [false, false]; DOTX.bound = [null, null]; DOTX.hold = 0; return f0(...a); }; }
+{ const f0 = startMatch; startMatch = function (...a) { DOTX.entering = [false, false]; DOTX.bound = [null, null]; DOTX.hold = 0; DOTX.bfx = ["", ""]; return f0(...a); }; }
 </script>
 
 </body>

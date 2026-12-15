@@ -69,9 +69,12 @@ Plain solid green background #00FF00. No shadow, no text, no numbers, no grid li
 | 11 | g_z3c, g_z4, g_z5, g_y1, g_y2 |
 | 12 | g_y3a, g_y3b, g_y3c, g_y4 |
 | 13 | FRONT-ONLY: a_guard, a_chain, a_lamp, z_mask, z_wind, y_archer, y_runner, y_seer |
+| 15 | BACK-ONLY: xeno_spirit, xa_spirit (see the note below) |
 | 14 | FRONT-ONLY: z_sand (ref `icons/z_sand.webp`, only a 192px icon; see the note below) |
 
 If `ref` is not written, it is the same as `id`.
+
+Batch 15 note (BACK-ONLY = only the 4 back sheets `05-back-idle.png, 06-back-attack.png, 07-back-special.png, 08-back-hit-victory.png`): these characters already have front sheets in this repository. Use the front frames `img/dot/<id>_fi_1.webp`, `img/dot/<id>_fa_8.webp`, `img/dot/<id>_fs_7.webp`, `img/dot/<id>_fh_3.webp` as the reference instead of `img/face/`. Draw the SAME character from behind (same size, same palette, same outline): xeno_spirit = 精神離脱体 of ゼノ, a pale lavender-white ghostly body with messy white hair, a ragged layered robe that frays into translucent pale-green wisps, barefoot. xa_spirit = 精神離脱体 of ゼノ【適応】, the same kind of spirit body in gray-white and black with silver trim. Victory frames look back over the shoulder with glowing red eyes.
 
 Batch 14 note (z_sand = 零の砂使い, an enemy of the 零 faction): the reference is the small icon `icons/z_sand.webp` (there is no `img/face/z_sand.webp`). Keep the face and outfit as in the icon: messy black hair, gray eyes, a black cloth mask over the nose and mouth, a high black coat collar, a small brass hourglass pendant on a chain. Below the chest: a long black coat with torn hems that crumble into dark sand. No weapon; he fights with sand. Moves: 砂嵐 (a whirling sandstorm, his strongest), 砂蝕 (sand that eats away at the target), 朽ち (the target crumbles and weathers). Effects: black and dark-gray sand with blue-violet light (零 faction). The symbolic shape behind him in the SPECIAL sheet is a large hourglass with sand pouring up. Also make one extra image: a 512x512 bust portrait in the same art style as the icon (not pixel art), same framing as the icon, saved as `assets/face/z_sand.png`.
 Already made elsewhere (do not make again): kaji, zeno (xeno_body), tomari, mio, moyai, shio, rei, rei_open, hajime, uro, moto, kasumi, tsuru, haya, yajiri, hane, yugake.
