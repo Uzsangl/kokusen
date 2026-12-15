@@ -6759,7 +6759,7 @@ const BOT = { on: false, name: '', kinds: [], team: [] };
 const META_DECKS = [
   ['零単レイ', ['q_rizu', 'p_awai', 'rei']], ['恐れヘイト', ['moyai', 'g_a3a', 'k_osore']], ['アグロフルパワー', ['k_hare', 'g_y4', 'yajiri']],
   ['鏡カウンター', ['moyai', 'g_a3a', 'g_z4']], ['セツナバンプ', ['k_setsuna', 'st_rei_sugao', 'kaji']], ['錨単カジ', ['moyai', 'g_a3a', 'p_kaji_shi']],
-  ['ゼノ二段構え', ['q_emo', 'g_a3a', 'p_xeno']], ['連勝イサミ', ['hane', 'k_isami', 'g_y3b']], ['ウツロあいこ', ['k_utsuro', 'q_emo', 'k_yuragi']],
+  ['ゼノ二段構え', ['q_emo', 'g_a3a', 'p_xeno_adapt']], ['連勝イサミ', ['hane', 'k_isami', 'g_y3b']], ['ウツロあいこ', ['k_utsuro', 'q_emo', 'k_yuragi']],
   ['トモシコントロール', ['mio', 'g_a3a', 'g_a4']], ['仮面ワンショット', ['g_z5', 'k_hare', 'haya']], ['天眼ブレイカー', ['p_tsuru_ten', 'k_hare', 'q_emo']],
   ['零単カジ', ['q_rizu', 'st_kaji_mukae', 'st_rei_sugao']],
 ];
@@ -6947,7 +6947,7 @@ const RATE_BOT_SUB = {
   鏡カウンター: { moyai: ['q_kasane', 'q_emo', 'q_rizu'], g_a3a: ['q_emo', 'q_kasane', 'k_yuragi'], g_z4: ['p_xeno_adapt', 'st_kaji_mukae', 'k_osore'] },
   セツナバンプ: { k_setsuna: ['p_xeno_adapt', 'k_utsuro', 'k_isami'], st_rei_sugao: ['k_yuragi', 'tomari', 'moyai'], kaji: ['q_kasane', 'g_z3c', 'q_emo'] },
   錨単カジ: { moyai: ['mio', 'q_rizu', 'q_kasane'], g_a3a: ['mio', 'q_emo', 'q_kasane'], p_kaji_shi: ['p_xeno_adapt', 'st_kaji_mukae', 'g_z4'] },
-  ゼノ二段構え: { q_emo: ['q_kasane', 'q_rizu', 'hane'], g_a3a: ['mio', 'q_kasane', 'q_rizu'], p_xeno: ['p_xeno_adapt', 'g_z4', 'k_isami'] },
+  ゼノ二段構え: { q_emo: ['q_kasane', 'q_rizu', 'hane'], g_a3a: ['mio', 'q_kasane', 'q_rizu'], p_xeno_adapt: ['p_xeno', 'g_z4', 'k_isami'] },   // ゼノ【適応】がBANされたら、ふつうのゼノから
   連勝イサミ: { hane: ['q_emo', 'haya', 'yajiri'], k_isami: ['p_xeno_adapt', 'p_tsuru_ten', 'g_y4'], g_y3b: ['q_emo', 'g_y3a', 'g_y3c'] },
   ウツロあいこ: { k_utsuro: ['p_xeno_adapt', 'k_setsuna', 'k_isami'], q_emo: ['st_rei_sugao', 'st_hajime_yura', 'q_kasane'], k_yuragi: ['q_kasane', 'g_z3c', 'st_moto_hakai'] },
   トモシコントロール: { mio: ['moyai', 'q_emo', 'q_kasane'], g_a3a: ['q_emo', 'q_kasane', 'g_a3b'], g_a4: ['p_xeno_adapt', 'st_kaji_mukae', 'p_kaji_shi'] },
