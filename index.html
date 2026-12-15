@@ -644,6 +644,12 @@
   .modal ol .r { float: right; color: var(--sub); }
   .ttl { display: inline-block; margin-right: 4px; padding: 0 6px; border-radius: 6px; font-size: .72em; font-weight: 700; vertical-align: .1em;
     color: var(--tc, var(--gold)); border: 1px solid var(--tc, var(--gold)); background: color-mix(in srgb, var(--tc, var(--gold)) 15%, transparent); }
+  /* 虹色の称号(rainbow: true):名前の文字と枠が虹色に流れる */
+  .ttl.rb { border: 1px solid transparent; background: linear-gradient(rgba(24,18,44,.95), rgba(24,18,44,.95)) padding-box, linear-gradient(90deg, #ff5f6d, #ffc371, #f9f871, #5ef2a5, #4fc3ff, #8a7dff, #ff6fd8, #ff5f6d) border-box; background-size: 100% 100%, 200% 100%; animation: ttlRbB 3s linear infinite; }
+  .ttl.rb i, .modal .titles button.rb b { font-style: normal; background-image: linear-gradient(90deg, #ff5f6d, #ffc371, #f9f871, #5ef2a5, #4fc3ff, #8a7dff, #ff6fd8, #ff5f6d); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: ttlRb 3s linear infinite; }
+  .modal .titles button.rb { border: 2px solid transparent; background: linear-gradient(#171c38, #171c38) padding-box, linear-gradient(90deg, #ff5f6d, #ffc371, #f9f871, #5ef2a5, #4fc3ff, #8a7dff, #ff6fd8, #ff5f6d) border-box; background-size: 100% 100%, 200% 100%; animation: ttlRbB 3s linear infinite; }
+  @keyframes ttlRb { to { background-position: -200% 0; } }
+  @keyframes ttlRbB { to { background-position: 0 0, -200% 0; } }
   .modal .titles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .modal .titles button.picked { border-color: var(--accent); box-shadow: 0 0 10px #f5c45155; }
   .modal .titles button { text-align: left; padding: 6px 8px; }
@@ -7871,7 +7877,7 @@ const TITLES = [
   { id: 'xeno', tier: 5, name: '始まりを見た者', desc: '★★★★★「始まりの前」をクリア', test: (c) => hasClear(c, 'x5') },
   { id: 'all', tier: 5, name: '刻の覇者', desc: 'ソロの全ステージをクリア(ボスラッシュ・激戦の余波・始まりは除く)', test: (c) => hasClear(c, ...SOLO_STAGES()) },
   { id: 'top', tier: 5, name: '頂に立つ者', desc: 'レーティングのランキングで1位になる', test: (c) => !!c.stats.top },
-  { id: 'endless', tier: 5, name: '無限を見た者', desc: 'チャレンジ「無限の果て」でウツロ【無限】を倒す', test: (c) => hasClear(c, 'ch1') },
+  { id: 'endless', tier: 5, rainbow: true, name: '無限を見た者', desc: 'チャレンジ「無限の果て」でウツロ【無限】を倒す', test: (c) => hasClear(c, 'ch1') },
   { id: 'rush5', tier: 5, name: '連戦を制す者', desc: 'ボスラッシュを突破する(アワイが使えるようになる)', test: (c) => st(c, 'rushBest') >= 5 },
   { id: 'r1650', tier: 5, name: '刻神', desc: 'レート1650に到達', test: (c) => c.rating >= 1650 || st(c, 'bestRating') >= 1650 },
   { id: 'win500', tier: 5, name: '永劫の兵', desc: 'オンライン対人で500勝', test: (c) => c.wins >= 500 },
@@ -7895,7 +7901,7 @@ const TITLES = [
   { id: 'trio', tier: 5, name: '三つの刻を束ねし者', desc: 'カジ・レイ・ツルの3枚でトキバミを倒す', hidden: true, test: (c) => st(c, 'trioToki') >= 1 },
 ];
 const titleOf = (id) => TITLES.find((t) => t.id === id);
-const titleTag = (id) => { const t = titleOf(id); return t ? `<span class="ttl" style="--tc:${TITLE_TIERS[t.tier]}">${escHtml(t.name)}</span>` : ''; };
+const titleTag = (id) => { const t = titleOf(id); return t ? `<span class="ttl${t.rainbow ? ' rb' : ''}" style="--tc:${TITLE_TIERS[t.tier]}">${t.rainbow ? `<i>${escHtml(t.name)}</i>` : escHtml(t.name)}</span>` : ''; };
 // サーバーの表に称号の列があるか(まだSQLを実行していない場合に備える)
 const titleReady = () => TITLES_ON && !!ACC.profile && Array.isArray(ACC.profile.titles);
 const myTitles = () => (titleReady() ? ACC.profile.titles : []);
@@ -8816,7 +8822,7 @@ async function openTitles() {
   openSheet('🎖 称号一覧', `<p class="sub" style="margin-bottom:6px">ログインすると、遊んだ内容に応じて称号を解放できます。</p><div class="titles">${TITLES.map((t) => {
     const n = st && st.cnt[t.id] || 0;
     const rate = st && st.total ? `解放 ${n}人` : '';
-    return `<button disabled style="--tc:${TITLE_TIERS[t.tier]}"><b><i>${'★'.repeat(t.tier)}</i>${t.hidden ? '？？？' : escHtml(t.name)}</b><small>${t.hidden ? '隠し称号' : escHtml(t.desc)}</small><small class="rt">${rate}</small></button>`;
+    return `<button disabled class="${t.rainbow ? 'rb' : ''}" style="--tc:${TITLE_TIERS[t.tier]}"><b><i>${'★'.repeat(t.tier)}</i>${t.hidden ? '？？？' : escHtml(t.name)}</b><small>${t.hidden ? '隠し称号' : escHtml(t.desc)}</small><small class="rt">${rate}</small></button>`;
   }).join('')}</div>`);
 }
 function renderMyTitles(msg) {
@@ -8828,7 +8834,7 @@ function renderMyTitles(msg) {
       const n = st && st.cnt[t.id] || 0;
       const rate = st && st.total ? `解放 ${n}人` : '';
       const secret = t.hidden && !ok;
-      return `<button data-t="${t.id}" class="${p.title === t.id ? 'picked' : ''}" style="--tc:${TITLE_TIERS[t.tier]}" ${ok ? '' : 'disabled'}><b><i>${'★'.repeat(t.tier)}</i>${secret ? '？？？' : escHtml(t.name)}</b><small>${ok ? '' : '🔒 '}${secret ? '隠し称号' : escHtml(t.desc)}</small><small class="rt">${rate}</small></button>`;
+      return `<button data-t="${t.id}" class="${p.title === t.id ? 'picked' : ''}${t.rainbow ? ' rb' : ''}" style="--tc:${TITLE_TIERS[t.tier]}" ${ok ? '' : 'disabled'}><b><i>${'★'.repeat(t.tier)}</i>${secret ? '？？？' : escHtml(t.name)}</b><small>${ok ? '' : '🔒 '}${secret ? '隠し称号' : escHtml(t.desc)}</small><small class="rt">${rate}</small></button>`;
     }).join('')}</div>`);
   $('sheetBody').querySelectorAll('.titles button').forEach((b) => {
     b.onclick = async () => {
