@@ -12233,7 +12233,7 @@ function makeDotBattle() {
     },
     // HPの札を本物の値に合わせる(減ったときはゲージが減っていく)
     embHud(i, card, t, now) {
-      const box = $(i ? 'dbBoxF' : 'dbBoxM'), nmT = nameOf(card), nmE = box.querySelector('.nm'); nmE.textContent = nmT; nmE.style.fontSize = [...nmT].length >= 8 ? '12px' : [...nmT].length >= 6 ? '13.5px' : '';   // 長い名前は小さく(1行に収める) box.querySelector('.lv').textContent = `${card.ch.faction || ''} ★${rarityOf(card.ch)}`;
+      const box = $(i ? 'dbBoxF' : 'dbBoxM'), nmT = [...nameOf(card)].length > 9 ? nameOf(card).replace('・精神離脱体', '・離脱体') : nameOf(card), nmE = box.querySelector('.nm'); nmE.textContent = nmT; { let fs = [...nmT].length >= 6 ? 13.5 : 15; nmE.style.fontSize = fs + 'px'; nmE.style.letterSpacing = [...nmT].length >= 9 ? '0' : ''; while (nmE.scrollWidth > nmE.clientWidth + 1 && fs > 9.5) { fs -= 0.5; nmE.style.fontSize = fs + 'px'; } }   // 1行に収まるまで字を小さく(2行にはしない)   // 長い名前は小さく(1行に収める) box.querySelector('.lv').textContent = `${card.ch.faction || ''} ★${rarityOf(card.ch)}`;
       if (t.breakReady) EMB.brk[i] = true;   // BREAKがたまった:技を打つまで◇3つ+「BREAK!」のまま
       D.max[i] = card.max; D.st[i] = EMB.brk[i] ? 3 : Math.min(t.streak, 3); const was = D.hp[i]; D.hp[i] = Math.max(0, card.hp);
       this.embBrk(i);
@@ -12405,7 +12405,8 @@ function dotSync(view) {
   [0, 1].forEach((i) => {
     const c = cs[i]; if (!c) return;
     if (DOTX.entering[i]) return;   // 交代の途中は、駆け込みの演出で入れ替える
-    if (DOTX.hold > 0 && DOTX.bound[i] && DOTX.bound[i] !== c && DOTX.bound[i].hp <= 0) return;   // ラリーの途中で倒れた子は、倒れる演出(aftermath)まで場に残す(先に次の番手を出さない)
+    if (DOTX.hold > 0 && DOTX.bound[i] && DOTX.bound[i] !== c && DOTX.bound[i].hp <= 0) return;
+    if (DOTX.hold > 0 && DOTX.bound[i] === c && c.form && /spirit/.test(dotRaw(c)) && !(DOTX.bfx[i] || /spirit/.test(DOTX.bdot[i] || ''))) return;   // 精神離脱:倒れる→カットイン→離脱体、の順に見せる(stageFx のつなぎ目で入れ替える)   // ラリーの途中で倒れた子は、倒れる演出(aftermath)まで場に残す(先に次の番手を出さない)
     const did = dotIdOf(c, i);
     const same = DOTX.bound[i] && DOTX.bound[i].ch.id === c.ch.id && DOTX.bdot[i] === did;   // 少し前の写し(view)は別の入れ物なので、キャラと絵で同じかを見る
     if (!same || DOTX.bfx[i] !== dotFxOf(c, i)) dotBind(i, c, did);   // 姿が変わったときも絵を入れ替える(精神離脱体は肉体と同じ絵で、見た目だけ変わる)
@@ -12431,8 +12432,16 @@ const DOT_PW = (rate, dmg) => (!dmg ? 0 : rate >= RATE.max ? 4 : rate >= RATE.hu
 }; }
 // 演出が重い端末かを、カットインとガラスのあいだのコマの間かくで見る(FXQ.watch)
 for (const M of [WazaCut, GlassFall]) { const f0 = M.play; M.play = async function (...a) { const end = FXQ.watch(); try { return await f0.apply(this, a); } finally { end(); } }; }
+{ const f0 = stageFx; stageFx = async function (o) {
+  const det = DOTX.on ? (o.events || []).filter((e) => e.type === 'detach').map((e) => e.side) : [];
+  for (const i of det) await dotDb().embFaint(i);   // 肉体が崩れる
+  const r = await f0(o);   // 「精神離脱」のカットイン
+  for (const i of det) { const c = S && active(S.teams[i]), did = c && dotIdOf(c, i); if (!DOTX.on || !did) continue;
+    dotBind(i, c, did); const el = $(i ? 'dbFoe' : 'dbMe'); Sound.mu && Sound.mu();
+    await el.animate([{ opacity: 0, transform: 'translateY(6%) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 650, easing: 'ease-out' }).finished; }   // 離脱体が浮かび上がる
+  return r; }; }
 // ラリーの途中(計算の直後〜交代まで)は hold を数える。倒れた子は、倒れる演出のあとまで場に残す
-for (const k of ['normalRally', 'playerBreak', 'cpuBreak']) { const f0 = window[k]; window[k] = async function (...a) { DOTX.hold++; try { return await f0(...a); } finally { DOTX.hold = Math.max(0, DOTX.hold - 1); } }; }
+for (const k of ['normalRally', 'playerBreak', 'cpuBreak']) { const f0 = window[k]; window[k] = async function (...a) { DOTX.hold++; try { return await f0(...a); } finally { DOTX.hold = Math.max(0, DOTX.hold - 1); if (!DOTX.hold && S && DOTX.on) dotSync(); } }; }
 // 倒れる:倒れた側が沈んで消え、勝った側は勝ちのコマ。次の番手は entryFx で駆け込む
 { const f0 = aftermath; aftermath = async function (o) {
   if (DOTX.on && o.ko) { const down = [0, 1].filter((i) => o.cards[i].hp <= 0); down.forEach((i) => { DOTX.entering[i] = true; }); await Promise.all(down.map((i) => dotDb().embFaint(i))); }
