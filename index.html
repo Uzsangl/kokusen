@@ -7877,6 +7877,7 @@ const TITLES = [
   { id: 'xeno', tier: 5, name: '始まりを見た者', desc: '★★★★★「始まりの前」をクリア', test: (c) => hasClear(c, 'x5') },
   { id: 'all', tier: 5, name: '刻の覇者', desc: 'ソロの全ステージをクリア(ボスラッシュ・激戦の余波・始まりは除く)', test: (c) => hasClear(c, ...SOLO_STAGES()) },
   { id: 'top', tier: 5, name: '頂に立つ者', desc: 'レーティングのランキングで1位になる', test: (c) => !!c.stats.top },
+  // チャレンジ(challenge: true のステージ)の称号は rainbow: true にする(虹色の札。オーナー決定)
   { id: 'endless', tier: 5, rainbow: true, name: '無限を見た者', desc: 'チャレンジ「無限の果て」でウツロ【無限】を倒す', test: (c) => hasClear(c, 'ch1') },
   { id: 'rush5', tier: 5, name: '連戦を制す者', desc: 'ボスラッシュを突破する(アワイが使えるようになる)', test: (c) => st(c, 'rushBest') >= 5 },
   { id: 'r1650', tier: 5, name: '刻神', desc: 'レート1650に到達', test: (c) => c.rating >= 1650 || st(c, 'bestRating') >= 1650 },
