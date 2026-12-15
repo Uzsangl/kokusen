@@ -6760,7 +6760,7 @@ const META_DECKS = [
   ['零単レイ', ['q_rizu', 'p_awai', 'rei']], ['恐れヘイト', ['moyai', 'g_a3a', 'k_osore']], ['アグロフルパワー', ['k_hare', 'g_y4', 'yajiri']],
   ['鏡カウンター', ['moyai', 'g_a3a', 'g_z4']], ['セツナバンプ', ['k_setsuna', 'st_rei_sugao', 'kaji']], ['錨単カジ', ['moyai', 'g_a3a', 'p_kaji_shi']],
   ['ゼノ二段構え', ['q_emo', 'g_a3a', 'p_xeno_adapt']], ['連勝イサミ', ['hane', 'k_isami', 'g_y3b']], ['ウツロあいこ', ['k_utsuro', 'q_emo', 'k_yuragi']],
-  ['トモシコントロール', ['mio', 'g_a3a', 'g_a4']], ['仮面ワンショット', ['g_z5', 'k_hare', 'haya']], ['天眼ブレイカー', ['p_tsuru_ten', 'k_hare', 'q_emo']],
+  ['トモシコントロール', ['mio', 'g_a3a', 'g_a4']], ['仮面ワンショット', ['g_z5', 'g_a3a', 'st_rei_sugao']], ['天眼ブレイカー', ['p_tsuru_ten', 'k_hare', 'q_emo']],
   ['零単カジ', ['q_rizu', 'st_kaji_mukae', 'st_rei_sugao']],
 ];
 // ボットが手を出すまでの間:試合ごとに「テンポの癖」をくじで決める(w は出る割合)。
@@ -6951,7 +6951,7 @@ const RATE_BOT_SUB = {
   連勝イサミ: { hane: ['q_emo', 'haya', 'yajiri'], k_isami: ['p_xeno_adapt', 'p_tsuru_ten', 'g_y4'], g_y3b: ['q_emo', 'g_y3a', 'g_y3c'] },
   ウツロあいこ: { k_utsuro: ['p_xeno_adapt', 'k_setsuna', 'k_isami'], q_emo: ['st_rei_sugao', 'st_hajime_yura', 'q_kasane'], k_yuragi: ['q_kasane', 'g_z3c', 'st_moto_hakai'] },
   トモシコントロール: { mio: ['moyai', 'q_emo', 'q_kasane'], g_a3a: ['q_emo', 'q_kasane', 'g_a3b'], g_a4: ['p_xeno_adapt', 'st_kaji_mukae', 'p_kaji_shi'] },
-  仮面ワンショット: { g_z5: ['k_isami', 'g_y4', 'p_xeno_adapt'], k_hare: ['st_rei_sugao', 'q_kasane', 'q_emo'], haya: ['q_emo', 'st_rei_sugao', 'q_kasane'] },
+  仮面ワンショット: { g_z5: ['k_isami', 'g_y4', 'p_xeno_adapt'], g_a3a: ['q_emo', 'q_kasane', 'mio'], st_rei_sugao: ['k_hare', 'q_kasane', 'q_emo'] },   // ゼノ【仮面】・ツナギ・レイ・素顔(ツナギ・素顔の代わりは総当たりではなく、ほかのデッキの表から)
   天眼ブレイカー: { p_tsuru_ten: ['k_isami', 'g_y4', 'p_xeno_adapt'], k_hare: ['g_y3b', 'g_y3c', 'haya'], q_emo: ['g_y3b', 'haya', 'g_y3a'] },
   零単カジ: { q_rizu: ['rei', 'st_moto_hakai', 'uro'], st_kaji_mukae: ['g_z4', 'p_xeno_adapt', 'g_z5'], st_rei_sugao: ['st_hajime_yura', 'uro', 'rei'] },
 };
