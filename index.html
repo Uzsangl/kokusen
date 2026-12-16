@@ -11790,6 +11790,7 @@ function makeDotBattle() {
     sub(d.line, d.lc || `rgb(${c.col})`); if (lv >= 2) Sound.heart(); await sleep2([180, 300, 380, 440][lv]);   // セリフ
     if (lv >= 3) { FROZEN = false; grayOut(false); }
     await (d.act || SIG_ACT[d.type || 'cut'])(c);   // 技
+    if (Math.hypot(cam.tx - T.x, cam.ty - T.y) > T.w * .5) focusAt(T.x, T.y, 1.2, 90);   // 保険:命中の前にカメラが相手を向いていなければ向ける(専用の動きの書き忘れ対策)
     seq(ti, 'heavy', 130); Sound.hit(3 + lv * .5); if (lv >= 1) Sound.breakHit();   // 命中
     if (lv >= 2) { world().style.filter = 'invert(1) grayscale(1) contrast(2)'; await sleep2(80); world().style.filter = ''; }
     burst(T.x, T.y, 22 + lv * 16, c.col, 5 + lv * 2, { d: .6 }); ring(T.x, T.y, T.w * (1.1 + lv * .3), c.col, .5, .5, 8); if (lv >= 1) ring(T.x, T.y, T.w * 1.6, c.col2, .45, .45, 5);
@@ -11810,7 +11811,7 @@ function makeDotBattle() {
       pre: async (c) => { for (let k = 0; k < 3; k++) { burst(c.A.x, c.A.y + c.A.h * .4, 30, '255,90,40', 7, { ang: -1.57, spread: .9, gy: -.08, d: .6 }); Sound.lever(); await sleep2(80); } },
       hit: async (c) => { slash(c.T.x, c.T.y, -1.45, c.T.h * 1.6, 22, '255,80,50', .45); slash(c.T.x, c.T.y, -1.45, c.T.h * 1.8, 6, '255,240,200', .35); } },
     st_kaji_mukae: { tier: 'A', type: 'cut', col: '190,110,255', line: '迎えに行く。……一緒に来い',
-      act: async (c) => { seq(c.i, 'wind', 60); Sound.lever(); streak(c.A.x, c.A.y - c.A.h * .1, c.T.x, c.T.y, '190,110,255', 5, .5); streak(c.A.x, c.A.y - c.A.h * .1, c.T.x, c.T.y, '120,150,255', 2, .5); await sleep2(160);
+      act: async (c) => { seq(c.i, 'wind', 60); focusAt((c.A.x + c.T.x) / 2, (c.A.y + c.T.y) / 2, 1, 140); Sound.lever(); streak(c.A.x, c.A.y - c.A.h * .1, c.T.x, c.T.y, '190,110,255', 5, .5); streak(c.A.x, c.A.y - c.A.h * .1, c.T.x, c.T.y, '120,150,255', 2, .5); await sleep2(160);
         Sound.tie(); $(MON[c.ti]).animate([{ transform: 'none' }, { transform: `translate(${(c.A.x - c.T.x) * .3}px,${(c.A.y - c.T.y) * .3}px)` }, { transform: 'none' }], { duration: 520, easing: 'ease-in-out' }); await sleep2(200);
         await SIG_ACT.cut(c); slash(c.T.x, c.T.y, .5, c.T.w * 2.2, 8, '120,150,255', .4); } },
     st_kaji_ima: { tier: 'A', type: 'cut', col: '255,215,110', line: '未来はいらない。今を守る',
@@ -11825,7 +11826,8 @@ function makeDotBattle() {
       pre: async (c) => { for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28; burst(c.A.x + Math.cos(a) * c.A.w * .5, c.A.y + Math.sin(a) * c.A.h * .25, 3, '255,200,110', .6, { gy: 0, d: .6 }); } await sleep2(120); },
       hit: async (c) => { FROZEN = true; await sleep2(220); FROZEN = false; burst(c.T.x, c.T.y, 30, '255,220,150', 7); } },
     moyai: { tier: 'B', type: 'art', col: '230,170,100', line: '逃がすかよ。舫っとけ!',
-      act: async (c) => { seq(c.i, 'wind', 60); streak(c.A.x, c.A.y - c.A.h * .1, c.T.x, c.T.y, '200,150,90', 5, .45); Sound.lever(); await sleep2(150); seq(c.i, 's1', 50); Sound.tie();
+      act: async (c) => { seq(c.i, 'wind', 60); focusAt((c.A.x + c.T.x) / 2, (c.A.y + c.T.y) / 2, 1, 140);   // 綱を投げる:モヤイと相手の両方が入るように引く
+        streak(c.A.x, c.A.y - c.A.h * .1, c.T.x, c.T.y, '200,150,90', 5, .45); Sound.lever(); await sleep2(150); seq(c.i, 's1', 50); Sound.tie(); focusAt(c.T.x, c.T.y, 1.25, 160);   // 絡んだら相手に寄る
         $(MON[c.ti]).animate([{ transform: 'none' }, { transform: `translate(${(c.A.x - c.T.x) * .2}px,${(c.A.y - c.T.y) * .2 - 20}px)` }, { transform: 'translateY(6px)' }, { transform: 'none' }], { duration: 480 }); await sleep2(320); } },
     shio: { tier: 'B', type: 'art', col: '120,210,255', line: '戻させないわ。今のまま、治すの',
       hit: async (c) => { sweep(c, '130,215,255', 1); } },
@@ -11848,7 +11850,7 @@ function makeDotBattle() {
     moto: { tier: 'B', type: 'art', col: '240,235,220', line: '元に戻すだけだ。何も足さない',
       hit: async (c) => { burst(c.T.x, c.T.y, 30, '255,250,230', 7, { ang: Math.atan2(c.A.y - c.T.y, c.A.x - c.T.x), spread: .6, gy: 0, d: .7 }); } },
     st_moto_hakai: { tier: 'B', type: 'art', col: '160,120,255', line: '禁を破ってでも、戻す',
-      act: async (c) => { seq(c.i, 'buff', 60); for (let k = 0; k < 4; k++) { streak(c.A.x + (k - 1.5) * 8, c.A.y - c.A.h * .2, c.T.x + (k - 1.5) * 10, c.T.y, '160,120,255', 3, .5); Sound.tick(k); await sleep2(60); } seq(c.i, 's1', 50); } },
+      act: async (c) => { seq(c.i, 'buff', 60); focusAt((c.A.x + c.T.x) / 2, (c.A.y + c.T.y) / 2, 1, 140); for (let k = 0; k < 4; k++) { if (k === 2) focusAt(c.T.x, c.T.y, 1.2, 160); streak(c.A.x + (k - 1.5) * 8, c.A.y - c.A.h * .2, c.T.x + (k - 1.5) * 10, c.T.y, '160,120,255', 3, .5); Sound.tick(k); await sleep2(60); } seq(c.i, 's1', 50); } },
     kasumi: { tier: 'B', type: 'cut', col: '210,190,255', line: '見えているうちに、斬っておくね',
       act: async (c) => { burst(c.A.x, c.A.y, 30, '220,200,255', 4, { d: .5 }); $(MON[c.i]).style.opacity = 0; Sound.mu(); await sleep2(160);
         c.dx = (c.T.x - c.A.x) * 1.22; c.dy = (c.T.y - c.A.y) * 1.22; c.moved = true; $(MON[c.i]).style.transform = `translate(${c.dx}px,${c.dy}px)`; await sleep2(40); $(MON[c.i]).style.opacity = 1; burst(c.A.x + c.dx, c.A.y + c.dy, 24, '220,200,255', 3); focusAt(c.T.x, c.T.y, 1.25, 100); seq(c.i, 's1', 45); slash(c.T.x, c.T.y, .6, c.T.w * 2.2, 12, '220,200,255', .4); } },
