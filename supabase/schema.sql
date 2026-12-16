@@ -1931,3 +1931,6 @@ begin
 end $$;
 revoke execute on function public.bot_rate_finish(text, real, text) from public, anon;
 grant execute on function public.bot_rate_finish(text, real, text) to authenticated;
+
+-- part30:メール m005「気まぐれログインボーナス」
+insert into public.mail_gifts (id, shards) values ('m005', 600) on conflict (id) do nothing;
