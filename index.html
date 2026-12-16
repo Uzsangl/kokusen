@@ -6265,7 +6265,7 @@ async function finale() {
   }
   if (S.spectate) {
     // 観戦:見ている側(左)の勝ちは虹、相手側の勝ちは紫、引き分けは白
-    if (S.winner === 0) { Sound.fanfare(); Particles.shower(COLORS.rainbow, 120); } else if (S.winner === 1) Particles.shower(COLORS.violet, 80);
+    if (S.winner === 0) { Sound.fanfare(); Particles.shower(COLORS.rainbow, 120); }   // 相手側の勝ちは紙吹雪なし
     await cutin(S.winner === -1 ? '引き分け' : `${S.teams[S.winner].label}の勝利`, score, S.winner === 0 ? 'rainbow' : S.winner === 1 ? 'violet' : 'plain', 1600);
     return;
   }
@@ -6334,7 +6334,7 @@ async function finale() {
     storyOutro();   // 物語(仮):勝ったあとの場面の一言
     if (S.stage && S.stage.chainOnly && S.chainGot && S.chainGot.length) await questUnlockFx(S.chainGot);   // ソロのゼノ【適応】:50%で仲間になる
   } else if (S.winner === 1) {
-    Sound.defeat(); Particles.shower(COLORS.violet, 80);
+    Sound.defeat();   // 負けたときは紙吹雪を出さない(オーナー決定)
     await cutin('敗北', `刻は、相手の側に確定した ${score}`, 'violet', 1600);
     if (S.erased) eraseClear();   // メビウスの消滅:暗闇の上に「敗北」を出してから明ける
   } else {
