@@ -12243,7 +12243,8 @@ function makeDotBattle() {
     },
     // HPの札を本物の値に合わせる(減ったときはゲージが減っていく)
     embHud(i, card, t, now) {
-      const box = $(i ? 'dbBoxF' : 'dbBoxM'), nmT = [...nameOf(card)].length > 9 ? nameOf(card).replace('・精神離脱体', '・離脱体') : nameOf(card), nmE = box.querySelector('.nm'); nmE.textContent = nmT; { let fs = [...nmT].length >= 6 ? 13.5 : 15; nmE.style.fontSize = fs + 'px'; nmE.style.letterSpacing = [...nmT].length >= 9 ? '0' : ''; while (nmE.scrollWidth > nmE.clientWidth + 1 && fs > 9.5) { fs -= 0.5; nmE.style.fontSize = fs + 'px'; } }   // 1行に収まるまで字を小さく(2行にはしない)   // 長い名前は小さく(1行に収める) box.querySelector('.lv').textContent = `${card.ch.faction || ''} ★${rarityOf(card.ch)}`;
+      const box = $(i ? 'dbBoxF' : 'dbBoxM'), nmT = [...nameOf(card)].length > 9 ? nameOf(card).replace('・精神離脱体', '・離脱体') : nameOf(card), nmE = box.querySelector('.nm'); nmE.textContent = nmT; { let fs = [...nmT].length >= 6 ? 13.5 : 15; nmE.style.fontSize = fs + 'px'; nmE.style.letterSpacing = [...nmT].length >= 9 ? '0' : ''; while (nmE.scrollWidth > nmE.clientWidth + 1 && fs > 9.5) { fs -= 0.5; nmE.style.fontSize = fs + 'px'; } }   // 1行に収まるまで字を小さく(2行にはしない)
+      box.querySelector('.lv').textContent = `${card.ch.faction || ''} ★${hudStar(card)}`;   // 陣営と★(前はコメントの中に入っていて、ずっと最初の「刻 ★5」「刻 ★3」のままだった)
       if (t.breakReady) EMB.brk[i] = true;   // BREAKがたまった:技を打つまで◇3つ+「BREAK!」のまま
       D.max[i] = card.max; D.st[i] = EMB.brk[i] ? 3 : Math.min(t.streak, 3); const was = D.hp[i]; D.hp[i] = Math.max(0, card.hp);
       this.embBrk(i);
@@ -12366,6 +12367,14 @@ function dotBgOf(st) {
 // 後ろ姿の絵がない姿(正面だけの絵)を、こちら側で使うときの代わり:精神離脱体は肉体の後ろ姿を、白っぽく透けさせて見せる
 const DOT_BACK_SUB = { xeno_spirit: { id: 'zeno', fx: 'grayscale(.75) brightness(1.3) opacity(.82) drop-shadow(0 0 10px rgba(255,60,90,.75))' },
   xa_spirit: { id: 'xa_body', fx: 'grayscale(.75) brightness(1.3) opacity(.82) drop-shadow(0 0 10px rgba(255,60,90,.75))' } };
+// 名前の札の★:そのキャラの★。敵(ENEMIES)は★を持たないので、同じ絵のプレイヤー用のキャラの★、それもなければステージの★
+function hudStar(card) {
+  const ch = card.ch; if (ch.rarity) return ch.rarity;
+  const b = (ICON_ALIAS[ch.id] || ch.id).replace('_spirit', '_body'), pc = [...ALL_CHARS, ...STORY_CHARS].find((c) => c.rarity && (ICON_ALIAS[c.id] || c.id) === b);   // 精神離脱体は肉体と同じ★
+  if (pc) return pc.rarity;
+  const st = (ch.rushSt && STAGES.find((x) => x.id === ch.rushSt)) || S.stage;
+  return (st && st.stars) || 3;
+}
 function dotRaw(card) { const base = ICON_ALIAS[card.ch.id] || card.ch.id, id0 = (card.form && ICON_FORM[base]) || base; return DOT_ALIAS[id0] || id0; }
 function dotIdOf(card, side) {
   if (!card) return null;
