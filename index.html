@@ -2333,7 +2333,7 @@ const STAGES = [
   { id: 's3c2', story: 3, faction: 'トマリ', stars: 2, name: '見おぼえのある結び方', foes: ['sz_guard', 'sz_lamp', 'sz_chain'], level: 3, hp: 3.2, atk: 1.5, intro: 'トマリは、相手の結び方に見おぼえがあった' },
   { id: 's3c4', story: 3, faction: 'トマリ', stars: 4, name: '泊の門', foes: ['s3_musu'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'トマリ「行け。ここはわしが泊める」', outro: '勝った――はずだった。刻が巻き戻り、2度目は守れなかった' },
   { id: 's3_5', story: 3, ph: '終盤', faction: '始', stars: 5, name: '最後の記録', foes: ['xa_body', 'xa_spirit'], level: 4, read: 1, hp: 1, atk: 1, over: { xa_spirit: { hp: 80000 } }, bgm: 'xeno', intro: 'ミオは、最後まで記録を続ける', outro: 'ミオ「あなたは、カジさんです」' },
-  { id: 's3_6', story: 3, faction: '隔絶', stars: 5, name: 'もう決まってるよ', foes: ['s3_tsuru'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', clearHp: 0.5, intro: '空間未生成地帯。ナギの体を抱えて、ツルが待っていた。「遅いよ。もう見たから」', outro: 'ツルは、ナギの体を連れて去った。「もう決まってるよ」' },
+  { id: 's3_6', story: 3, faction: '隔絶', stars: 5, name: 'もう決まってるよ', foes: ['s3_tsuru'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', clearHp: 0.5, killJoin: ['st_kyokugan'], intro: '空間未生成地帯。ナギの体を抱えて、ツルが待っていた。「遅いよ。もう見たから」', outro: 'ツルは、ナギの体を連れて去った。「もう決まってるよ」' },
   { id: 's3_q4', story: 3, ph: '連戦クエスト', faction: '錨', stars: 4, name: '記録の稽古', foes: ['s3_mio', 's3_mukae', 's3_rei'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'ミオ「記録します。今の、みなさんの全部を」', outro: 'ミオ「記録しました。……とても、良い一手でした」' },
   { id: 's3_q5', story: 3, faction: '錨', stars: 5, name: '今を守る', foes: ['s3_ima'], chainFrom: 's3_q4', chainLabel: '続けてカジ【今】に挑む', viaJoin: true, fastJoin: { within: 40, ids: ['st_ima'] },   // 続けて挑んで40ラリー以内に勝つと、カジ【今】が仲間に
     level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'カジ「未来はいらない。……今を、見せてくれ」', outro: 'カジ「……守れる。今なら」' },
@@ -5393,8 +5393,9 @@ function statusList(t, f) {
   const add = (s, l, k) => st.push({ s, l, k });
   if (S && S.stage && S.stage.clearHp && t === S.teams[1] && f === t.cards[t.cards.length - 1]) {   // 物語:HPを決めた割合まで削ればクリア確定
     const pc = Math.round(S.stage.clearHp * 100);
-    if (S.storyCutOk) add('クリア確定', `HPを${pc}%まで削った。このあと全滅してもクリア。倒しきれば完全勝利`, 'up');
-    else add(`HP${pc}%でクリア`, `このボスのHPを${pc}%まで削ればクリア確定(そのあと全滅してもクリア。倒しきっても勝ち)`, 'info');
+    const kj = S.stage.killJoin ? `。倒しきると${dispName(f.ch)}が仲間になる` : '';
+    if (S.storyCutOk) add('クリア確定', `HPを${pc}%まで削った。このあと全滅してもクリア。倒しきれば完全勝利${kj}`, 'up');
+    else add(`HP${pc}%でクリア`, `このボスのHPを${pc}%まで削ればクリア確定(そのあと全滅してもクリア。倒しきっても勝ち)${kj}`, 'info');
   }
   f.mods.forEach((m) => add(`${L(m.stat)}${sign(m.v)}${Math.abs(m.v)}·${m.t}`, `${L(m.stat)}${sign(m.v)}${Math.abs(m.v)}(残り${m.t}ラリー)`, m.v > 0 ? 'up' : 'down'));
   if (f.fac) add(`陣営 ${f.fac.text}`, `${f.fac.faction}の陣営ボーナス:${f.fac.text}(永続・重複不可)`, 'up');
@@ -6349,7 +6350,7 @@ async function finale() {
     await chainRoll();   // 刻の回廊★5「巻き戻らぬ刻」:50%で、続けてゼノ【適応】に挑める
     if (S.stage && S.stage.story && S.winner === 0) {   // 物語(仮):仲間になる(マスターは最初から使える)。fastJoin は決めたラリー数以内で勝ったときだけ
       const fj = S.stage.fastJoin, jn = S.stage.joinNeed, jOk = !jn || jn.every((id) => S.teams[0].cards.some((c) => c.ch.id === id));   // joinNeed:そのキャラを入れて勝ったときだけ
-      const got = [...(jOk && (!S.stage.viaJoin || S.viaChain) ? S.stage.joins || [] : []), ...(fj && S.rally <= fj.within && (!S.stage.viaJoin || S.viaChain) ? fj.ids : [])];   // viaJoin:続けて挑んだときだけ
+      const got = [...(jOk && (!S.stage.viaJoin || S.viaChain) ? S.stage.joins || [] : []), ...(fj && S.rally <= fj.within && (!S.stage.viaJoin || S.viaChain) ? fj.ids : []), ...(S.stage.killJoin && !S.storyCut ? S.stage.killJoin : [])];   // killJoin:clearHp のボスを倒しきったときだけ   // viaJoin:続けて挑んだときだけ
       const ja = S.stage.joinsAll;   // joinsAll:決めたステージをすべてクリアしたとき(この勝ちでそろったとき)だけ仲間になる
       if (ja && firstClear && ja.need.every((id) => SOLO.cleared.includes(id))) got.push(...ja.ids);
       if (IS_MASTER || S.stage.story !== 2) { if (got.length) await questUnlockFx(got); }   // マスター・三章四章(仮):その場の演出だけ(保存しない)
@@ -9028,7 +9029,7 @@ function stageNoteHtml(st) {
   const foes = stageFoes(st);
   const shown = foes.filter((f) => !f.hiddenUntilActive || xenoKnown());   // ★5は、倒すまで1体に見せる
   const from = st.chainFrom && STAGES.find((x) => x.id === st.chainFrom);
-  const rule = (st.need ? `入れるキャラ:${st.need.map((id) => charById(id).name).join('・')}。` : '') + (st.lastFix ? `3番手:${charById(st.lastFix).name}(ふつうの姿)。` : '') + (st.reiFallKokuha ? 'レイが倒れると、カジがカジ【刻破】に変わる。' : '') + (st.ban ? `入れられないキャラ:${st.ban.map((id) => charById(id).name).join('・')}。` : '') + (st.joins && st.joins.length && !st.joinNeed ? `${st.viaJoin && st.chainFrom ? `${'★'.repeat(STAGES.find((x) => x.id === st.chainFrom).stars)}「${STAGES.find((x) => x.id === st.chainFrom).name}」に勝ったあと「${st.chainLabel || '続けて挑む'}」から` : ''}${st.rush ? '突破すると' : '勝つと'}、${st.joins.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinNeed ? `${st.joinNeed.map((id) => `${charById(id).name}(★${rarityOf(charById(id))})`).join('・')}を入れて勝つと、${(st.joins || []).map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinsAll ? `${st.joinsAll.need.map((id) => `「${STAGES.find((x) => x.id === id).name}」`).join('・')}をすべてクリアすると、${st.joinsAll.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.fastJoin ? `${st.fastJoin.within}ラリー以内で勝つと、${st.fastJoin.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}${st.joins && st.joins.length ? 'も' : 'が'}仲間になる。` : '') + (st.clearHp ? `ボスの残りHPを${Math.round(st.clearHp * 100)}%まで削ればクリア確定(そのあと全滅してもクリア。倒しきっても勝ち)。` : '');
+  const rule = (st.need ? `入れるキャラ:${st.need.map((id) => charById(id).name).join('・')}。` : '') + (st.lastFix ? `3番手:${charById(st.lastFix).name}(ふつうの姿)。` : '') + (st.reiFallKokuha ? 'レイが倒れると、カジがカジ【刻破】に変わる。' : '') + (st.ban ? `入れられないキャラ:${st.ban.map((id) => charById(id).name).join('・')}。` : '') + (st.joins && st.joins.length && !st.joinNeed ? `${st.viaJoin && st.chainFrom ? `${'★'.repeat(STAGES.find((x) => x.id === st.chainFrom).stars)}「${STAGES.find((x) => x.id === st.chainFrom).name}」に勝ったあと「${st.chainLabel || '続けて挑む'}」から` : ''}${st.rush ? '突破すると' : '勝つと'}、${st.joins.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinNeed ? `${st.joinNeed.map((id) => `${charById(id).name}(★${rarityOf(charById(id))})`).join('・')}を入れて勝つと、${(st.joins || []).map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinsAll ? `${st.joinsAll.need.map((id) => `「${STAGES.find((x) => x.id === id).name}」`).join('・')}をすべてクリアすると、${st.joinsAll.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.fastJoin ? `${st.fastJoin.within}ラリー以内で勝つと、${st.fastJoin.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}${st.joins && st.joins.length ? 'も' : 'が'}仲間になる。` : '') + (st.clearHp ? `ボスの残りHPを${Math.round(st.clearHp * 100)}%まで削ればクリア確定(そのあと全滅してもクリア。倒しきっても勝ち)。${st.killJoin ? '倒しきると、仲間になる。' : ''}` : '');
   const nx = st.story && STAGES.find((x) => x.chainFrom === st.id && x.story);   // 物語:勝つと続けて挑めるステージ
   if (st.challenge) return `チャレンジ「${st.name}」 敵:${shown.map(dispName).join('・')}(ボス1体と3対1)。勝ってもらえるのは称号だけ。スタミナなし・何回でも挑める・アドバンス(持っているキャラは全部使える)。${corrOpen(st) ? '' : '🔒第一章の★★★★★「始まりの前」をクリアすると挑める。'}`;
   if (st.story && !storySeen(st)) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」${st.story === 2 ? '' : '(仮)'} 敵:？(鍵が開くと分かる)。🔒${st.afterText}挑める。`;
