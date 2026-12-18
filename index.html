@@ -5372,6 +5372,11 @@ function renderHandStats() {
 function statusList(t, f) {
   const st = [], sign = (v) => (v > 0 ? '+' : '−'), L = (stat) => (stat === 'atk' ? 'ATK' : 'DFS');
   const add = (s, l, k) => st.push({ s, l, k });
+  if (S && S.stage && S.stage.clearHp && t === S.teams[1] && f === t.cards[t.cards.length - 1]) {   // 物語:HPを決めた割合まで削ればクリア確定
+    const pc = Math.round(S.stage.clearHp * 100);
+    if (S.storyCutOk) add('クリア確定', `HPを${pc}%まで削った。このあと全滅してもクリア。倒しきれば完全勝利`, 'up');
+    else add(`HP${pc}%でクリア`, `このボスのHPを${pc}%まで削ればクリア確定(そのあと全滅してもクリア。倒しきっても勝ち)`, 'info');
+  }
   f.mods.forEach((m) => add(`${L(m.stat)}${sign(m.v)}${Math.abs(m.v)}·${m.t}`, `${L(m.stat)}${sign(m.v)}${Math.abs(m.v)}(残り${m.t}ラリー)`, m.v > 0 ? 'up' : 'down'));
   if (f.fac) add(`陣営 ${f.fac.text}`, `${f.fac.faction}の陣営ボーナス:${f.fac.text}(永続・重複不可)`, 'up');
   const pa = f.permAtk || 0, pd = f.permDfs || 0;   // 自分の技(託し・竦みなど)で積んだ、消えない強化
@@ -6411,7 +6416,7 @@ async function normalRally(hand, cpuHand, why) {
   }
   if (o.events.some((e) => e.type === 'erase')) { await eraseFx(o); render(); flushLog(); return finale(); }   // 消滅:倒れた演出は出さずに、そのまま負け
   await aftermath(o);
-  storyCutCheck();
+  await storyCutCheck();
   if (S.over) return finale();
   await stageFx(o);
   await climaxFx();
@@ -6459,7 +6464,7 @@ async function playerBreak(hand) {
   if (o.cards[1].hp <= 0) accAddStat('breakKills');   // 称号「刻を割る者」用
   await captureFx(o);
   await aftermath(o);
-  storyCutCheck();
+  await storyCutCheck();
   if (S.over) return finale();
   await stageFx(o);
   await climaxFx();
@@ -6487,7 +6492,7 @@ async function cpuBreak(forced) {
   setResult(`${S.teams[1].label}の${BREAK_NAME}! ${HANDS[h].icon} が確定で通った`);
   await strike(1, h, b.cards[1].actions[h], o, true);
   await aftermath(o);
-  storyCutCheck();
+  await storyCutCheck();
   if (S.over) return finale();
   await stageFx(o);
   await climaxFx();
@@ -9004,7 +9009,7 @@ function stageNoteHtml(st) {
   const foes = stageFoes(st);
   const shown = foes.filter((f) => !f.hiddenUntilActive || xenoKnown());   // ★5は、倒すまで1体に見せる
   const from = st.chainFrom && STAGES.find((x) => x.id === st.chainFrom);
-  const rule = (st.need ? `入れるキャラ:${st.need.map((id) => charById(id).name).join('・')}。` : '') + (st.lastFix ? `3番手:${charById(st.lastFix).name}(ふつうの姿)。` : '') + (st.reiFallKokuha ? 'レイが倒れると、カジがカジ【刻破】に変わる。' : '') + (st.ban ? `入れられないキャラ:${st.ban.map((id) => charById(id).name).join('・')}。` : '') + (st.joins && st.joins.length && !st.joinNeed ? `${st.viaJoin && st.chainFrom ? `${'★'.repeat(STAGES.find((x) => x.id === st.chainFrom).stars)}「${STAGES.find((x) => x.id === st.chainFrom).name}」に勝ったあと「${st.chainLabel || '続けて挑む'}」から` : ''}${st.rush ? '突破すると' : '勝つと'}、${st.joins.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinNeed ? `${st.joinNeed.map((id) => `${charById(id).name}(★${rarityOf(charById(id))})`).join('・')}を入れて勝つと、${(st.joins || []).map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinsAll ? `${st.joinsAll.need.map((id) => `「${STAGES.find((x) => x.id === id).name}」`).join('・')}をすべてクリアすると、${st.joinsAll.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.fastJoin ? `${st.fastJoin.within}ラリー以内で勝つと、${st.fastJoin.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}${st.joins && st.joins.length ? 'も' : 'が'}仲間になる。` : '') + (st.clearHp ? `ボスの残りHPを${Math.round(st.clearHp * 100)}%まで削ると、物語が進む。` : '');
+  const rule = (st.need ? `入れるキャラ:${st.need.map((id) => charById(id).name).join('・')}。` : '') + (st.lastFix ? `3番手:${charById(st.lastFix).name}(ふつうの姿)。` : '') + (st.reiFallKokuha ? 'レイが倒れると、カジがカジ【刻破】に変わる。' : '') + (st.ban ? `入れられないキャラ:${st.ban.map((id) => charById(id).name).join('・')}。` : '') + (st.joins && st.joins.length && !st.joinNeed ? `${st.viaJoin && st.chainFrom ? `${'★'.repeat(STAGES.find((x) => x.id === st.chainFrom).stars)}「${STAGES.find((x) => x.id === st.chainFrom).name}」に勝ったあと「${st.chainLabel || '続けて挑む'}」から` : ''}${st.rush ? '突破すると' : '勝つと'}、${st.joins.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinNeed ? `${st.joinNeed.map((id) => `${charById(id).name}(★${rarityOf(charById(id))})`).join('・')}を入れて勝つと、${(st.joins || []).map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinsAll ? `${st.joinsAll.need.map((id) => `「${STAGES.find((x) => x.id === id).name}」`).join('・')}をすべてクリアすると、${st.joinsAll.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.fastJoin ? `${st.fastJoin.within}ラリー以内で勝つと、${st.fastJoin.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}${st.joins && st.joins.length ? 'も' : 'が'}仲間になる。` : '') + (st.clearHp ? `ボスの残りHPを${Math.round(st.clearHp * 100)}%まで削ればクリア確定(そのあと全滅してもクリア。倒しきっても勝ち)。` : '');
   const nx = st.story && STAGES.find((x) => x.chainFrom === st.id && x.story);   // 物語:勝つと続けて挑めるステージ
   if (st.challenge) return `チャレンジ「${st.name}」 敵:${shown.map(dispName).join('・')}(ボス1体と3対1)。勝ってもらえるのは称号だけ。スタミナなし・何回でも挑める・アドバンス(持っているキャラは全部使える)。${corrOpen(st) ? '' : '🔒第一章の★★★★★「始まりの前」をクリアすると挑める。'}`;
   if (st.story && !storySeen(st)) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」${st.story === 2 ? '' : '(仮)'} 敵:？(鍵が開くと分かる)。🔒${st.afterText}挑める。`;
@@ -10758,10 +10763,15 @@ function storyOutro() {
   openSheet(`第${S.stage.story}章「${S.stage.name}」`, `<p class="story-scene">${escHtml(S.stage.outro).replace(/\n/g, '<br>')}</p>`);
 }
 // ボスの残りHPを決めた割合まで削ったら、そこで物語が進む(勝ちあつかい)
-function storyCutCheck() {
-  const st = S && S.stage; if (!st || !st.clearHp || S.over) return;
+// clearHp:ボスのHPをその割合まで削ると「クリア確定」。そのあとも戦いは続き、全滅してもクリア、倒しきっても勝ち(オーナー決定)
+async function storyCutCheck() {
+  const st = S && S.stage; if (!st || !st.clearHp) return;
   const t = S.teams[1], boss = t.cards[t.cards.length - 1];
-  if (t.idx === t.cards.length - 1 && boss.hp > 0 && boss.hp <= boss.max * st.clearHp) { S.over = true; S.winner = 0; S.storyCut = true; log(`— ${dispName(boss.ch)}を追いつめた。物語が進む —`); }
+  if (S.over) { if (S.winner === 1 && S.storyCutOk) { S.winner = 0; S.storyCut = true; log(`— ${dispName(boss.ch)}は止めきれなかった。それでも、物語は進む —`); } return; }   // 確定のあとに全滅:クリアあつかい
+  if (!S.storyCutOk && t.idx === t.cards.length - 1 && boss.hp > 0 && boss.hp <= boss.max * st.clearHp) {
+    S.storyCutOk = true; log(`— ${dispName(boss.ch)}のHPを${Math.round(st.clearHp * 100)}%まで削った。クリア確定(このあと全滅してもクリア) —`);
+    render(); await cutin('クリア確定', 'このあと倒れても、物語は進む。倒しきれば完全勝利', 'gold', 1800);
+  }
 }
 const startSolo = (mine, st, seed, via) => {
   if (st.quest && !questOpen() && !(st.coop && IS_MASTER)) { openSheet('降臨', `<p class="sub">降臨は時間外です。${questWhen()}</p>`); renderStages(); return; }
@@ -12258,6 +12268,13 @@ function makeDotBattle() {
     embHud(i, card, t, now) {
       const box = $(i ? 'dbBoxF' : 'dbBoxM'), nmT = [...nameOf(card)].length > 9 ? nameOf(card).replace('・精神離脱体', '・離脱体') : nameOf(card), nmE = box.querySelector('.nm'); nmE.textContent = nmT; { let fs = [...nmT].length >= 6 ? 13.5 : 15; nmE.style.fontSize = fs + 'px'; nmE.style.letterSpacing = [...nmT].length >= 9 ? '0' : ''; while (nmE.scrollWidth > nmE.clientWidth + 1 && fs > 9.5) { fs -= 0.5; nmE.style.fontSize = fs + 'px'; } }   // 1行に収まるまで字を小さく(2行にはしない)
       box.querySelector('.lv').textContent = `${card.ch.faction || ''} ★${hudStar(card)}`;   // 陣営と★(前はコメントの中に入っていて、ずっと最初の「刻 ★5」「刻 ★3」のままだった)
+      if (i === 1) {   // 物語の clearHp:相手の札の中に、クリアの条件(削ったあとは「クリア確定」)を1行で出す
+        const st = S.stage, last = S.teams[1].cards[S.teams[1].cards.length - 1] === card;
+        let g = box.querySelector('.goal'); if (!g) { g = document.createElement('div'); g.className = 'goal'; box.appendChild(g); }
+        const pc = st && st.clearHp ? Math.round(st.clearHp * 100) : 0;
+        g.classList.toggle('hidden', !pc || !last); g.classList.toggle('ok', !!S.storyCutOk);
+        if (pc) g.textContent = S.storyCutOk ? '✔ クリア確定' : `HP${pc}%まで削ればクリア`;   // くわしくは札を押した説明(statusList)
+      }
       if (t.breakReady) EMB.brk[i] = true;   // BREAKがたまった:技を打つまで◇3つ+「BREAK!」のまま
       D.max[i] = card.max; D.st[i] = EMB.brk[i] ? 3 : Math.min(t.streak, 3); const was = D.hp[i]; D.hp[i] = Math.max(0, card.hp);
       this.embBrk(i);
@@ -12323,6 +12340,8 @@ if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() =
   #dotBattle.embed .scene { flex: 1 1 100%; }
   #dotBattle.embed .ui, #dotBattle.embed .start { display: none; }
   #dotBattle.embed .sts { display: none; }
+  #dotBattle .box .goal { margin-top: 4px; font-size: 10.5px; font-weight: 700; color: #ffd36a; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 物語:クリアの条件 */
+  #dotBattle .box .goal.ok { color: #7ff0b0; }
   #dotBattle.embed .bg { filter: brightness(.8) saturate(.95); }
   #dotBattle.embed .pips { margin-top: 0; }
   /* 「BREAK!」:◇と同じ高さ・同じ大きさ(英大文字の高さ≒◇の縦の長さ 約12.7px)。--bk-y で上下を細かく合わせる */
