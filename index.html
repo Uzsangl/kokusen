@@ -2231,7 +2231,7 @@ Object.assign(ENEMIES, {
   s3_mio: pFoe('mio', 'ミオ', 50000, 1.6, { atk: 4000 }),
   s3_mukae: { ...ENEMIES.s2_mukae, hp: 80000 },
   s3_rei: { ...ENEMIES.s2_rei, hp: 100000 },
-  s3_ima: { name: 'カジ【今】', faction: '錨', hp: 150000, atk: 5500, dfs: 1200, phys: 1.2, boss: true,
+  s3_ima: { name: 'カジ【今】', faction: '錨', hp: 150000, atk: 6000, dfs: 6000, phys: 1.2, boss: true,
     traits: [{ key: 'afterBreak', name: '連鎖する刻', desc: `${BREAK_NAME}した次のラリーは、どの技で勝っても${BREAK_NAME}確定` },
       { key: 'lastStand', name: '今を守る', desc: '残りHPが30%以下のとき、ATK+3000、技がすべて1段階強くなる', below: 0.3, add: 3000 },
       { key: 'endure', name: '踏みとどまり', desc: '一度だけ、倒れるはずの一撃をHP1で耐える' }],
