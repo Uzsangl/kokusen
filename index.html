@@ -2184,10 +2184,10 @@ Object.assign(ENEMIES, {
   s3_saka: pFoe('shio', 'ゼノ【逆潮】', 200000, 1.7, { faction: '始', traits: [EBB],
     actions: SAKA_ACT }),
   // ゼノ【結目】:カチカチ(DFSが高く、下げられない)なのに、連勝を封じてくる
-  s3_musu: pFoe('moyai', 'ゼノ【結目】', 220000, 1.7, { faction: '始', dfs: 7000, traits: [HARD, KNOT],
+  s3_musu: pFoe('moyai', 'ゼノ【結目】', 220000, 1.7, { faction: '始', atk: 4730, dfs: 7000, traits: [HARD, KNOT],
     actions: { ...pAct('moyai'), rock: { name: '固結び', rate: RATE.huge } } }),
   // ツル・極眼:天眼のまま。グーのあいこでも連勝+1、BREAK するたびに相手の全員のDFS−500(ずっと)
-  s3_tsuru: pFoe('p_tsuru_ten', 'ツル・極眼', 300000, 1.8, { faction: '隔絶',
+  s3_tsuru: pFoe('p_tsuru_ten', 'ツル・極眼', 400000, 1.8, { faction: '隔絶',
     traits: [...[...CHARACTERS, ...SPECIAL_CHARS, ...GACHA_CHARS].find((x) => x.id === 'p_tsuru_ten').traits,
       { key: 'drawStreak', name: '極眼の拳', desc: 'グーであいこになっても、連勝+1', hand: 'rock' },
       { key: 'breakMark', name: '見下ろす眼', desc: `${BREAK_NAME}するたびに、相手の全員のDFS−500(刻印。永続・重複可能)`, v: 500 }] }),
@@ -2318,7 +2318,7 @@ const STAGES = [
   { id: 's3c1', story: 3, ph: '道3 トマリ', faction: 'トマリ', stars: 1, name: '結び目', foes: ['sz_lamp', 'sz_chain', 'sz_guard'], level: 3, hp: 2.5, atk: 1.4, intro: '港の門へ、ゼノたちが押し寄せる' },
   { id: 's3c2', story: 3, faction: 'トマリ', stars: 2, name: '見おぼえのある結び方', foes: ['sz_guard', 'sz_lamp', 'sz_chain'], level: 3, hp: 3.2, atk: 1.5, intro: 'トマリは、相手の結び方に見おぼえがあった' },
   { id: 's3c4', story: 3, faction: 'トマリ', stars: 4, name: '泊の門', foes: ['s3_musu'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'トマリ「行け。ここはわしが泊める」', outro: '勝った――はずだった。刻が巻き戻り、2度目は守れなかった' },
-  { id: 's3_5', story: 3, ph: '終盤', faction: '始', stars: 5, name: '最後の記録', foes: ['xa_body', 'xa_spirit'], level: 4, read: 1, hp: 1, atk: 1, over: { xa_spirit: { hp: 150000 } }, bgm: 'xeno', intro: 'ミオは、最後まで記録を続ける', outro: 'ミオ「あなたは、カジさんです」' },
+  { id: 's3_5', story: 3, ph: '終盤', faction: '始', stars: 5, name: '最後の記録', foes: ['xa_body', 'xa_spirit'], level: 4, read: 1, hp: 1, atk: 1, over: { xa_spirit: { hp: 80000 } }, bgm: 'xeno', intro: 'ミオは、最後まで記録を続ける', outro: 'ミオ「あなたは、カジさんです」' },
   { id: 's3_6', story: 3, faction: '隔絶', stars: 5, name: 'もう決まってるよ', foes: ['s3_tsuru'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', clearHp: 0.5, intro: '空間未生成地帯。ナギの体を抱えて、ツルが待っていた。「遅いよ。もう見たから」', outro: 'ツルは、ナギの体を連れて去った。「もう決まってるよ」' },
   { id: 's4a', story: 4, ph: '3つの道', faction: 'モヤイ', stars: 4, name: '結び直す', foes: ['sz_guard', 'sz_lamp', 'sz_chain', 'qz_justice', 's4_musu'], level: 4, read: 0.6, hp: 4, atk: 1.8, justice: S4_JUSTICE, over: { qz_justice: { hp: 30000, atk: 3200 }, s4_musu: {} }, need: ['moyai'], clearHp: 0.3, intro: 'モヤイが、自分のゼノと向き合う', outro: 'モヤイ「結び目はな、ほどけるから結び目なんだ」。ゼノ【結目】は消えた' },
   { id: 's4b', story: 4, faction: 'シオ', stars: 4, name: '今の体を治す', foes: ['sz_chain', 'sz_guard', 'sz_lamp', 'qz_justice', 's4_saka'], level: 4, read: 0.6, hp: 4, atk: 1.8, justice: S4_JUSTICE, over: { qz_justice: { hp: 30000, atk: 3200 }, s4_saka: {} }, need: ['shio'], clearHp: 0.3, intro: 'シオが、自分のゼノと向き合う', outro: 'シオ「痛みごと、今の体を治すの」。ゼノ【逆潮】は消えた' },
