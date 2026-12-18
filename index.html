@@ -414,7 +414,8 @@
   .mp.on { stroke: #f0c040; stroke-width: 4.5; } .mp.dim { stroke: #3a3f63; stroke-dasharray: 6 7; }
   .mp.chain { stroke-dasharray: 2 6; } .mp.hide { stroke: #4a3f73; stroke-dasharray: 6 7; }
   .mpt { font-size: 9px; fill: #f0c040; font-weight: 700; }
-  .mroad { position: absolute; transform: translate(-50%, -50%); font-size: .72rem; font-weight: 800; color: var(--gold); letter-spacing: .08em; white-space: nowrap; }
+  .mroad { position: absolute; transform: translate(-50%, -50%); font-size: .72rem; font-weight: 800; color: var(--gold); letter-spacing: .08em; white-space: nowrap; padding: 2px 9px; border-radius: 999px; background: rgba(10,12,28,.94); border: 1px solid rgba(240,200,110,.5); box-shadow: 0 0 0 3px rgba(10,12,28,.55); }   /* 道の名前:線の上に重なっても読めるよう、暗い札に乗せる */
+  .smbody .mroad { z-index: 2; }
   #groupBtns .smbody .mn { position: absolute !important; transform: translate(-50%, -50%); width: 64px; height: 46px; letter-spacing: 0; font-size: 1rem; display: block; padding: 0; margin: 0; min-height: 0; border: none !important; background: none !important; box-shadow: none !important; overflow: visible; }
   .mn .mdot { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 36px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: .72rem; font-weight: 900; color: #5a3e00;
     background: #3a3f70; border: 3px solid #c9b27a; box-sizing: border-box; }
