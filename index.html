@@ -2343,6 +2343,12 @@ const STAGES = [
   const s3 = ['s2a3', 's2b3', 's2c3'];   // ハジメ・揺:二章の★★★を3つともクリアすると仲間になる
   s3.forEach((id) => { STAGES.find((x) => x.id === id).joinsAll = { need: s3, ids: ['st_yuragi'] }; });   // 顔ぶれは「見届け役」をクリアした時点で分かる(挑めるのは「迎えの支度」のあと)
   set('s2_rush', ch2.filter((x) => !x.rush).map((x) => x.id), '二章のほかのステージをすべてクリアすると');
+  // 三章:★4からは、ひとつ前をクリアするまで挑めない(敵も「？」で伏せる。storySeen)
+  set('s3a4', ['s3a2'], '「声の正体」をクリアすると');
+  set('s3b4', ['s3b2'], '「傷は傷」をクリアすると');
+  set('s3c4', ['s3c2'], '「見おぼえのある結び方」をクリアすると');
+  set('s3_5', ['s3a4', 's3b4', 's3c4'], '三章の★★★★を3つともクリアすると');
+  set('s3_6', ['s3_5'], '「最後の記録」をクリアすると');
 }
 // ステージの敵を、倍率を掛けた能力値で作る(元のデータは書き換えない)
 // ----- 刻練場(百刻スコアアタック) -----
@@ -8029,7 +8035,7 @@ function pageTitle(panel) {
   if (panel.id === 'hub') return ['タイトルへ', 'メニュー'];   // ◀ でタイトルへ
   if (panel.id === 'soloHub') return 'ソロ';
   const FMT = { basic: 'ベーシック', advance: 'アドバンス', quest: '降臨', story: '物語(仮)', chapters: 'ストーリー', ch2: '第二章' };
-  if (panel.id === 'groupHub') return groupFmt === 'basic' ? ['ストーリー', '第一章'] : groupFmt === 'ch2' ? ['ストーリー', '第二章'] : ['ソロ', FMT[groupFmt] || 'ソロ'];
+  if (panel.id === 'groupHub') return groupFmt === 'basic' ? ['ストーリー', '第一章'] : groupFmt === 'ch2' ? ['ストーリー', '第二章'] : groupFmt === 'ch3' ? ['ストーリー', '第三章'] : ['ソロ', FMT[groupFmt] || 'ソロ'];
   if (MODE === 'pvp' || BOT.on) return '対人';
   if (MODE === 'cpu') return 'CPU戦';
   if (krSel()) return ['ソロ', 'スコアアタック'];
@@ -8209,8 +8215,15 @@ const SOLO_MAPS = {
     e: [['s', 's2a1'], ['s', 's2b1'], ['s', 's2c1'], ['s2a1', 's2a2'], ['s2a2', 's2a3'], ['s2b1', 's2b2'], ['s2b2', 's2b3'], ['s2c1', 's2c2'], ['s2c2', 's2c3'],
       ['s2a3', 's2_4'], ['s2b3', 's2_4'], ['s2c3', 's2_4'], ['s2_4', 's2_5'], ['s2_4', 's2_q4'], ['s2_q4', 's2_6', 'chain', '勝つとそのまま続けて'], ['s2_5', 's2_rush'], ['s2_6', 's2_rush']],
     order: ['s2a1', 's2b1', 's2c1', 's2a2', 's2b2', 's2c2', 's2a3', 's2b3', 's2c3', 's2_4', 's2_5', 's2_q4', 's2_6', 's2_rush'] },
+  // 第三章:3つの道(ウロ・ハジメ・トマリ)の★1→★2→★4、★4を3つとも越えると★5「最後の記録」→★5「もう決まってるよ」
+  ch3: { title: '第三章 遺された者', sub: 'ストーリーモード・ベーシック', h: 880, fmt: 'story',
+    roads: [['ウロの道', 60, 62], ['ハジメの道', 180, 62], ['トマリの道', 300, 62]],
+    n: { s3a1: [60, 120], s3a2: [60, 240], s3a4: [60, 430], s3b1: [180, 120], s3b2: [180, 240], s3b4: [180, 430], s3c1: [300, 120], s3c2: [300, 240], s3c4: [300, 430], s3_5: [180, 600], s3_6: [180, 775] },
+    e: [['s', 's3a1'], ['s', 's3b1'], ['s', 's3c1'], ['s3a1', 's3a2'], ['s3a2', 's3a4'], ['s3b1', 's3b2'], ['s3b2', 's3b4'], ['s3c1', 's3c2'], ['s3c2', 's3c4'],
+      ['s3a4', 's3_5'], ['s3b4', 's3_5'], ['s3c4', 's3_5'], ['s3_5', 's3_6']],
+    order: ['s3a1', 's3b1', 's3c1', 's3a2', 's3b2', 's3c2', 's3a4', 's3b4', 's3c4', 's3_5', 's3_6'] },
 };
-// そのステージが載っている地図('basic'・'advance'・'ch2')。地図にないステージは null
+// そのステージが載っている地図('basic'・'advance'・'ch2'・'ch3')。地図にないステージは null
 const mapKeyOf = (id) => Object.keys(SOLO_MAPS).find((k) => SOLO_MAPS[k].n[id]) || null;
 // 地図の上のステージの状態:done クリア / next 次はここ / open 挑める / lock まだ / chain 前のステージから続けて挑む / hide 隠しの道
 function mapState(id, M) {
@@ -8305,7 +8318,7 @@ function showGroupHub(f) {
   $('groupBtns').querySelectorAll('button').forEach((b) => addFace(b, 'g:' + b.dataset.g));
   groupTags();
   $('groupBtns').querySelectorAll('button').forEach((b) => { b.onclick = () => { Sound.click(); if (f === 'quest' && b.dataset.g === 'kasane') { coopOpen(); return; }
-    if (f === 'chapters') { const g = b.dataset.g; if (!chapterOpen(g)) { openSheet('ストーリー', `<p class="sub">${chapterLockText(g)}。</p>`); return; } if (g === '1') showGroupHub('basic'); else if (g === '2') showGroupHub('ch2'); else openSolo('story', g); return; }   // 三章・四章(マスターだけ)はそのままステージの一覧へ
+    if (f === 'chapters') { const g = b.dataset.g; if (!chapterOpen(g)) { openSheet('ストーリー', `<p class="sub">${chapterLockText(g)}。</p>`); return; } if (g === '1') showGroupHub('basic'); else if (g === '2') showGroupHub('ch2'); else if (g === '3') showGroupHub('ch3'); else openSolo('story', g); return; }   // 三章・四章(マスターだけ)はそのままステージの一覧へ
     if (f === 'ch2') { if (!groupOpen(b.dataset.g)) { openSheet('決戦', '<p class="sub">残党・村・寺の★〜★★★をすべてクリアすると挑める。</p>'); return; } openSolo('story', b.dataset.g); return; }
     openSolo(f, f === 'advance' ? +b.dataset.g : b.dataset.g); }; });
   mountTop($('groupHub'));
@@ -8356,7 +8369,7 @@ function openMode(m) {
   renderMode(); setStep('menu');
 }
 function backToHub() {
-  if (MODE === 'solo' && !$('select').classList.contains('hidden')) { if (SOLO.group === 'challenge') showSoloHub(); else if (SOLO.group != null && !krSel()) showGroupHub(questSel() ? 'quest' : storySel() ? (String(SOLO.group).startsWith('2:') ? 'ch2' : 'chapters') : soloCorr() ? 'advance' : 'basic'); else showSoloHub(); return; }   // ソロのメニューからは、陣営・回廊の選択か、ソロの入り口へ
+  if (MODE === 'solo' && !$('select').classList.contains('hidden')) { if (SOLO.group === 'challenge') showSoloHub(); else if (SOLO.group != null && !krSel()) showGroupHub(questSel() ? 'quest' : storySel() ? (String(SOLO.group).startsWith('2:') ? 'ch2' : SOLO.group === '3' ? 'ch3' : 'chapters') : soloCorr() ? 'advance' : 'basic'); else showSoloHub(); return; }   // ソロのメニューからは、陣営・回廊の選択か、ソロの入り口へ
   $('soloHub').classList.add('hidden');
   if (PVP.spec) specStop(); else if (PVP.on && PVP.phase !== 'idle') pvpLeave();
   rankCancel(); rndCancel();
@@ -11231,7 +11244,7 @@ function init() {
   $('tPlay').onclick = () => { Sound.wake(); Bgm.unlock && Bgm.unlock(); showTitle(false); if (tutDue()) { tutorialStart(); return; } setTimeout(() => { if ($('sheet').classList.contains('hidden')) coopAd(); }, 400); };   // 刻むを押したら、共闘降臨の案内(1日1回。デイリーが開いていれば出さない)
   $('toTitle').onclick = () => {   // ハブ → タイトル、ソロの入り口 → ハブ、メニュー → ハブ(ソロはソロの入り口)
     if (!$('hub').classList.contains('hidden')) showTitle(true);
-    else if (!$('groupHub').classList.contains('hidden')) { if (groupFmt === 'basic' || groupFmt === 'ch2') showGroupHub('chapters'); else showSoloHub(); }
+    else if (!$('groupHub').classList.contains('hidden')) { if (groupFmt === 'basic' || groupFmt === 'ch2' || groupFmt === 'ch3') showGroupHub('chapters'); else showSoloHub(); }
     else if (!$('soloHub').classList.contains('hidden')) { $('soloHub').classList.add('hidden'); $('hub').classList.remove('hidden'); window.scrollTo(0, 0); renderHub(); }
     else backToHub();
   };
