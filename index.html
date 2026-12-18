@@ -9276,7 +9276,7 @@ const STORY_CHARS = [
       scissors: { name: '投げ綱',   rate: RATE.normal, mods: [foeDfs(800, 3)] },
       paper:    { name: '繋ぎ直し', rate: RATE.normal, team: { stat: 'dfs', v: 300, cap: 1200 } } } },
   // ツル・極眼(★5):天眼の上の姿。ツル・ツル・天眼とは同じパーティに入れない
-  { ...sChar('p_tsuru_ten', 'st_tsuru_kyoku', 'ツル・極眼', 'st_kyokugan', 1, 1), faction: '隔絶', group: '隔絶', clash: ['tsuru', 'p_tsuru_ten'], rarity: 5, role: 'BREAK連発', hp: 9500, atk: 5000, dfs: 4000, phys: 1.5, trait: null,
+  { ...sChar('p_tsuru_ten', 'st_tsuru_kyoku', 'ツル・極眼', 'st_kyokugan', 1, 1), faction: '隔絶', group: '隔絶', clash: ['tsuru', 'p_tsuru_ten'], rarity: 5, role: 'BREAK連発', hp: 6000, atk: 5000, dfs: 4000, phys: 1.5, trait: null,
     traits: [{ key: 'foresight', name: '天眼', desc: `${BREAK_NAME}の一撃はATK+1500`, add: 1500 },
       { key: 'drawStreak', name: '極眼の拳', desc: 'グーであいこになっても、連勝+1', hand: 'rock' },
       { key: 'breakMark', name: '見下ろす眼', desc: `${BREAK_NAME}するたびに、相手の全員のDFS−500(刻印。永続・重複可能)`, v: 500 }],
