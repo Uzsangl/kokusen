@@ -2238,7 +2238,7 @@ Object.assign(ENEMIES, {
     actions: {
       rock:     { name: '今ここ',   rate: RATE.huge, up: { rate: RATE.max, when: 'hpBelow', v: 0.3, text: '残りHP30%以下で極大' }, breakBelow: 0.3 },
       scissors: { name: '踏み込み', rate: RATE.normal, atkUp: 2000 },
-      paper:    { name: '背負う',   rate: RATE.normal, keep: 1 } } },
+      paper:    { name: '背負う',   rate: RATE.normal, keep: 1, heal: 5000 } } },
 });
 // ----- 刻の回廊の★2(ガチャのハズレ3体)・★3(ガチャの★3を強化した1体) -----
 const gFoe = (id, hp, atk, phys) => { const c = GACHA_CHARS.find((x) => x.id === id); return { name: c.name, faction: c.faction, hp, atk, dfs: c.dfs, phys: phys || c.phys, actions: c.actions, ...(c.trait ? { trait: c.trait } : {}), ...(c.traits ? { traits: c.traits } : {}) }; };
