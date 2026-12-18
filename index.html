@@ -2226,6 +2226,20 @@ Object.assign(ENEMIES, {
       scissors: { name: '終わらない夏', rate: RATE.max, noheal: 3 },
       paper:    { name: '巻き取り',     rate: RATE.normal, heal: 5000 } } }),
 });
+// 三章の連戦クエスト(仮):★4 ミオ→カジ【迎】→レイ・素顔、続けて★5 カジ【今】
+Object.assign(ENEMIES, {
+  s3_mio: pFoe('mio', 'ミオ', 50000, 1.6, { atk: 4000 }),
+  s3_mukae: { ...ENEMIES.s2_mukae, hp: 80000 },
+  s3_rei: { ...ENEMIES.s2_rei, hp: 100000 },
+  s3_ima: { name: 'カジ【今】', faction: '錨', hp: 150000, atk: 5500, dfs: 1200, phys: 1.2, boss: true,
+    traits: [{ key: 'afterBreak', name: '連鎖する刻', desc: `${BREAK_NAME}した次のラリーは、どの技で勝っても${BREAK_NAME}確定` },
+      { key: 'lastStand', name: '今を守る', desc: '残りHPが30%以下のとき、ATK+3000、技がすべて1段階強くなる', below: 0.3, add: 3000 },
+      { key: 'endure', name: '踏みとどまり', desc: '一度だけ、倒れるはずの一撃をHP1で耐える' }],
+    actions: {
+      rock:     { name: '今ここ',   rate: RATE.huge, up: { rate: RATE.max, when: 'hpBelow', v: 0.3, text: '残りHP30%以下で極大' }, breakBelow: 0.3 },
+      scissors: { name: '踏み込み', rate: RATE.normal, atkUp: 2000 },
+      paper:    { name: '背負う',   rate: RATE.normal, keep: 1 } } },
+});
 // ----- 刻の回廊の★2(ガチャのハズレ3体)・★3(ガチャの★3を強化した1体) -----
 const gFoe = (id, hp, atk, phys) => { const c = GACHA_CHARS.find((x) => x.id === id); return { name: c.name, faction: c.faction, hp, atk, dfs: c.dfs, phys: phys || c.phys, actions: c.actions, ...(c.trait ? { trait: c.trait } : {}), ...(c.traits ? { traits: c.traits } : {}) }; };
 Object.assign(ENEMIES, {
@@ -2320,6 +2334,8 @@ const STAGES = [
   { id: 's3c4', story: 3, faction: 'トマリ', stars: 4, name: '泊の門', foes: ['s3_musu'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'トマリ「行け。ここはわしが泊める」', outro: '勝った――はずだった。刻が巻き戻り、2度目は守れなかった' },
   { id: 's3_5', story: 3, ph: '終盤', faction: '始', stars: 5, name: '最後の記録', foes: ['xa_body', 'xa_spirit'], level: 4, read: 1, hp: 1, atk: 1, over: { xa_spirit: { hp: 80000 } }, bgm: 'xeno', intro: 'ミオは、最後まで記録を続ける', outro: 'ミオ「あなたは、カジさんです」' },
   { id: 's3_6', story: 3, faction: '隔絶', stars: 5, name: 'もう決まってるよ', foes: ['s3_tsuru'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', clearHp: 0.5, intro: '空間未生成地帯。ナギの体を抱えて、ツルが待っていた。「遅いよ。もう見たから」', outro: 'ツルは、ナギの体を連れて去った。「もう決まってるよ」' },
+  { id: 's3_q4', story: 3, ph: '連戦クエスト', faction: '錨', stars: 4, name: '記録の稽古', foes: ['s3_mio', 's3_mukae', 's3_rei'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'toki', intro: 'ミオ「記録します。今の、みなさんの全部を」', outro: 'ミオ「記録しました。……とても、良い一手でした」' },
+  { id: 's3_q5', story: 3, faction: '錨', stars: 5, name: '今を守る', foes: ['s3_ima'], chainFrom: 's3_q4', chainLabel: '続けてカジ【今】に挑む', level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'カジ「未来はいらない。……今を、見せてくれ」', outro: 'カジ「……守れる。今なら」' },
   { id: 's4a', story: 4, ph: '3つの道', faction: 'モヤイ', stars: 4, name: '結び直す', foes: ['sz_guard', 'sz_lamp', 'sz_chain', 'qz_justice', 's4_musu'], level: 4, read: 0.6, hp: 4, atk: 1.8, justice: S4_JUSTICE, over: { qz_justice: { hp: 30000, atk: 3200 }, s4_musu: {} }, need: ['moyai'], clearHp: 0.3, intro: 'モヤイが、自分のゼノと向き合う', outro: 'モヤイ「結び目はな、ほどけるから結び目なんだ」。ゼノ【結目】は消えた' },
   { id: 's4b', story: 4, faction: 'シオ', stars: 4, name: '今の体を治す', foes: ['sz_chain', 'sz_guard', 'sz_lamp', 'qz_justice', 's4_saka'], level: 4, read: 0.6, hp: 4, atk: 1.8, justice: S4_JUSTICE, over: { qz_justice: { hp: 30000, atk: 3200 }, s4_saka: {} }, need: ['shio'], clearHp: 0.3, intro: 'シオが、自分のゼノと向き合う', outro: 'シオ「痛みごと、今の体を治すの」。ゼノ【逆潮】は消えた' },
   { id: 's4c', story: 4, faction: 'カスミ', stars: 4, name: '欠けたままで', foes: ['sz_mask', 'sz_wind', 'sz_sand', 'qz_justice', 's4_kake'], level: 4, read: 0.6, hp: 4, atk: 1.8, justice: S4_JUSTICE, over: { qz_justice: { hp: 30000, atk: 3200 }, s4_kake: {} }, need: ['kasumi'], clearHp: 0.3, intro: 'カスミが、自分のゼノと向き合う', outro: 'カスミ「欠けたままでいい」。ゼノ【欠月】は消えた' },
@@ -2349,6 +2365,8 @@ const STAGES = [
   set('s3c4', ['s3c2'], '「見おぼえのある結び方」をクリアすると');
   set('s3_5', ['s3a4', 's3b4', 's3c4'], '三章の★★★★を3つともクリアすると');
   set('s3_6', ['s3_5'], '「最後の記録」をクリアすると');
+  set('s3_q4', ['s3a4', 's3b4', 's3c4'], '三章の★★★★を3つともクリアすると');   // 連戦クエスト
+  set('s3_q5', ['s3_q4'], '「記録の稽古」をクリアすると');
 }
 // ステージの敵を、倍率を掛けた能力値で作る(元のデータは書き換えない)
 // ----- 刻練場(百刻スコアアタック) -----
@@ -3691,7 +3709,7 @@ const PERSONA_OF = {
   c3_mata: 'rewind', c3_ai: 'rewind', c3_ebira: 'rage', c3_iso: 'guard',
   c4_toki: 'prey', c4_kagami: 'sight', c4_nagare: 'rage', c4_tomoshi: 'guard',
   s2_kasumi: 'rewind', s2_moto: 'prey', s2_hajime: 'guard', s2_tsuru: 'sight', s2_uro: 'rewind', s2_rei: 'rewind', s3_kake: 'rewind', s3_saka: 'guard', s3_musu: 'guard', s3_tsuru: 'sight',
-  s4_kake: 'rewind', s4_saka: 'guard', s4_musu: 'guard', s4_tm: 'sight', s4_mob: 'abyss', ch_utsuro: 'sight', s4_zeno: 'rage', s2_mukae: 'sight', s2_zako: 'rage',
+  s4_kake: 'rewind', s4_saka: 'guard', s4_musu: 'guard', s4_tm: 'sight', s4_mob: 'abyss', ch_utsuro: 'sight', s4_zeno: 'rage', s2_mukae: 'sight', s2_zako: 'rage', s3_mio: 'guard', s3_mukae: 'sight', s3_rei: 'rewind', s3_ima: 'rage',
   c5_xeno_body: 'rage', c5_xeno_spirit: 'abyss', xa_body: 'rage', xa_spirit: 'abyss', c5_mask: 'sight', c5_nagare: 'rage', c5_tsuru: 'sight', c5_tsuru1: 'sight',
 };
 // カジ【始】は残りHPで性格が変わる(激昂 → 天眼 → 捕食)。性格は裏の数値なので画面には出さない
@@ -4129,7 +4147,7 @@ Object.assign(ICON_ALIAS, { st_moto_hakai: 'moto_hakai', st_hajime_yura: 'hajime
   s2_kasumi: 'kasumi', s2_moto: 'moto_hakai', s2_hajime: 'hajime_yuragi', s2_tsuru: 'tsuru2', s2_uro: 'uro_han', s2_rei: 'rei_sugao',
   sz_mask: 'z_mask', sz_wind: 'z_wind', sz_sand: 'z_sand', sz_guard: 'a_guard', sz_lamp: 'a_lamp', sz_chain: 'a_chain',
   s3_kake: 'zeno_kakezuki', s3_saka: 'zeno_sakashio', s3_musu: 'zeno_musubime', s3_tsuru: 'tsuru_kyokugan',
-  s4_kake: 'zeno_kakezuki', s4_saka: 'zeno_sakashio', s4_musu: 'zeno_musubime', s4_tm: 'tsuru_mobius', s4_mob: 'mobius', ch_utsuro: 'k_utsuro', s4_zeno: 'xeno_body', s2_mukae: 'kaji_mukae', s2_zako: 'z_mask' });   // 天眼の果ての第2形態は、目隠しを外したツル(icons/tsuru2.webp)
+  s4_kake: 'zeno_kakezuki', s4_saka: 'zeno_sakashio', s4_musu: 'zeno_musubime', s4_tm: 'tsuru_mobius', s4_mob: 'mobius', ch_utsuro: 'k_utsuro', s4_zeno: 'xeno_body', s2_mukae: 'kaji_mukae', s2_zako: 'z_mask', s3_mio: 'mio', s3_mukae: 'kaji_mukae', s3_rei: 'rei_sugao', s3_ima: 'kaji_ima' });   // 天眼の果ての第2形態は、目隠しを外したツル(icons/tsuru2.webp)
 // 絵を差し替えたアイコンは、番号を上げてブラウザに古い絵を使わせない
 const ICON_REV = { g_z5: 2, rei: 2 };
 // 変身したあとの絵(バトル中だけ):レイは仮面が割れたら素顔の絵
@@ -8223,10 +8241,10 @@ const SOLO_MAPS = {
   // 第三章:3つの道(ウロ・ハジメ・トマリ)の★1→★2→★4、★4を3つとも越えると★5「最後の記録」→★5「もう決まってるよ」
   ch3: { title: '第三章 遺された者', sub: 'ストーリーモード・ベーシック', h: 880, fmt: 'story',
     roads: [['ウロの道', 60, 62], ['ハジメの道', 180, 62], ['トマリの道', 300, 62]],
-    n: { s3a1: [60, 120], s3a2: [60, 240], s3a4: [60, 430], s3b1: [180, 120], s3b2: [180, 240], s3b4: [180, 430], s3c1: [300, 120], s3c2: [300, 240], s3c4: [300, 430], s3_5: [180, 600], s3_6: [180, 775] },
+    n: { s3a1: [60, 120], s3a2: [60, 240], s3a4: [60, 430], s3b1: [180, 120], s3b2: [180, 240], s3b4: [180, 430], s3c1: [300, 120], s3c2: [300, 240], s3c4: [300, 430], s3_5: [100, 600], s3_6: [100, 775], s3_q4: [270, 600], s3_q5: [270, 775] },
     e: [['s', 's3a1'], ['s', 's3b1'], ['s', 's3c1'], ['s3a1', 's3a2'], ['s3a2', 's3a4'], ['s3b1', 's3b2'], ['s3b2', 's3b4'], ['s3c1', 's3c2'], ['s3c2', 's3c4'],
-      ['s3a4', 's3_5'], ['s3b4', 's3_5'], ['s3c4', 's3_5'], ['s3_5', 's3_6']],
-    order: ['s3a1', 's3b1', 's3c1', 's3a2', 's3b2', 's3c2', 's3a4', 's3b4', 's3c4', 's3_5', 's3_6'] },
+      ['s3a4', 's3_5'], ['s3b4', 's3_5'], ['s3c4', 's3_5'], ['s3b4', 's3_q4'], ['s3c4', 's3_q4'], ['s3_5', 's3_6'], ['s3_q4', 's3_q5', 'chain', '勝つとそのまま続けて']],
+    order: ['s3a1', 's3b1', 's3c1', 's3a2', 's3b2', 's3c2', 's3a4', 's3b4', 's3c4', 's3_q4', 's3_q5', 's3_5', 's3_6'] },
 };
 // そのステージが載っている地図('basic'・'advance'・'ch2'・'ch3')。地図にないステージは null
 const mapKeyOf = (id) => Object.keys(SOLO_MAPS).find((k) => SOLO_MAPS[k].n[id]) || null;
