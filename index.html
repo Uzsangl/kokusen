@@ -2204,6 +2204,7 @@ Object.assign(ENEMIES, {
     traits: [{ key: 'hardshell', name: '鋼の刻', desc: 'DFSはデバフ・刻印・貫きで下がらない' },
       { key: 'unbreak', name: '斬らせない刻', desc: `${BREAK_NAME}で受けるダメージ−90%`, cut: 0.9 },
       { key: 'drawHeal', name: '残る刻', desc: 'あいこのたびにHP2000回復', heal: 2000 },
+      { key: 'drawStreak', name: '止まらぬ刻', desc: 'あいこでも連勝が1増える' },
       { key: 'note', name: '斬れなかった', desc: 'このゼノは精神離脱しない' }],   // 説明だけ(しかけなし。前の「手が鈍る」はオーナー決定で外した)
     actions: { ...pAct('p_xeno'), rock: { name: '止まれ・未来', rate: RATE.huge } } }),
   s4_tm: pFoe('tsuru', 'ツル(メビウス)', 350000, 2.0, { faction: '隔絶',
