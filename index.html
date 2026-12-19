@@ -2236,7 +2236,10 @@ Object.assign(ENEMIES, {
   // 四章「あたしの席」:ツルが ツル・天眼(刻の回廊「天眼の果て」の第2形態)→ ツル・極眼(三章、HP20万)→ ツル(メビウス)と2回変身する。倒れると次の姿(ステージの morph)
   s4_tten: (({ hiddenUntilActive, ...o }) => ({ ...o, name: 'ツル・天眼' }))(ENEMIES.c5_tsuru),   // 刻の回廊「天眼の果て」の第2形態(目隠しを外したツル)そのまま
   s4_tkyoku: { ...ENEMIES.s3_tsuru, hp: 200000, hiddenUntilActive: true },
-  s4_tmob: { ...ENEMIES.s4_tm, hiddenUntilActive: true, traits: [...ENEMIES.s4_tm.traits, { key: 'backwater', name: '最後の席', desc: '残りHP100000以下でATK+4200(ATK9000)', below: 100000 / 350000, add: 4200 }] },
+  s4_tmob: { ...ENEMIES.s4_tm, hiddenUntilActive: true, traits: [...ENEMIES.s4_tm.traits,
+    { key: 'outside', name: '時の外側', desc: '受けるダメージ−60%', cut: 0.6 },
+    { key: 'weakness', name: '三刻の重ね', desc: `${BREAK_NAME}で3つの力を当てると時の外側が消える` },   // トキバミと同じ
+    { key: 'backwater', name: '最後の席', desc: '残りHP100000以下でATK+4200(ATK9000)', below: 100000 / 350000, add: 4200 }] },
   s3_mio: pFoe('mio', 'ミオ', 50000, 1.6, { atk: 4000 }),
   s3_mukae: { ...ENEMIES.s2_mukae, hp: 80000 },
   s3_rei: { ...ENEMIES.s2_rei, hp: 100000 },
