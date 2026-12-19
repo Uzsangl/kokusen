@@ -2203,7 +2203,7 @@ Object.assign(ENEMIES, {
   s4_zeno: pFoe('p_xeno', 'ゼノ', 30000, 3.6, { atk: 9000, dfs: 9000,
     traits: [{ key: 'hardshell', name: '鋼の刻', desc: 'DFSはデバフ・刻印・貫きで下がらない' },
       { key: 'unbreak', name: '斬らせない刻', desc: `${BREAK_NAME}で受けるダメージ−90%`, cut: 0.9 },
-      { key: 'dull', name: '斬れなかった', desc: '残りHPが30%を切ると手が鈍る(3つの手を同じ割合で出す)', below: 0.3 }],
+      { key: 'note', name: '斬れなかった', desc: 'このゼノは精神離脱しない' }],   // 説明だけ(しかけなし。前の「手が鈍る」はオーナー決定で外した)
     actions: { ...pAct('p_xeno'), rock: { name: '止まれ・未来', rate: RATE.huge } } }),
   s4_tm: pFoe('tsuru', 'ツル(メビウス)', 350000, 2.0, { faction: '隔絶',
     traits: [{ key: 'seats', name: '4つの席', desc: `ラリーごとに、ミオ→トマリ→ハジメ→ウロの順で技が入れ替わる。どの席でもチョキで勝つと${BREAK_NAME}確定`, acts: SEATS },
