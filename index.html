@@ -2219,7 +2219,7 @@ Object.assign(ENEMIES, {
   ch_utsuro: pFoe('k_utsuro', 'ウツロ', 2000000, 1, { traits: [
     { key: 'void', name: '虚ろ', desc: 'ATK・DFS・最大HPは元の値のまま変わらない。強化も弱体も刻印も、味方から受け継ぐ強化も受けない' },
     { key: 'drawStrike', name: '無の間', desc: 'あいこのたびに、相手に大ダメージ(大の技1回分)。相手のDFSを無視する', rate: 1.25, pierce: true }] }),
-  s4_mob: pFoe('p_tsuru_ten', 'メビウス', 1000000, 2.2, { faction: '隔絶', atk: 4000,
+  s4_mob: pFoe('p_tsuru_ten', 'メビウス', 2000000, 2.2, { faction: '隔絶', atk: 2500,
     traits: [{ key: 'holdLine', name: '終わらない輪', desc: `残りHP100000で一度だけ止まる。そこからは受けるダメージ−80%・あいこで${BREAK_NAME}確定。止まってから20ラリーで決着がつかないと、相手の全員を消し去る`, hp: 100000, atk: 0, dfs: 0, drawBreak: true, cutAfter: 0.8, limit: 20 },
       { key: 'lastShot', name: 'ラストシュート', desc: 'HPが0になっても倒れず、1回のじゃんけんで決着をつける。相手が勝てば倒れ、あいこか負けなら相手の全員を消し去る' },
       { key: 'noMark', name: '刻まれない', desc: '刻印(ATK・DFSを下げ続ける効果)を受けない' },
