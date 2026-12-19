@@ -9369,7 +9369,7 @@ function openCharDetail(ch, back) {   // back:閉じたあとに戻る画面(ガ
   const hide = secretOn(ch) && !ch.secretUnlock;   // ツル・天眼は、名前とアイコンだけ伏せて能力は見せる
   const clash = order < 0 && (sameClash(ch, picked) || highFull(ch, picked));
   const onPick = !$('select').classList.contains('hidden') && $('select').dataset.step === 'pick' && !(!$('sheet').classList.contains('hidden') && $('sheetTitle').textContent === 'キャラ一覧');   // パーティを選んでいる画面から開いたときだけ
-  const canToggle = onPick && !back && unlocked && !(PVP.on && PVP.phase === 'ready') && (order >= 0 || (!clash && picked.length < TEAM_SIZE));
+  const canToggle = onPick && !back && unlocked && !(PVP.on && PVP.phase === 'ready') && (order >= 0 || (!clash && picked.length < pickSize() && (!duelSt() || duelOk(duelSt(), ch))));
   // 詳細(カード型):左に大きいアイコン、右に名前・★・能力値(色分けの数字)。下に特性と技を、金の見出しの箱で
   const trs = traitsOf(ch);
   const voice = !hide && Sound.voiceKey(ch);   // BREAKボイスがあるキャラだけ、アイコンの角に🔊
@@ -10574,7 +10574,7 @@ function openMyset() {
 // キャラ選択の段階:'menu'(相手を決める)→ 'pick'(キャラを選ぶ)
 let selStep = 'menu';
 function setStep(st) {
-  if (st === 'pick' && MODE === 'solo' && ((STAGES.find((x) => x.id === SOLO.stage) || {}).lt || (STAGES.find((x) => x.id === SOLO.stage) || {}).solo1)) st = 'menu';   // ブレイクラッシュ・一騎打ちはキャラを選ばない(一覧に戻す)
+  if (st === 'pick' && MODE === 'solo' && (STAGES.find((x) => x.id === SOLO.stage) || {}).lt) st = 'menu';   // ブレイクラッシュはキャラを選ばない(一覧に戻す)
   selStep = st;
   // 対戦で流す曲を、キャラを選んでいる間に先に読み込んでおく(大きい曲は、対戦開始から読むと数秒無音になる)
   if (st === 'pick') { const sst = MODE === 'solo' && STAGES.find((x) => x.id === SOLO.stage); Bgm.prepare(sst ? (sst.rush && sst.story ? (STAGES.find((x) => x.id === sst.rush[0]) || {}).bgm || 'main' : sst.bgm || 'main') : battleBgmNow()); }
@@ -10594,12 +10594,11 @@ document.addEventListener('click', (e) => {
   openSheet(st.name, `<p>${stageNoteHtml(st)}</p>${storySeen(st) ? bossPersonaHtml(st) : ''}${sc ? `<p class="rbnote">消費 ⚡${sc.cost} ・ 経験値 ${sc.exp}(クリアしたとき)</p>` : ''}`);
 }, true);
 // ソロ:ステージを押したら、そのままキャラ選択へ(挑めないステージは、一覧に残って理由を出す)
-function goPickNow() {
-  if (MODE !== 'solo' || !canPick()) return;
-  const st = STAGES.find((x) => x.id === SOLO.stage);
-  if (st && st.solo1 && charById(st.solo1)) { Sound.click(); return storyStart([charById(st.solo1)], st); }   // 一騎打ち:キャラを選ばずに、決めたキャラ1枚ですぐ始める
-  Sound.click(); setStep('pick');
-}
+function goPickNow() { if (MODE === 'solo' && canPick()) { Sound.click(); setStep('pick'); } }
+// 一騎打ち(ステージの solo1):選ぶのは1人だけ。solo1 が 'kaji' なら、どの姿のカジでもよい
+const duelSt = () => (MODE === 'solo' && !PVP.on && STAGES.find((x) => x.id === SOLO.stage && x.solo1)) || null;
+const duelOk = (st, ch) => !!ch && (ch.id === st.solo1 || ch.sameAs === st.solo1 || (st.solo1 === 'kaji' && isKajiCh(ch)));
+const pickSize = () => (duelSt() ? 1 : TEAM_SIZE);
 // キャラ選択の画面にも、画面の名前のバナーを出す(「錨 - キャラ選択」など。◀ はキャラ選択の「戻る」と同じ)
 function placeBanner() {
   const sel = $('select');
@@ -10665,7 +10664,7 @@ function renderSelect() {
     b.textContent = `${b.dataset.s === 'me' ? 'あなた' : 'CPU'}のパーティ ${n}/${TEAM_SIZE}`;
     b.classList.toggle('picked', b.dataset.s === pickSide);
   });
-  $('pickTitle').textContent = choosingFoe() ? `${pickSide === 'me' ? 'あなた' : 'CPU'}が出す順に3枚選ぶ` : '出す順に3枚選ぶ';
+  $('pickTitle').textContent = choosingFoe() ? `${pickSide === 'me' ? 'あなた' : 'CPU'}が出す順に3枚選ぶ` : duelSt() ? `一騎打ち:${charById(duelSt().solo1).name}を1人選ぶ` : '出す順に3枚選ぶ';
   const locked = PVP.on && PVP.phase === 'ready';
   // ランク戦のBAN・ピック中か('ban' / 'pick' / 'order')
   const dr = MODE === 'pvp' && PVP.rank && PVP.draft && PVP.phase === 'lobby' ? rankStage() : null;
@@ -10675,7 +10674,7 @@ function renderSelect() {
   if (dr) $('pickTitle').textContent = dr === 'ban' ? 'BANするキャラを1体選ぶ' : dr === 'pick' ? '交互に1体ずつ取る(3体)' : '取った3体を出す順に並べる';
   // 選んだ3枚(押すと外す)
   $('picks').innerHTML = '';
-  for (let i = 0; i < TEAM_SIZE; i++) {
+  for (let i = 0; i < pickSize(); i++) {   // 一騎打ちは枠1つ
     const ch = charById(picked[i]);
     const b = document.createElement('button');
     b.className = ch ? '' : 'empty';
@@ -10723,7 +10722,7 @@ function renderSelect() {
     if (order >= 0) b.classList.add('picked');
     const unlocked = charUnlocked(ch);
     const clash = order < 0 && (sameClash(ch, picked) || highFull(ch, picked));
-    const full = order < 0 && picked.length >= TEAM_SIZE;
+    const du = duelSt(), full = order < 0 && (picked.length >= pickSize() || (du && !duelOk(du, ch)));   // 一騎打ち:決めたキャラ(の姿)以外は選べない
     const dt = dr ? rankTileState(ch, dr) : null;   // ランク戦:BAN・相手が取った・番ではない など
     const off = dt ? dt.off : !unlocked || clash || full || locked;
     b.classList.toggle('off', off && order < 0);
@@ -10744,22 +10743,22 @@ function renderSelect() {
     bindPress(b, tap, () => openCharDetail(ch));
     $('charList').appendChild(b);
   });
-  const full = choosingFoe() ? myPicks().length === TEAM_SIZE && foePicks().length === TEAM_SIZE : picked.length === TEAM_SIZE;
+  const full = choosingFoe() ? myPicks().length === TEAM_SIZE && foePicks().length === TEAM_SIZE : picked.length === pickSize();
   const ng = full ? teamNg(myPicks()) || (choosingFoe() ? teamNg(foePicks()) : '') : '';
   if (!PVP.on && (!full || ng)) {
     const chainSt = MODE === 'solo' && STAGES.find((x) => x.id === SOLO.stage && chainLock(x));
     $('start').disabled = true;
-    $('start').textContent = chainSt ? 'このステージは直接挑めません' : ng || (choosingFoe() && myPicks().length === TEAM_SIZE ? `CPUのパーティをあと${TEAM_SIZE - foePicks().length}枚選ぶ` : choosingFoe() && pickSide === 'foe' && foePicks().length === TEAM_SIZE ? `あなたのパーティをあと${TEAM_SIZE - myPicks().length}枚選ぶ` : `あと${TEAM_SIZE - picked.length}枚選ぶ`);
+    $('start').textContent = chainSt ? 'このステージは直接挑めません' : ng || (choosingFoe() && myPicks().length === TEAM_SIZE ? `CPUのパーティをあと${TEAM_SIZE - foePicks().length}枚選ぶ` : choosingFoe() && pickSide === 'foe' && foePicks().length === TEAM_SIZE ? `あなたのパーティをあと${TEAM_SIZE - myPicks().length}枚選ぶ` : duelSt() ? `${charById(duelSt().solo1).name}を選んでください` : `あと${TEAM_SIZE - picked.length}枚選ぶ`);
   } else if (!PVP.on) {
     const chainSt = MODE === 'solo' && STAGES.find((x) => x.id === SOLO.stage && chainLock(x));
     $('start').disabled = !full || !!chainSt;
     $('start').textContent = chainSt ? `${'★'.repeat(STAGES.find((x) => x.id === chainSt.chainFrom).stars)}「${STAGES.find((x) => x.id === chainSt.chainFrom).name}」のクリア直後のみ挑めます`
-      : full ? (MODE === 'solo' ? `この順番でステージに挑む${STAM.on && stageStamina(STAGES.find((x) => x.id === SOLO.stage)) ? `(⚡${stageStamina(STAGES.find((x) => x.id === SOLO.stage)).cost})` : ''}` : 'この順番で対戦開始') : `あと${TEAM_SIZE - picked.length}枚選ぶ`;
+      : full ? (MODE === 'solo' ? `${duelSt() ? 'このキャラで挑む' : 'この順番でステージに挑む'}${STAM.on && stageStamina(STAGES.find((x) => x.id === SOLO.stage)) ? `(⚡${stageStamina(STAGES.find((x) => x.id === SOLO.stage)).cost})` : ''}` : 'この順番で対戦開始') : duelSt() ? `${charById(duelSt().solo1).name}を選んでください` : `あと${TEAM_SIZE - picked.length}枚選ぶ`;
   } else {
     // オンライン対人:部屋に入ってからキャラを決める。決めたあとは選び直せない
     const dr2 = PVP.rank && PVP.draft && PVP.phase === 'lobby' ? rankStage() : null;
     $('start').disabled = !full || PVP.phase !== 'lobby' || (!!dr2 && dr2 !== 'order');
-    $('start').textContent = dr2 === 'ban' ? 'BANするキャラを選ぶ' : dr2 === 'pick' ? 'キャラを選んでいます' : PVP.phase === 'idle' ? '先に合言葉で部屋に入る' : PVP.phase === 'ready' ? '準備完了。相手を待っています…' : full ? '準備完了' : `あと${TEAM_SIZE - picked.length}枚選ぶ`;
+    $('start').textContent = dr2 === 'ban' ? 'BANするキャラを選ぶ' : dr2 === 'pick' ? 'キャラを選んでいます' : PVP.phase === 'idle' ? '先に合言葉で部屋に入る' : PVP.phase === 'ready' ? '準備完了。相手を待っています…' : full ? '準備完了' : duelSt() ? `${charById(duelSt().solo1).name}を選んでください` : `あと${TEAM_SIZE - picked.length}枚選ぶ`;
   }
 }
 
@@ -10783,10 +10782,10 @@ function start() {
 // 物語(仮):入れるキャラ・入れられないキャラを確かめ、場面の一言を見せてから始める。終わったら場面の一言
 const sameCh = (c, id) => c.id === id || c.sameAs === id;
 function storyStart(mine, st, via) {
-  const miss = (st.need || []).filter((id) => !mine.some((c) => sameCh(c, id))), ng = (st.ban || []).filter((id) => mine.some((c) => sameCh(c, id)));
+  if (st.solo1) { const one = mine.find((c) => duelOk(st, c)); if (!one) { openSheet('パーティ', `<p class="sub">このステージは、${charById(st.solo1).name}を選んでください。</p>`); return; } mine = [one]; }   // 一騎打ち:選んだ1枚(カジならどの姿でも)
+  const miss = st.solo1 ? [] : (st.need || []).filter((id) => !mine.some((c) => sameCh(c, id))), ng = (st.ban || []).filter((id) => mine.some((c) => sameCh(c, id)));
   if (miss.length || ng.length) { openSheet('パーティ', `<p class="sub">${miss.length ? `このステージは、${miss.map((id) => charById(id).name).join('・')}を入れてください。` : ''}${ng.length ? `このステージには、${ng.map((id) => charById(id).name).join('・')}を入れられません。` : ''}</p>`); return; }
   if (st.lastFix && (mine[mine.length - 1] || {}).id !== st.lastFix) { openSheet('パーティ', `<p class="sub">このステージは、3番手を${charById(st.lastFix).name}(ふつうの姿)にしてください。</p>`); return; }   // 3番手を決めたキャラに固定
-  if (st.solo1) mine = [mine.find((c) => sameCh(c, st.solo1))];   // 一騎打ち:決めたキャラ1枚だけで戦う
   if (!st.intro) return startSolo(mine, st, undefined, via);
   openSheet(`第${st.story}章「${st.name}」`, `<p class="story-scene">${escHtml(st.intro).replace(/\n/g, '<br>')}</p><button id="storyGo" class="btn-next">戦う ▶</button>`);
   $('storyGo').onclick = () => { $('sheet').classList.add('hidden'); startSolo(mine, st, undefined, via); };
