@@ -10574,7 +10574,7 @@ function openMyset() {
 // キャラ選択の段階:'menu'(相手を決める)→ 'pick'(キャラを選ぶ)
 let selStep = 'menu';
 function setStep(st) {
-  if (st === 'pick' && MODE === 'solo' && (STAGES.find((x) => x.id === SOLO.stage) || {}).lt) st = 'menu';   // ブレイクラッシュはキャラを選ばない(一覧に戻す)
+  if (st === 'pick' && MODE === 'solo' && ((STAGES.find((x) => x.id === SOLO.stage) || {}).lt || (STAGES.find((x) => x.id === SOLO.stage) || {}).solo1)) st = 'menu';   // ブレイクラッシュ・一騎打ちはキャラを選ばない(一覧に戻す)
   selStep = st;
   // 対戦で流す曲を、キャラを選んでいる間に先に読み込んでおく(大きい曲は、対戦開始から読むと数秒無音になる)
   if (st === 'pick') { const sst = MODE === 'solo' && STAGES.find((x) => x.id === SOLO.stage); Bgm.prepare(sst ? (sst.rush && sst.story ? (STAGES.find((x) => x.id === sst.rush[0]) || {}).bgm || 'main' : sst.bgm || 'main') : battleBgmNow()); }
@@ -10594,7 +10594,12 @@ document.addEventListener('click', (e) => {
   openSheet(st.name, `<p>${stageNoteHtml(st)}</p>${storySeen(st) ? bossPersonaHtml(st) : ''}${sc ? `<p class="rbnote">消費 ⚡${sc.cost} ・ 経験値 ${sc.exp}(クリアしたとき)</p>` : ''}`);
 }, true);
 // ソロ:ステージを押したら、そのままキャラ選択へ(挑めないステージは、一覧に残って理由を出す)
-function goPickNow() { if (MODE === 'solo' && canPick()) { Sound.click(); setStep('pick'); } }
+function goPickNow() {
+  if (MODE !== 'solo' || !canPick()) return;
+  const st = STAGES.find((x) => x.id === SOLO.stage);
+  if (st && st.solo1 && charById(st.solo1)) { Sound.click(); return storyStart([charById(st.solo1)], st); }   // 一騎打ち:キャラを選ばずに、決めたキャラ1枚ですぐ始める
+  Sound.click(); setStep('pick');
+}
 // キャラ選択の画面にも、画面の名前のバナーを出す(「錨 - キャラ選択」など。◀ はキャラ選択の「戻る」と同じ)
 function placeBanner() {
   const sel = $('select');
