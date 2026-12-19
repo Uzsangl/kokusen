@@ -2233,10 +2233,10 @@ Object.assign(ENEMIES, {
 });
 // 三章の連戦クエスト(仮):★4 ミオ→カジ【迎】→レイ・素顔、続けて★5 カジ【今】
 Object.assign(ENEMIES, {
-  // 四章「あたしの席」:ツルが ツル・天眼(二章のまま)→ ツル・極眼(三章、HP20万)→ ツル(メビウス)と2回変身する。倒れると次の姿(ステージの morph)
-  s4_tten: { ...ENEMIES.s2_tsuru },
+  // 四章「あたしの席」:ツルが ツル・天眼(刻の回廊「天眼の果て」の第2形態)→ ツル・極眼(三章、HP20万)→ ツル(メビウス)と2回変身する。倒れると次の姿(ステージの morph)
+  s4_tten: (({ hiddenUntilActive, ...o }) => ({ ...o, name: 'ツル・天眼' }))(ENEMIES.c5_tsuru),   // 刻の回廊「天眼の果て」の第2形態(目隠しを外したツル)そのまま
   s4_tkyoku: { ...ENEMIES.s3_tsuru, hp: 200000, hiddenUntilActive: true },
-  s4_tmob: { ...ENEMIES.s4_tm, hiddenUntilActive: true },
+  s4_tmob: { ...ENEMIES.s4_tm, hiddenUntilActive: true, traits: [...ENEMIES.s4_tm.traits, { key: 'backwater', name: '最後の席', desc: '残りHP100000以下でATK+4200(ATK9000)', below: 100000 / 350000, add: 4200 }] },
   s3_mio: pFoe('mio', 'ミオ', 50000, 1.6, { atk: 4000 }),
   s3_mukae: { ...ENEMIES.s2_mukae, hp: 80000 },
   s3_rei: { ...ENEMIES.s2_rei, hp: 100000 },
