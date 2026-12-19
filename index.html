@@ -2239,6 +2239,7 @@ Object.assign(ENEMIES, {
   s4_tmob: { ...ENEMIES.s4_tm, hiddenUntilActive: true, traits: [...ENEMIES.s4_tm.traits,
     { key: 'outside', name: '時の外側', desc: '受けるダメージ−60%', cut: 0.6 },
     { key: 'weakness', name: '三刻の重ね', desc: `${BREAK_NAME}で3つの力を当てると時の外側が消える` },   // トキバミと同じ
+    { key: 'unbreak', name: '輪の外側', desc: `三刻の重ねで捕らえられるまで、${BREAK_NAME}で受けるダメージ−90%`, cut: 0.9, untilCaptured: true },
     { key: 'backwater', name: '最後の席', desc: '残りHP100000以下でATK+4200(ATK9000)', below: 100000 / 350000, add: 4200 }] },
   s3_mio: pFoe('mio', 'ミオ', 50000, 1.6, { atk: 4000 }),
   s3_mukae: { ...ENEMIES.s2_mukae, hp: 80000 },
@@ -2645,7 +2646,8 @@ function damage(S, att, def, rate, isBreak) {
   const kp = isBreak && traitOf(att, 'breakPierce');   // カジ【刻破】の「刻破」:BREAKの一撃は、受けるダメージを減らす効果も無視
   const see = traitOf(att, 'seeThrough'), seeOn = (!!see && def.ch.faction === see.faction) || hsOn || !!kp;
   if (seeOn && (def.cut || (isBreak && traitOf(def, 'unbreak')) || (!def.captured && traitOf(def, 'outside')))) trig(att, kp ? 'breakPierce' : 'seeThrough');
-  const ub = isBreak && !seeOn ? traitOf(def, 'unbreak') : null;   // 特性:BREAKの被ダメージを減らす
+  let ub = isBreak && !seeOn ? traitOf(def, 'unbreak') : null;   // 特性:BREAKの被ダメージを減らす
+  if (ub && ub.untilCaptured && def.captured) ub = null;   // untilCaptured:三刻の重ねで捕らえられたら効かない
   const out = !def.captured && !seeOn ? traitOf(def, 'outside') : null;   // 特性「時の外側」
   if (ub) trig(def, 'unbreak');
   if (out) trig(def, 'outside');
