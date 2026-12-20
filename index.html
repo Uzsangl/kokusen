@@ -2438,7 +2438,10 @@ function krFoes(seed, layers = 120) {
 // 何層まで突破したか(その層の敵を全部倒した層の数)
 const krCleared = (S) => Math.floor(krWavesCleared(S) / 4);   // 終えた層の数
 const krWavesCleared = (S) => { const t = S.teams[1], dead = t.cards.filter((c) => c.result === 'lose').length; let L = 0; for (const c of t.cards.slice(0, dead)) L = c.ch.krLayer; const nx = t.cards[dead]; return nx && nx.ch.krLayer === L ? L - 1 : L; };
+// 四章の流れを確かめる用(オーナーの頼み):true のあいだ、四章の敵のHPはすべて1。確かめ終わったら false に戻す
+const CH4_HP1 = true;
 function stageFoes(stage) {
+  if (CH4_HP1 && stage.story === 4 && !stage._hp1) return stageFoes({ ...stage, _hp1: true }).map((f) => ({ ...f, hp: 1 }));
   if (stage.kr) return krFoes(1, 4);   // 画面の説明用(実際の試合は startSolo で抽選する)
   // ボスラッシュ:元のステージの強さのまま並べる。read は、そのボスが読みに頼る割合
   if (stage.rush) return stage.rush.flatMap((sid) => { const sub = STAGES.find((x) => x.id === sid); return stageFoes(sub).map((f) => ({ ...f, rush: true, rushSt: sid, read: sub.read, hp: sid === 'x5' || f.rushFull ? f.hp : Math.max(1, Math.round((sub.rushBase || f.hp) * stage.rushHp / 10) * 10) })); });   // ゼノだけは通常の強さのまま
