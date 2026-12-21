@@ -489,7 +489,7 @@
   @media not all and (min-width: 1000px) and (min-height: 560px) {
     #battle > #logShade { position: fixed; inset: 0; z-index: 59; background: rgba(0,0,0,.5); }
     #battle > #logPanel { position: fixed; left: 10px; right: 10px; top: max(52px, 7vh); bottom: max(72px, 10vh); z-index: 60; margin: 0; display: flex; flex-direction: column; background: rgba(8,10,28,.94); border-radius: 12px; }
-    #logPanel.hidden { display: none; }
+    #battle > #logPanel.hidden, #battle > #logShade.hidden { display: none; }
     #logPanel .lphead { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 2px 2px 8px; border-bottom: 1px solid #d4a43c55; margin-bottom: 8px; }
     #logPanel .lphead b { color: var(--gold); font-size: 1rem; letter-spacing: .1em; }
     #logPanel .lphead button { padding: 6px 14px; font-size: .9rem; }
