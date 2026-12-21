@@ -12310,14 +12310,18 @@ function makeDotBattle() {
     embBg(url) { const bg = q('.bg'); if (bg && bg.dataset.url !== url) { bg.dataset.url = url; bg.style.backgroundImage = `url(${url})`; } },   // 舞台の背景
     // 場のカードをつなぐ:id はコマの名前(img/dot/<id>_…)。絵のマスの動き・透明度も元に戻す
     embBind(i, ch, dot, card, t) {
-      if (!EMB.brk) EMB.brk = [false, false];
+      if (!EMB.brk) EMB.brk = [false, false]; if (!EMB.tok) { EMB.tok = [0, 0]; EMB.ready = [null, null]; EMB.entering = [false, false]; }
       CH[i] = ch; NAME[i] = nameOf(card); SHEET[i] = mkSheet(dot, i ? 'f' : 'b'); preload(SHEET[i]);
       MOVES[i] = Object.fromEntries(['rock', 'scissors', 'paper'].map((h) => [h, [card.actions[h].name, 1]]));
       const el = $(MON[i]); el.getAnimations().forEach((a) => a.cancel()); el.style.opacity = ''; el.style.transform = ''; lock(i, 0);
       D.max[i] = card.max; D.hp[i] = shown[i] = card.hp; D.st[i] = Math.min(t.streak, 3); D.buff[i] = 0;
       // 新しい絵が読み込まれるまでは隠す(前のキャラの絵が一瞬残らないように)
-      const im = $(IMG[i]); im.style.visibility = 'hidden'; seqId[i]++; setP(i, 'idle');
-      const show = () => { im.style.visibility = ''; }; if (im.complete && im.naturalWidth) show(); else { im.addEventListener('load', show, { once: true }); im.addEventListener('error', show, { once: true }); setTimeout(show, 1500); }
+      // 前の絵は先に消す(新しい絵の読み込みが遅いと、ブラウザは前の絵=倒れたコマを出したままにするので、倒れた姿のまま駆け込んで見えていた)
+      const im = $(IMG[i]); im.style.visibility = 'hidden'; im.removeAttribute('src'); seqId[i]++; setP(i, 'idle');
+      const tok = EMB.tok[i] = (EMB.tok[i] || 0) + 1, show = () => { if (EMB.tok[i] === tok && !EMB.entering[i]) im.style.visibility = ''; };
+      const one = (u) => new Promise((ok) => { const m = new Image(); m.onload = m.onerror = () => ok(); m.src = u; });
+      EMB.ready[i] = Promise.race([Promise.all((SHEET[i].idle || []).map(one)), sleep2(8000)]).then(() => (im.complete ? 0 : new Promise((ok) => { im.addEventListener('load', ok, { once: true }); im.addEventListener('error', ok, { once: true }); setTimeout(ok, 1500); })));
+      EMB.ready[i].then(show);
       layout(); this.embHud(i, card, t, true);
     },
     // HPの札を本物の値に合わせる(減ったときはゲージが減っていく)
@@ -12370,7 +12374,7 @@ function makeDotBattle() {
     // 交代:次の番手が台座の外から駆け込み、着地で光と土けむり
     async embEnter(i) {
       const el = $(MON[i]), A = monC(MON[i]), col = i ? '210,190,255' : '255,200,110';
-      { const im = $(IMG[i]); el.style.opacity = 0; await Promise.race([im.decode().catch(() => {}), sleep2(800)]); im.style.visibility = ''; }   // 絵の読み込みを待ってから駆け込む
+      { const im = $(IMG[i]); el.style.opacity = 0; EMB.entering[i] = true; await (EMB.ready && EMB.ready[i]); EMB.entering[i] = false; im.style.visibility = ''; }   // 絵の読み込みを待ってから駆け込む(前は0.8秒で打ち切っていて、遅い回線だと前のキャラの絵のまま出ていた)
       el.style.opacity = 1; lock(i, 1); seq(i, 'dash', 60);
       Sound.reel();
       await el.animate([{ transform: `translate(${i ? 140 : -140}%,${i ? -10 : 12}%)`, opacity: 0 }, { transform: `translate(${i ? 20 : -20}%,0)`, opacity: 1, offset: .75 }, { transform: 'none', opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.2,.7,.3,1)' }).finished;
