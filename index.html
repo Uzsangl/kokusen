@@ -8708,12 +8708,14 @@ function openSettings() {
     <div class="srow"><div>効果音の音量</div><input type="range" id="sSeVol" min="0" max="100" value="${Math.round(FX.seVol * 100)}" aria-label="効果音の音量"></div>
     <div class="srow"><div>演出パターン<small>${FX_PATTERNS[FX.pattern].note}</small></div><div class="seg seg4">${Object.entries(FX_PATTERNS).map(([k, v]) => `<button data-pt="${k}" class="${FX.pattern === k ? 'on' : ''}">${v.name}</button>`).join('')}</div></div>
     <div class="srow"><div>先バレ<small>手を出した瞬間に赤く光ったら、じゃんけん勝ち確定</small></div>${sw('sSaki', FX.sakibare)}</div>
+    <div class="srow"><div>効果をいつも表示<small>バトル中、お互いにかかっている強化・弱体・状態異常を、下の欄にいつも出す(上級者向け)</small></div>${sw('sSts', FX.stsAlways)}</div>
     <div class="srow"><div>演出を軽くする<small>カットインやガラスのぼかし・光のにじみを省く。動きが重い端末では自動でオンになる</small></div>${sw('sFxLow', FXQ.low)}</div>
     <div class="srow"><div>ホーム画面に追加<small>アイコンから1タップで開ける</small></div><button id="sA2hs">見る</button></div>
     <div class="srow" style="border:0"><div>クレジット</div><button id="sCredit">見る</button></div>`);
   $('sA2hs').onclick = () => { Sound.click(); openA2hs(); };
   document.querySelectorAll('#sheetBody [data-pt]').forEach((b) => { b.onclick = () => { FX.pattern = b.dataset.pt; try { localStorage.setItem('kokusen.pattern', FX.pattern); } catch (e) { /* 保存できなくても動く */ } openSettings(); }; });
   $('sSaki').onclick = () => { FX.sakibare = !FX.sakibare; saveOpt('kokusen.sakibare', FX.sakibare); openSettings(); };
+  $('sSts').onclick = () => { FX.stsAlways = !FX.stsAlways; saveOpt('kokusen.stsAlways', FX.stsAlways); openSettings(); if (S && DOTX.on) { dotSync(); fitBattle(true); } };
   $('sFxLow').onclick = () => { FXQ.set(!FXQ.low); FXQ.auto = false; saveOpt('kokusen.fxManual', true); openSettings(); };   // 自分で切り替えたら、それからは自動で変えない
   $('sBgm').onclick = () => { FX.bgm = !FX.bgm; saveOpt('kokusen.bgm', FX.bgm); applyOpts(); openSettings(); };
   $('sSe').onclick = () => { FX.sound = !FX.sound; saveOpt('kokusen.sound', FX.sound); applyOpts(); if (FX.sound) { Sound.wake(); Sound.click(); } openSettings(); };
@@ -11489,6 +11491,7 @@ function init() {
   FX.short = false;   // 演出の短縮は設定から外した(前に短縮にしていた人も、フルに戻す)
   try { const v = localStorage.getItem('kokusen.battleBgm'); if (BATTLE_BGM_CHOICES.some(([k]) => k === v)) FX.battleBgm = v; } catch (e) { /* 読めなければいつもの曲 */ }
   FX.sakibare = loadOpt('kokusen.sakibare', true);
+  FX.stsAlways = loadOpt('kokusen.stsAlways', false);   // 効果をいつも表示(はじめはオフ)
   try { const pt = localStorage.getItem('kokusen.pattern'); FX.pattern = FX_PATTERNS[pt] ? pt : 'normal'; } catch (e) { FX.pattern = 'normal'; }
   try { const gp = localStorage.getItem('kokusen.gachaPk'); FX.gachaPk = GACHA_PK_MODES[gp] ? gp : '40'; } catch (e) { FX.gachaPk = '40'; }
   FX.bgm = loadOpt('kokusen.bgm', true);
@@ -12467,6 +12470,35 @@ if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() =
   #dotParty .m.hid .cico { visibility: hidden; } #dotParty .m.hid::before { content: '？'; position: absolute; left: 0; right: 0; top: 6px; font-weight: 900; color: #889; }
   #dotParty .tr { flex: 1; min-width: 0; font-size: .66rem; line-height: 1.3; cursor: pointer; color: #dde; }
   #dotParty .tr b { color: #fff; }
+  /* 控えの顔は名前の札の中(◇の下)。こちらの札は下から伸びるように、下にそろえる */
+  #dotBattle .dbmem { display: flex; gap: 4px; margin-top: 5px; }
+  #dotBattle .dbmem:empty { display: none; }
+  #dotBattle .dbmem .m { position: relative; display: block; width: 26px; cursor: pointer; }
+  #dotBattle .dbmem .cico { width: 26px; height: 26px; border-radius: 6px; display: block; }
+  #dotBattle .dbmem .m.on .cico { outline: 2px solid #f0c040; outline-offset: 1px; }
+  #dotBattle .dbmem .m.ko { opacity: .38; filter: grayscale(1); }
+  #dotBattle .dbmem .m.ko::after { content: '✕'; position: absolute; left: 0; right: 0; top: 1px; text-align: center; font-size: 1.05rem; font-weight: 900; color: #ff6b6b; text-shadow: 0 0 4px #000; }
+  #dotBattle .dbmem .m .hb { display: none; }
+  #dotBattle .dbmem .m.hid .cico { visibility: hidden; } #dotBattle .dbmem .m.hid::before { content: '？'; position: absolute; left: 0; right: 0; top: 3px; text-align: center; font-weight: 900; color: #889; }
+  #dotBattle.embed #dbBoxM { top: auto; bottom: 3%; }
+  /* 効果をいつも表示:欄の高さは2行ぶんで固定(入りきらない分は「+N」) */
+  #dotParty .sts2 { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 3px; height: 39px; overflow: hidden; cursor: pointer; }
+  #dotParty .sts2 .sc { padding: 0 4px; border-radius: 4px; font-size: 10.5px; font-weight: 700; line-height: 16px; white-space: nowrap; border: 1px solid; }
+  #dotParty .sts2 .sc.up { color: #7dd3fc; border-color: #7dd3fc66; background: #7dd3fc1a; }
+  #dotParty .sts2 .sc.down { color: #f0a0f5; border-color: #e879f966; background: #e879f91a; }
+  #dotParty .sts2 .sc.info { color: #ffd36a; border-color: #f5c45166; background: #f5c4511a; }
+  #dotParty .sts2 .sc.more { color: #fff; border-color: #ffffff55; }
+  #dotParty .sts2 .none { font-size: 10.5px; color: #8890aa; line-height: 18px; }
+  #dotParty .tr { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* スマホ:対戦画面は1画面に固定(スクロールしない)。縦長のスマホの幅に収める */
+  body.fit-battle { height: 100dvh; overflow: hidden; overscroll-behavior: none; box-sizing: border-box; }
+  html:has(> body.fit-battle) { height: 100dvh; overflow: hidden; overscroll-behavior: none; }
+  body.fit-battle main { max-width: 520px; margin-left: auto; margin-right: auto; }
+  body.fit-battle #dotBattle.embed { height: var(--stageH, min(56vh, 440px)); }
+  body.fit-battle #result { height: 1.3em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  body.fit-battle #cpuActs { height: 47px; overflow: hidden; box-sizing: border-box; align-content: center; }
+  body.fit-battle #battle .foot.endfoot button { min-height: 2.7rem !important; }
+  body.fit-battle #hands .tn, body.fit-battle #hands .tt { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 技の名前が長くても2行にしない(ボタンの高さを変えない) */
 </style>
 <script>
 // img/dot にあるコマ:名前 → 'bf'(後ろ姿と正面)/ 'f'(正面だけ=敵だけ)。tools/sprites/slice_char.sh で切り分けたもの
@@ -12528,12 +12560,46 @@ function dotPartyRow(i) {
     return `<span class="m ${cls}${hid ? ' hid' : ''}" data-dp="${i}:${j}">${iconHtml(c.ch, 'sm', c.form)}<span class="hb"><i class="${k <= .2 ? 'low' : k <= .5 ? 'mid' : ''}" style="width:${hid ? 0 : Math.round(k * 100)}%"></i></span></span>`;
   }).join('');
   const left = t.cards.filter((c) => !(c.result === 'lose' || c.hp <= 0)).length;
-  return `<div class="pr"><span class="lb">${lab}<small>残り${left}体</small></span><span class="mem">${mem}</span><span class="tr" data-dt="${i}">${(i ? $('traitCpu') : $('traitYou')).innerHTML}</span></div>`;
+  dotBoxMem(i, mem);   // 控えの顔は、場のキャラの名前の札(◇の下)に並べる
+  const sts = FX.stsAlways ? `<div class="sts2" data-dt="${i}">${statusList(t, DOTX.bound[i] || active(t)).map((x) => `<span class="sc ${x.k}">${escHtml(x.s)}</span>`).join('') || '<span class="none">効果なし</span>'}</div>` : '';
+  return `<div class="pr"><span class="lb">${lab}<small>残り${left}体</small></span><span class="tr" data-dt="${i}">${(i ? $('traitCpu') : $('traitYou')).innerHTML}</span>${sts}</div>`;
 }
+// 名前の札の中の控えの顔(押すとキャラの詳細)
+function dotBoxMem(i, html) {
+  const box = $(i ? 'dbBoxF' : 'dbBoxM'); if (!box) return;
+  let m = box.querySelector('.dbmem');
+  if (!m) { m = document.createElement('div'); m.className = 'dbmem'; box.appendChild(m);
+    m.onclick = (e) => { const el = e.target.closest('[data-dp]'); if (!el) return; e.stopPropagation(); const [a, j] = el.dataset.dp.split(':').map(Number), c = S && S.teams[a].cards[j]; if (c && !el.classList.contains('hid')) openCharDetail(c.ch); }; }
+  if (m.innerHTML !== html) m.innerHTML = html;
+}
+// 効果の札が欄に収まらないときは、入りきらない分を「+N」にまとめる(欄の高さは変えない)
+function stsClip() {
+  document.querySelectorAll('#dotParty .sts2').forEach((el) => {
+    const cs = [...el.querySelectorAll('.sc')]; if (el.scrollHeight <= el.clientHeight + 1 || !cs.length) return;
+    const more = document.createElement('span'); more.className = 'sc more'; el.appendChild(more);
+    let n = 0; while (cs.length && el.scrollHeight > el.clientHeight + 1) { cs.pop().remove(); n++; more.textContent = `+${n}`; }
+  });
+}
+// スマホ:対戦画面を1画面に収めて固定する(スクロールさせない・UIの位置を動かさない)。舞台の高さで合わせる
+const BIG_SCREEN = matchMedia('(min-width: 1000px) and (min-height: 560px)');
+function fitBattle(force) {
+  const b = $('battle'), st = $('dotBattle'), foot = document.querySelector('#battle .foot');
+  document.body.classList.toggle('fit-battle', !!(S && DOTX.on && !BIG_SCREEN.matches));
+  if (!S || !DOTX.on || !st || !foot || b.classList.contains('hidden') || BIG_SCREEN.matches) return;
+  if (document.body.classList.contains('match-over') && !force) return;   // 決着のあとは舞台の大きさを変えない
+  if (scrollY) scrollTo(0, 0);
+  const vh = Math.min(innerHeight, document.documentElement.clientHeight || innerHeight), pad = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
+  const cur = st.getBoundingClientRect().height, want = Math.round(Math.max(200, Math.min(620, cur + (vh - pad - foot.getBoundingClientRect().bottom))));
+  if (Math.abs(want - cur) < 2) return;
+  b.style.setProperty('--stageH', want + 'px');
+  dispatchEvent(new Event('resize'));   // 舞台の中の絵の位置を、新しい大きさで並べ直す
+}
+addEventListener('resize', () => { if (!fitBattle.busy) { fitBattle.busy = true; requestAnimationFrame(() => { fitBattle.busy = false; fitBattle(true); }); } });
 function dotParty() {
   let el = $('dotParty');
   if (!el) { el = document.createElement('div'); el.id = 'dotParty'; $('battle').insertBefore(el, document.querySelector('#battle > .cols')); el.onclick = (e) => { const m = e.target.closest('[data-dp]'), tr = e.target.closest('[data-dt]'); if (m) { const [i, j] = m.dataset.dp.split(':').map(Number), c = S.teams[i].cards[j]; if (c && !m.classList.contains('hid')) openCharDetail(c.ch); } else if (tr) openCardInfo(+tr.dataset.dt); }; }
   el.innerHTML = `<div class="prs">${dotPartyRow(0)}${dotPartyRow(1)}</div>`;   // 横一列:左=あなた・右=相手
+  stsClip(); fitBattle();
 }
 function dotSync(view) {
   const over = !!(S && S.over && !S.spectate && !$('battle').classList.contains('hidden'));
