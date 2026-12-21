@@ -4224,6 +4224,7 @@ const Sound = (() => {
     v_setsuna: 'se/voice/break_setsuna.mp3',
     v_osore: 'se/voice/break_osore.mp3',
     v_utsuro: 'se/voice/break_utsuro.mp3',
+    v_mobius: 'se/voice/break_mobius.mp3',
     v_xeno_kamen: 'se/voice/break_xeno_kamen.mp3',
     vNagi: 'se/voice/nagi_imawo.mp3',   // ガラスの破片にナギが映るときのナギの声「今を守って」
   }, smp = {}, smpLoading = {};
@@ -4448,6 +4449,7 @@ const Sound = (() => {
       const k = /^カジ/.test(n) ? 'vKaji' : /^レイ/.test(n) ? 'vRei'
         : /^ツル/.test(n) && !/メビウス/.test(n) ? 'vTsuru'
         : /^ゼノ(・精神離脱体|【適応】(・精神離脱体)?)?$/.test(n) ? 'vXeno'
+        : n === 'メビウス' ? 'v_mobius'
         : n === 'ゼノ【仮面】' ? 'v_xeno_kamen' : k4 ? 'v_' + k4 : null;
       return k && SE_FILES[k] ? k : null;
     },
