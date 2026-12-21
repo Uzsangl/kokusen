@@ -5997,7 +5997,6 @@ function countUp(el) {
 
 // 変身(特性「仮面割れ」)
 async function transformFx(o) {
-  if (o.events.some((e) => e.type === 'lastShot')) { flash('#ffffff'); shake(true); Sound.breakIn(); await cutin('ラストシュートを決めろ', '1回のじゃんけんで決着。あいこか負けで消滅', 'evil', 2200); }
   for (const e of o.events) {
     if (e.type !== 'transform' || e.late) continue;
     const c = center(panelOf(e.side));
@@ -6007,16 +6006,26 @@ async function transformFx(o) {
   }
 }
 
-// メビウスの「消滅」の決め:プチュンで画面を全部消し、メビウスのアイコンと名前だけを暗闇に残す。そのまま「敗北」(finale で暗転を明ける)
+// メビウスの「消滅」の決め:プチュンで画面を全部消し、メビウスのドット絵だけを暗闇に残す(ドット絵がないときはアイコンと名前)。そのまま「敗北」(finale で暗転を明ける)
 async function eraseFx(o) {
   const e = o.events.find((x) => x.type === 'erase');
   if (!e) return;
   freeze(true); Bgm.duck('mute');
-  const who = document.querySelector('#hpCpu .who'), r = who.getBoundingClientRect(), cs = getComputedStyle(who);
-  const keep = who.cloneNode(true); keep.id = 'eraseKeep';
-  Object.assign(keep.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', margin: '0', zIndex: 6, pointerEvents: 'none',
-    display: cs.display, alignItems: cs.alignItems, gap: cs.gap, fontSize: cs.fontSize, fontWeight: cs.fontWeight, color: cs.color, fontFamily: cs.fontFamily, lineHeight: cs.lineHeight, whiteSpace: cs.whiteSpace });
-  const tn = keep.querySelector('.turn'); if (tn) tn.remove();   // 「場◯ラリー目」は消す
+  let keep;
+  const dimg = DOTX.on && $('dbImgF'), dr = dimg && dimg.getBoundingClientRect();
+  if (dr && dr.width) {   // ドット絵の舞台:メビウスのドット絵だけを残す(名前の札は出さない)。暗闇の中でも待機の動きを続ける
+    keep = document.createElement('img'); keep.id = 'eraseKeep'; keep.src = dimg.src; keep.alt = '';
+    const ics = getComputedStyle(dimg);
+    Object.assign(keep.style, { position: 'fixed', left: dr.left + 'px', top: dr.top + 'px', width: dr.width + 'px', height: dr.height + 'px', margin: '0', zIndex: 6, pointerEvents: 'none', imageRendering: 'pixelated', filter: ics.filter, transform: /matrix\(-1/.test(ics.transform) ? 'scaleX(-1)' : 'none' });
+    const tk = setInterval(() => { if (!keep.isConnected && keep.dataset.on) return clearInterval(tk); if (dimg.src && keep.src !== dimg.src) keep.src = dimg.src; }, 80);
+    setTimeout(() => { keep.dataset.on = 1; }, 400);
+  } else {
+    const who = document.querySelector('#hpCpu .who'), r = who.getBoundingClientRect(), cs = getComputedStyle(who);
+    keep = who.cloneNode(true); keep.id = 'eraseKeep';
+    Object.assign(keep.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', margin: '0', zIndex: 6, pointerEvents: 'none',
+      display: cs.display, alignItems: cs.alignItems, gap: cs.gap, fontSize: cs.fontSize, fontWeight: cs.fontWeight, color: cs.color, fontFamily: cs.fontFamily, lineHeight: cs.lineHeight, whiteSpace: cs.whiteSpace });
+    const tn = keep.querySelector('.turn'); if (tn) tn.remove();   // 「場◯ラリー目」は消す
+  }
   await sleep(350);
   const g = $('bpuchun'); g.innerHTML = '<b></b>'; g.style.zIndex = '5'; g.classList.remove('hidden');   // 暗転は「敗北」の文字(#cutin・#wazaCut)より奥に置く
   Sound.gachaPuchun();
@@ -6191,6 +6200,8 @@ async function entryFx() {
   }
 }
 async function aftermath(o) {
+  // メビウスの「ラストシュート」:HPを0にした技の演出が終わってから出す(前は手を出す前に出ていて早かった)
+  if (o.events.some((e) => e.type === 'lastShot')) { flash('#ffffff'); shake(true); Sound.breakIn(); await cutin('ラストシュートを決めろ', '1回のじゃんけんで決着。あいこか負けで消滅', 'evil', 2200); }
   await traitFx();
   if (!o.ko) return;
   await sleep(150);
