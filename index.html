@@ -484,6 +484,20 @@
   .foot { display: flex; gap: 6px; }
   .foot button { flex: 1; padding: 5px; font-size: .72rem; }
   #logPanel { padding: 8px; }
+  #logPanel .lphead { display: none; }
+  /* スマホ:ログは画面の上に重なる窓で出す(ページをスクロールさせない。窓の中だけスクロール) */
+  @media not all and (min-width: 1000px) and (min-height: 560px) {
+    #battle > #logShade { position: fixed; inset: 0; z-index: 59; background: rgba(0,0,0,.5); }
+    #battle > #logPanel { position: fixed; left: 10px; right: 10px; top: max(52px, 7vh); bottom: max(72px, 10vh); z-index: 60; margin: 0; display: flex; flex-direction: column; background: rgba(8,10,28,.94); border-radius: 12px; }
+    #logPanel.hidden { display: none; }
+    #logPanel .lphead { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 2px 2px 8px; border-bottom: 1px solid #d4a43c55; margin-bottom: 8px; }
+    #logPanel .lphead b { color: var(--gold); font-size: 1rem; letter-spacing: .1em; }
+    #logPanel .lphead button { padding: 6px 14px; font-size: .9rem; }
+    #logPanel #handStats { flex: none; max-height: 34%; overflow-y: auto; }
+    #logPanel #log { flex: 1; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; font-size: .9rem; line-height: 1.6; }
+    #logPanel #log > div { padding: 2px 0; border-bottom: 1px dashed #ffffff14; }
+    body.log-open { overflow: hidden; }
+  }
   #handStats { border: 1px solid var(--line); border-radius: 10px; padding: 8px; margin-bottom: 8px; font-size: .8rem; }
   #handStats:empty { display: none; }
   #handStats table { width: 100%; border-collapse: collapse; }
@@ -1016,7 +1030,7 @@
     #battle .shp .cico.sm { width: 40px; height: 40px; }
     #battle .team { font-size: .95rem; }
     /* ログは右から出る引き出し */
-    #logPanel { position: fixed; right: 0; top: 0; bottom: 0; width: 380px; max-height: none; overflow-y: auto; z-index: 20; border-radius: 0; box-shadow: -10px 0 30px #000a; }
+    #battle > #logPanel { position: fixed; right: 0; top: 0; bottom: 0; width: 380px; max-height: none; overflow-y: auto; z-index: 20; border-radius: 0; box-shadow: -10px 0 30px #000a; }
     #bgmCredit { grid-column: 1 / -1; }
     #stage > div:not([id]):not(.vs) { display: none; }
     /* 予兆の発色(好機・激熱・確定・勝ち負け)は、中央の枠に出す */
@@ -1487,7 +1501,7 @@
       <span id="specBadge" class="hidden"></span>
       <button id="chain" class="hidden">続けて【始】に挑む</button>
     </div>
-    <div class="panel hidden" id="logPanel"><div id="handStats"></div><div id="log"></div></div>
+    <div id="logShade" class="hidden"></div><div class="panel hidden" id="logPanel"><div class="lphead"><b>バトルログ</b><button id="logX" aria-label="ログを閉じる">✕ 閉じる</button></div><div id="handStats"></div><div id="log"></div></div>
     <p class="credit hidden" id="bgmCredit">音楽:<a href="https://nagumorizu.com/" target="_blank" rel="noopener">なぐもりずの音楽室</a>(南雲莉翠)</p>
   </section>
 </main>
@@ -5305,6 +5319,12 @@ function log(text) {
 }
 let logBuf = [];
 const logLater = (t) => logBuf.push(t);
+// ログの窓を開く・閉じる(スマホは画面の上に重なる窓、パソコンは右から出る引き出し)
+function setLogOpen(on) {
+  $('logPanel').classList.toggle('hidden', !on); $('logShade').classList.toggle('hidden', !on); document.body.classList.toggle('log-open', on);
+  if (on) { renderHandStats(); $('log').scrollTop = 0; }   // 新しいものが上
+  $('logBtn').textContent = on ? 'ログを閉じる' : 'ログを見る';
+}
 function flushLog() { logBuf.forEach(log); logBuf = []; }
 
 // ----- 描画 -----
@@ -11197,8 +11217,7 @@ async function startMatch(mine, theirs, foeLabel, opt = {}) {
   battleFrom = ['hub', 'soloHub', 'groupHub', 'select'].find((id) => !$(id).classList.contains('hidden')) || 'select';   // 観戦を終えたら、この画面に戻る
   ['hub', 'soloHub', 'groupHub', 'select'].forEach((id) => $(id).classList.add('hidden'));   // メニューの画面はどれも隠す(観戦をハブから始めても下に出ないように)
   $('battle').classList.remove('hidden');
-  $('logPanel').classList.add('hidden');
-  $('logBtn').textContent = 'ログを見る';
+  setLogOpen(false);
   document.body.classList.add('in-battle');
   window.scrollTo(0, 0);
   busy = true;
@@ -11461,11 +11480,9 @@ function init() {
     FORMAT = b.dataset.f; try { localStorage.setItem('kokusen.format', FORMAT); } catch (e) { /* 保存できなくても動く */ } Sound.click(); if (MODE === 'solo') renderStages(); else renderSelect(); }; });
   [...$('cpuPicks').children].forEach((b) => { b.onclick = () => { CPU_PICK = b.dataset.c; try { localStorage.setItem('kokusen.cpuPick', CPU_PICK); } catch (e) { /* 保存できなくても動く */ } Sound.click(); renderSelect(); }; });
   [...$('pickSide').children].forEach((b) => { b.onclick = () => { if (b.dataset.s !== pickSide) { Sound.click(); setPickSide(b.dataset.s); } }; });
-  $('logBtn').onclick = () => {
-    const hid = $('logPanel').classList.toggle('hidden');
-    if (!hid) renderHandStats();
-    $('logBtn').textContent = hid ? 'ログを見る' : 'ログを閉じる';
-  };
+  $('logBtn').onclick = () => setLogOpen($('logPanel').classList.contains('hidden'));
+  $('logX').onclick = () => setLogOpen(false);
+  $('logShade').onclick = () => setLogOpen(false);   // 窓の外を押しても閉じる
   FX.sound = loadOpt('kokusen.sound', true);
   FX.short = false;   // 演出の短縮は設定から外した(前に短縮にしていた人も、フルに戻す)
   try { const v = localStorage.getItem('kokusen.battleBgm'); if (BATTLE_BGM_CHOICES.some(([k]) => k === v)) FX.battleBgm = v; } catch (e) { /* 読めなければいつもの曲 */ }
