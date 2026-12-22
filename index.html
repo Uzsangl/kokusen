@@ -11741,6 +11741,7 @@ function makeDotBattle() {
   function bob(id, t, per, amp, ph) { const el = $(id).firstElementChild; if (el.dataset.lock) return; const k = Math.sin(t * Math.PI * 2 / per + ph); el.style.transform = `translateY(${-k * amp * 40}px) scale(${1 + k * amp * .5},${1 - k * amp * .5})`; }
   function tick(now) {
     if (!root.classList.contains('on')) { delete root.dataset.ticking; return; }
+    if (HALT) { requestAnimationFrame(tick); return; }   // BREAKのひび:舞台ごと時間を止める
     const t = (now - t0) / 1000, w = W(), h = H();
     cam.x += (cam.tx - cam.x) * cam.sp; cam.y += (cam.ty - cam.y) * cam.sp; cam.s += (cam.ts - cam.s) * cam.sp;
     const ix = cam.idle * Math.sin(t * .35) * w * .05, iy = cam.idle * Math.sin(t * .27 + 1) * h * .025, is = cam.idle * Math.sin(t * .22) * .035;
@@ -11777,7 +11778,7 @@ function makeDotBattle() {
   // カジ:✊堰切り(止まった一瞬を一直線に斬り、止めた時間がガラスのように割れて琥珀の光があふれる)
   // ゼノ:✌️先喰い(背後の時計の針が先へ回り、5体の残像が同時に斬る。針が止まって「……遅い」、遅れて5発まとめて当たる)
   const SIG = { kaji: { hand: 'rock', fn: (i) => sigKaji(i) }, xeno_body: { hand: 'scissors', fn: (i) => sigZeno(i) } };
-  let FROZEN = false, dials = [], shards = [];
+  let FROZEN = false, dials = [], shards = [], HALT = false;
   const sigOf = (i, hand) => { const s = SIG[CH[i].id]; if (s) return s.hand === hand ? s : null;
     const d = typeof sigHandOf === 'function' && CH[i].actions && sigFxOf(CH[i]), h = d && sigHandOf({ ch: CH[i] });   // ほかのキャラ:必殺技の手(sigHandOf)で勝ったとき
     return h && h === hand ? { hand: h, fn: (k) => (d.fn ? d.fn(k) : sigGen(k, Object.assign({ hand: h }, d))) } : null; };
@@ -12295,7 +12296,7 @@ function makeDotBattle() {
   }
   let idleT = 0;
   // 立ちのコマ送り:0.15秒ごと(カジの後ろ姿は8コマで一周、ゼノは2回に1回進める)
-  setInterval(() => { if (!root.classList.contains('on')) return; for (const i of [0, 1]) { idx[i]++; if (pose[i] === 'idle') setP(i, 'idle'); } }, 150);
+  setInterval(() => { if (!root.classList.contains('on') || HALT) return; for (const i of [0, 1]) { idx[i]++; if (pose[i] === 'idle') setP(i, 'idle'); } }, 150);
   return {
     on: true,
     open() {
@@ -12339,8 +12340,76 @@ function makeDotBattle() {
       if (!root.dataset.embRs) { root.dataset.embRs = 1; addEventListener('resize', () => { if (root.classList.contains('on')) layout(); }); }
       if (!root.dataset.ticking) { root.dataset.ticking = 1; requestAnimationFrame(() => { layout(); home(); cam.x = W() / 2; cam.y = H() / 2; requestAnimationFrame(tick); }); }
     },
-    embClose() { root.classList.remove('on'); },
-    embBg(url) { const bg = q('.bg'); if (bg && bg.dataset.url !== url) { bg.dataset.url = url; bg.style.backgroundImage = `url(${url})`; } },   // 舞台の背景
+    embClose() { root.classList.remove('on'); HALT = false; root.classList.remove('halt'); if (this.duel) { this.duel.remove(); this.duel = null; } },
+    // ===== 新しい見せ方(fx2):手のぶつかり合い・◇が灯る・BREAKのひび =====
+    // 手のぶつかり合い:結果が出るまで両方グーを振る(「じゃん・けん」)→ 同時に出した手に変わる → 勝った手が負けた手を弾き飛ばす。
+    // 振るのは spin が待っている時間の中なので、のびるのは最後の一撃のぶん(約0.25秒)だけ
+    embDuel(m, f) {
+      if (this.duel) this.duel.remove();
+      const w = W(), h = H(), z = Math.min(w * .34, h * .37), sp = FX.speed, L = document.createElement('div'); L.className = 'duel'; scene().appendChild(L); this.duel = L;
+      const pos = [{ x: w * .3, y: h * .64 }, { x: w * .72, y: h * .4 }], C = { x: w * .52, y: h * .5 }, hand = [m, f];
+      const el = [0, 1].map((i) => { const e = document.createElement('div'); e.className = 'dh' + (i ? ' foe' : ''); e.style.cssText = `left:${pos[i].x}px;top:${pos[i].y}px;height:${i ? z * .9 : z}px;`; e.appendChild(handCv('rock', CH[i])); L.appendChild(e); return e; });
+      const tilt = [-8, 8], T = (i, x, y, s = 1, r = 0) => `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) rotate(${tilt[i] + r}deg) scale(${s})`;
+      el.forEach((e, i) => { e.style.transform = T(i, 0, 0); e.animate([{ opacity: 0, transform: T(i, i ? 60 : -60, i ? -30 : 40, .6) }, { opacity: 1, transform: T(i, 0, 0) }], { duration: 130 * sp, easing: 'ease-out' });
+        e.animate([{ transform: T(i, 0, 0) }, { transform: T(i, 0, -z * .34, 1.03, i ? 12 : -12), offset: .5, easing: 'cubic-bezier(.6,0,1,.5)' }, { transform: T(i, 0, 0) }], { duration: 300 * sp, delay: 110 * sp, iterations: Infinity, easing: 'cubic-bezier(.2,.8,.4,1)' }); });
+      const world2 = (x, y) => { const M = new DOMMatrix(getComputedStyle(world()).transform); return [(x - M.e) / M.a, (y - M.f) / M.d]; };
+      const spark = (x, y, n, c, v) => { const [a, b] = world2(x, y); burst(a, b, FXQ.low ? n >> 1 : n, c, v); ring(a, b, z * 1.5, c, .4, .9, 7); };
+      const gone = (ms) => setTimeout(() => { L.remove(); if (this.duel === L) this.duel = null; }, ms);
+      return {
+        async show() {
+          el.forEach((e, i) => { e.getAnimations().forEach((a) => a.cancel()); e.replaceChildren(handCv(hand[i], CH[i])); e.animate([{ transform: T(i, 0, 0, 1.45) }, { transform: T(i, 0, 0, .94), offset: .6 }, { transform: T(i, 0, 0) }], { duration: 170 * sp, easing: 'ease-out' }); });
+          Sound.click(); await sleep(300);
+        },
+        // win:0=自分・1=相手・-1=あいこ
+        async hit(win) {
+          const go = (i, k, s) => el[i].animate([{ transform: T(i, 0, 0) }, { transform: T(i, (C.x - pos[i].x) * k, (C.y - pos[i].y) * k, s) }], { duration: 105 * sp, easing: 'cubic-bezier(.7,0,1,.6)', fill: 'forwards' }).finished;
+          if (win < 0) {
+            await Promise.all([go(0, .72, 1.08), go(1, .72, 1.08)]); spark(C.x, C.y, 26, '235,235,255', 5); camShake(5, 200); Sound.lever();
+            el.forEach((e, i) => e.animate([{ opacity: 1, transform: T(i, (C.x - pos[i].x) * .72, (C.y - pos[i].y) * .72, 1.08) }, { opacity: 1, transform: T(i, (i ? 1 : -1) * z * .3, (i ? -1 : 1) * z * .16), offset: .55 }, { opacity: 0, transform: T(i, (i ? 1 : -1) * z * .36, (i ? -1 : 1) * z * .2, .92) }], { duration: 300 * sp, easing: 'ease-out', fill: 'forwards' }));
+            gone(320 * sp); await sleep(120); return;
+          }
+          const ls = 1 - win, dir = win ? -1 : 1, kx = (C.x - pos[win].x) * 1.25, ky = (C.y - pos[win].y) * 1.25;
+          go(ls, .3, 1); await go(win, 1.25, 1.22);
+          const px = (C.x + pos[ls].x) / 2, py = (C.y + pos[ls].y) / 2, col = win ? '200,150,255' : '255,205,95';
+          spark(px, py, 54, col, 8); camShake(9, 260); shake(false); Sound.hit(1.2);
+          el[ls].animate([{ opacity: 1, transform: T(ls, (C.x - pos[ls].x) * .3, (C.y - pos[ls].y) * .3) }, { opacity: 1, offset: .55 }, { opacity: 0, transform: T(ls, dir * w * .5, -dir * h * .34, .7, dir * 260) }], { duration: 420 * sp, easing: 'cubic-bezier(.1,.7,.4,1)', fill: 'forwards' });
+          el[win].animate([{ opacity: 1, transform: T(win, kx, ky, 1.42) }, { opacity: 1, transform: T(win, kx, ky, 1.2), offset: .3 }, { opacity: 1, transform: T(win, kx, ky, 1.2), offset: .72 }, { opacity: 0, transform: T(win, kx, ky, 1.32) }], { duration: 520 * sp, fill: 'forwards' });
+          const s = document.createElement('div'); s.className = 'dw' + (win ? ' lose' : ''); s.textContent = win ? '負け…' : '勝ち!'; s.style.left = '38%'; s.style.top = h * .8 + 'px'; L.appendChild(s);
+          s.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(2.1) rotate(-7deg)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1) rotate(-7deg)', offset: .24 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1.03) rotate(-7deg)', offset: .78 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.06) rotate(-7deg)' }], { duration: 520 * sp, easing: 'ease-out', fill: 'forwards' });
+          gone(540 * sp); await sleep(330);
+        },
+        end() { gone(0); },
+      };
+    },
+    // ◇が灯る:舞台の真ん中で生まれた光の◇が、名前の札の◇まで飛んで、はまった瞬間に光る。a 個 → b 個
+    embPip(i, a, b) {
+      const pp = $(i ? 'dbPipF' : 'dbPipM'), sr = scene().getBoundingClientRect(), sp = FX.speed; if (!pp) return;
+      // 動かすのは位置・大きさ・透明度だけ(影や背景の色をアニメさせると、BREAKの演出と重なったときにブラウザごと落ちることがあった)
+      const at = (px, py, s, q) => `translate(${px}px,${py}px) translate(-50%,-50%) rotate(${q}deg) scale(${s})`, mk = (c) => { const e = document.createElement('i'); e.className = c + (i ? ' foe' : ''); scene().appendChild(e); return e; };
+      for (let j = a; j < b; j++) {
+        const p = pp.children[j]; if (!p) continue; const r = p.getBoundingClientRect(), x = r.left - sr.left + r.width / 2, y = r.top - sr.top + r.height / 2, d = (j - a) * 90 * sp, e = mk('fpip');
+        p.style.opacity = '0';
+        const land = () => { p.style.opacity = ''; e.remove(); if (!root.classList.contains('on')) return; Sound.tick(j); const f = mk('fpop'); f.animate([{ opacity: 1, transform: at(x, y, .3, 45) }, { opacity: 0, transform: at(x, y, 1.5, 45) }], { duration: 320, easing: 'ease-out', fill: 'both' }); setTimeout(() => f.remove(), 340); };
+        e.animate([{ opacity: 0, transform: at(W() * .5, H() * .46, .4, -45) }, { opacity: 1, transform: at(W() * .5, H() * .4, 1.25, 45), offset: .35, easing: 'cubic-bezier(.6,0,.9,.5)' }, { opacity: 1, transform: at(x, y, .32, 225) }], { duration: 430 * sp, delay: d, fill: 'both' });
+        setTimeout(land, 430 * sp + d);
+      }
+    },
+    // 3つそろった:大きな◇が3つ、順に打ち込まれて「3連勝!」(連勝以外でBREAKがたまったときは「BREAK」の予告として◇だけ)
+    async embTriple(i, text) {
+      const L = document.createElement('div'), sp = FX.speed; L.className = 'trip' + (i ? ' foe' : ''); L.innerHTML = `<div class="ps"><i></i><i></i><i></i></div>${text ? `<b>${text}</b>` : ''}`; scene().appendChild(L);
+      [...L.querySelectorAll('i')].forEach((e, k) => { e.animate([{ opacity: 0, transform: 'rotate(45deg) scale(3.4)' }, { opacity: 1, transform: 'rotate(45deg) scale(.88)', offset: .7 }, { opacity: 1, transform: 'rotate(45deg) scale(1)' }], { duration: 170 * sp, delay: k * 105 * sp, fill: 'both', easing: 'cubic-bezier(.5,0,.8,.6)' }).onfinish = () => { Sound.tick(k); if (k === 2) { camShake(8, 240); shake(false); } }; });
+      const b = L.querySelector('b'); if (b) b.animate([{ opacity: 0, transform: 'scale(2.2) rotate(-5deg)' }, { opacity: 1, transform: 'scale(1) rotate(-5deg)' }], { duration: 170 * sp, delay: 320 * sp, fill: 'both', easing: 'cubic-bezier(.2,.8,.2,1)' });
+      await sleep(680); L.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }).onfinish = () => L.remove();
+    },
+    embHalt(v) { HALT = !!v; root.classList.toggle('halt', !!v); },
+    // いまの舞台を1枚の絵にする(砕けた破片に映す)
+    embShot() {
+      const sr = scene().getBoundingClientRect(), k = 1.5, c = document.createElement('canvas'); c.width = sr.width * k; c.height = sr.height * k; const x = c.getContext('2d'); x.scale(k, k); x.fillStyle = '#0a1020'; x.fillRect(0, 0, sr.width, sr.height);
+      try { const bg = q('.bg'), r = bg.getBoundingClientRect(), im = this.bgIm; if (im && im.naturalWidth) { const s = Math.max(r.width / im.naturalWidth, r.height / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s; x.filter = 'brightness(.8)'; x.drawImage(im, r.left - sr.left + (r.width - dw) / 2, r.top - sr.top + (r.height - dh) * .3, dw, dh); x.filter = 'none'; }
+        for (const id of [IMG[1], IMG[0]]) { const im2 = $(id), q2 = im2.getBoundingClientRect(); if (im2.naturalWidth) x.drawImage(im2, q2.left - sr.left, q2.top - sr.top, q2.width, q2.height); } } catch (e) { /* 描けない絵があっても、割れる演出は出す */ }
+      return { c, r: sr };
+    },
+    embBg(url) { const bg = q('.bg'); if (bg && bg.dataset.url !== url) { bg.dataset.url = url; bg.style.backgroundImage = `url(${url})`; this.bgIm = new Image(); this.bgIm.src = url; } },   // 舞台の背景
     // 場のカードをつなぐ:id はコマの名前(img/dot/<id>_…)。絵のマスの動き・透明度も元に戻す
     embBind(i, ch, dot, card, t) {
       if (!EMB.brk) EMB.brk = [false, false]; if (!EMB.tok) { EMB.tok = [0, 0]; EMB.ready = [null, null]; EMB.entering = [false, false]; }
@@ -12369,7 +12438,7 @@ function makeDotBattle() {
         if (pc) g.textContent = S.storyCutOk ? '✔ クリア確定' : `HP${pc}%まで削ればクリア`;   // くわしくは札を押した説明(statusList)
       }
       if (t.breakReady) EMB.brk[i] = true;   // BREAKがたまった:技を打つまで◇3つ+「BREAK!」のまま
-      D.max[i] = card.max; D.st[i] = EMB.brk[i] ? 3 : Math.min(t.streak, 3); const was = D.hp[i]; D.hp[i] = Math.max(0, card.hp);
+      const st0 = D.st[i]; D.max[i] = card.max; D.st[i] = EMB.brk[i] ? 3 : Math.min(t.streak, 3); if (!now && D.st[i] > st0 && fx2On()) this.embPip(i, st0, D.st[i]); const was = D.hp[i]; D.hp[i] = Math.max(0, card.hp);
       this.embBrk(i);
       if (now || shown[i] === D.hp[i]) { shown[i] = D.hp[i]; setHud(); } else if (was !== D.hp[i] || shown[i] !== D.hp[i]) drain(i);
     },
@@ -12419,6 +12488,23 @@ function makeDotBattle() {
     },
   };
 }
+// ===== 新しい見せ方(fx2):手のぶつかり合い・◇が灯る・BREAKのひび(試作。FX2_PUBLIC が false のあいだはマスターか ?fx2 だけ) =====
+const FX2_PUBLIC = false, FX2_URL = /[?&]fx2\b/.test(location.search);
+const fx2On = () => (FX2_PUBLIC || FX2_URL || window.FX2_FORCE || IS_MASTER) && !REDUCE && !FX.short;
+// 手のドット絵(オーナーが選んだデザイン)。1文字=1粒:0 ふち・1〜3 肌(明るい→影)・4,5 袖・6,7 袖口の線。行は / で区切る
+const HAND_PX = { rock: '...........00..000..../.......000022002120.../.....002321112211130../....0211121111111130../..000111131111211130../.0111211131111211130../01111311113111333330../01111131113233111130../022111311132111111130./0131113112311111111130/0113223223311112221130/0113333333332223322110/0111222222223322322110/0111112222232211132120/0111111122231111111130/0211111112321111111130/.01111111121111111130./.0211111111111111120../..011111111111111130../..02111111111111130.../...031111111111130..../....0000000000000...../.....06666666660....../.....07777777770....../.....05444444440....../.....05444444440....../.....05444444440....../.....05444444440....../.....00000000000......', scissors: '.......0......../......020....00./.....02130..0130/.....02120.02120/.....02120.01130/......0110.01130/......011302110./......011302110./....00011301120./..0021311201120./.02311121111130./021121132221130./011122232113130./023123111111330./012223111221130./011232333321110./011122221132110./021111221111110./.01111121111130./.0111111111110../..011111111130../...0000000000.../...066666660..../...077777770..../...054444440..../...054444440..../...054444440..../...054444440..../...000000000....', paper: '.........0........../.....0..010........./....02001130.00...../...0110011300130..../...0113011301130..../.000113011301130..../013011201130110...../012011201130110...../011001201131120...../011301201131120...../011201121131120..00./.0112111111113000110/.0111111111113011110/.0111111111113111130/.011111111111111130./.01111111111111130../.0111111111111130.../.011111111111120..../..01111111111130..../..0111111111120...../...01111111120....../....000000000......./....066666660......./....077777770......./....054444440......./....054444440......./....054444440......./....054444440......./....000000000.......' };
+// 袖の色は陣営ごと(肌はどの陣営も同じ。ゼノたち「始」だけ青白い)
+const HAND_PAL = { skin: ['#140c14', '#f5c4a8', '#e0987c', '#ae6854'], 錨: ['#2e2a40', '#4a4468', '#f0b028', '#a87018'], 零: ['#1d1533', '#43347a', '#c3b0ff', '#7458c8'], 矢: ['#efe7de', '#ffffff', '#e0333f', '#8f1722'], 始: ['#16161c', '#3b3b48', '#d3d8e2', '#767c88'], etc: ['#26282e', '#474b55', '#8fd3c8', '#3f7f78'] };
+const handCache = {};
+function handCv(h, ch) {
+  const fc = ch && HAND_PAL[ch.faction] && ch.faction !== 'skin' ? ch.faction : 'etc', key = h + fc, rows = HAND_PX[h].split('/');
+  let src = handCache[key];
+  if (!src) {
+    src = handCache[key] = document.createElement('canvas'); src.width = 22; src.height = rows.length; const g = src.getContext('2d'), ox = (22 - rows[0].length) >> 1, skin = fc === '始' ? ['#0d0c12', '#ece6ea', '#c0b4c2', '#85788c'] : HAND_PAL.skin, pal = skin.concat(HAND_PAL[fc]);
+    rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') { g.fillStyle = pal[+c]; g.fillRect(x + ox, y, 1, 1); } }));
+  }
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); return c;
+}
 let DotBattle = window.DOT_MODE ? makeDotBattle() : { on: false };
 if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() => DotBattle.open(), 1300));
 </script>
@@ -12445,6 +12531,16 @@ if (window.DOT_MODE) $('splash').addEventListener('click', () => setTimeout(() =
   #dotBattle.embed .box { width: 48%; }
   #dotBattle.embed .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } #dotBattle.embed .row { gap: 6px; } #dotBattle.embed .lv { white-space: nowrap; flex: none; }   /* 札は細め(相手の顔にかからないように。味方も同じ大きさにそろえる) */
   #dotBattle.embed .box { cursor: pointer; clip-path: none !important; border: 1.5px solid rgba(210,180,110,.85); border-radius: 8px; }   /* 角を切ると線が途切れるので、四角でぐるっと囲う */
+  /* 新しい見せ方(fx2) */
+  #dotBattle .duel, #dotBattle .trip { position: absolute; inset: 0; z-index: 26; pointer-events: none; }
+  #dotBattle .dh { position: absolute; will-change: transform; filter: drop-shadow(0 4px 0 rgba(0,0,0,.45)); } #dotBattle .dh canvas { display: block; height: 100%; width: auto; image-rendering: pixelated; } #dotBattle .dh.foe canvas { transform: scaleX(-1); }
+  #dotBattle .dw { position: absolute; font-size: 44px; font-weight: 900; line-height: 1; white-space: nowrap; color: #ffe27a; -webkit-text-stroke: 7px #3a1500; paint-order: stroke fill; text-shadow: 0 0 18px rgba(255,170,40,.8); } #dotBattle .dw.lose { font-size: 34px; color: #cdbcff; -webkit-text-stroke-color: #1c0f3a; text-shadow: none; }
+  #dotBattle .fpip { position: absolute; left: 0; top: 0; z-index: 27; width: 34px; height: 34px; background: linear-gradient(135deg, #fffbe0, #ffcf4a 55%, #e88a12); border: 2px solid #fff3c0; box-shadow: 0 0 16px 4px rgba(255,190,60,.8); pointer-events: none; } #dotBattle .fpip.foe { background: linear-gradient(135deg, #fff, #c08bff 55%, #6d2fd0); border-color: #eadbff; box-shadow: 0 0 16px 4px rgba(170,100,255,.8); }
+  #dotBattle .fpop { position: absolute; left: 0; top: 0; z-index: 27; width: 40px; height: 40px; background: rgba(255,240,180,.9); pointer-events: none; } #dotBattle .fpop.foe { background: rgba(225,200,255,.9); }
+  #dotBattle .trip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding-top: 28%; background: rgba(4,4,16,.55); } #dotBattle .trip .ps { display: flex; gap: 36px; }
+  #dotBattle .trip i { width: 46px; height: 46px; background: linear-gradient(135deg, #fffbe0, #ffcf4a 55%, #e88a12); border: 3px solid #fff3c0; box-shadow: 0 0 22px 5px rgba(255,190,60,.75); } #dotBattle .trip.foe i { background: linear-gradient(135deg, #fff, #c08bff 55%, #6d2fd0); border-color: #eadbff; box-shadow: 0 0 22px 5px rgba(170,100,255,.75); }
+  #dotBattle .trip b { font-size: 46px; font-weight: 900; line-height: 1; letter-spacing: .04em; color: #ffe27a; -webkit-text-stroke: 8px #3a1500; paint-order: stroke fill; } #dotBattle .trip.foe b { color: #dcc8ff; -webkit-text-stroke-color: #1c0f3a; }
+  #dotBattle.halt .scene { filter: grayscale(.9) brightness(.62) contrast(1.15); }
   body.dot-on #battle > .teams, body.dot-on #battle > .stage { display: none; }
   body.match-over #battle > .cols, body.match-over #dotParty, body.match-over #hands::after { display: none; }   /* 決着のあとは手のボタンの欄をしまう(スクロールしなくてもボタンが見える) */
   /* パーティの様子(ドット絵のときは上の欄を隠すので、ここにまとめる):相手とあなたの3人・HP・倒れたか・場の特性 */
@@ -12626,7 +12722,12 @@ const DOT_PW = (rate, dmg) => (!dmg ? 0 : rate >= RATE.max ? 4 : rate >= RATE.hu
 // 画面の描き直しのたびに、舞台も合わせる
 { const f0 = render; render = function (view) { f0(view); try { dotSync(view); } catch (e) { console.error(e); } }; }
 // 出した手:両方の頭の上に手を出す。あいこならぶつかり合い
-{ const f0 = spin; spin = async function (hand, cpuHand, heat, reach) { await f0(hand, cpuHand, heat, reach); if (!DOTX.on) return; dotDb().embHands(hand, cpuHand); await sleep(380); if (hand === cpuHand) await dotDb().embClash(); }; }
+{ const f0 = spin; spin = async function (hand, cpuHand, heat, reach) {
+  if (DOTX.on && fx2On()) {   // 新しい見せ方:振って→出して→ぶつかる
+    const d = dotDb().embDuel(hand, cpuHand); try { await f0(hand, cpuHand, heat, reach); if (!DOTX.on) return d.end(); await d.show(); const win = hand === cpuHand ? -1 : HANDS[hand].beats === cpuHand ? 0 : 1; await d.hit(win); if (win < 0) await dotDb().embClash(); } catch (e) { d.end(); throw e; }
+    return;
+  }
+  await f0(hand, cpuHand, heat, reach); if (!DOTX.on) return; dotDb().embHands(hand, cpuHand); await sleep(380); if (hand === cpuHand) await dotDb().embClash(); }; }
 // 勝った側の技:本番の技名カットインのあとにドット絵が動く。必殺技は専用の演出(カットインも専用のものだけ)
 { const f0 = strike; strike = async function (side, hand, a, o, isBreak) {
   if (DOTX.on) DOTX.pend = { side, hand, isBreak, pw: DOT_PW(o.hit ? o.hit.rate : 0, o.hit ? o.hit.dmg : 0), dmg: o.hit ? o.hit.dmg : 0 };
@@ -12649,6 +12750,34 @@ for (const M of [WazaCut, GlassFall]) { const f0 = M.play; M.play = async functi
   return r; }; }
 // ラリーの途中(計算の直後〜交代まで)は hold を数える。倒れた子は、倒れる演出のあとまで場に残す
 for (const k of ['normalRally', 'playerBreak', 'cpuBreak']) { const f0 = window[k]; window[k] = async function (...a) { DOTX.hold++; try { return await f0(...a); } finally { DOTX.hold = Math.max(0, DOTX.hold - 1); if (!DOTX.hold && S && DOTX.on) dotSync(); } }; }
+// BREAKの始まり(fx2):◇が3つそろう → 音が引いて舞台が白黒で止まる → 2回に分けてひび → 舞台の絵ごと砕ける
+{ const f0 = shatter; shatter = async function (violet, at, onBreak, instant) {
+  if (at || instant || !DOTX.on || !fx2On()) return f0(violet, at, onBreak, instant);
+  const db = dotDb(), i = violet ? 1 : 0, st = DOTX.st0 ? DOTX.st0[i] : 0;
+  await db.embTriple(i, st === BREAK_STREAK - 1 ? `${BREAK_STREAK}連勝!` : '');
+  const VWp = innerWidth, VHp = innerHeight, dpr = fxDpr(VWp, VHp), cv = document.createElement('canvas'); cv.width = VWp * dpr; cv.height = VHp * dpr; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;'; const g = cv.getContext('2d');
+  const O = dotPopAt(-1), SP = FXQ.low ? 11 : 15, R = Math.max(VWp, VHp), RG = [0, .07, .16, .29, .48, .78, 1.15].map((v) => v * R), jit = Array.from({ length: SP * RG.length * 2 }, Math.random);
+  const node = (s, j) => { s = (s + SP) % SP; if (!j) return [O.x, O.y]; const a = (s + (jit[s * RG.length + j] - .5) * .7) / SP * Math.PI * 2, r = RG[j] * (.85 + .3 * jit[SP * RG.length + s * RG.length + j]); return [O.x + Math.cos(a) * r, O.y + Math.sin(a) * r]; };
+  const edge = violet ? '190,140,255' : '120,200,255', J = RG.length - 1;
+  const net = (k) => { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, VWp, VHp); g.lineCap = 'round';
+    for (const [w, c] of [[7, `rgba(${edge},.28)`], [1.8, 'rgba(255,255,255,.95)']]) { g.strokeStyle = c; for (let s = 0; s < SP; s++) for (let j = 0; j < J; j++) { const p = Math.min(1, k * (J + .4) - j - jit[s] * .4); if (p <= 0) break; const a = node(s, j), b = node(s, j + 1); g.lineWidth = w * (1.25 - j * .13); g.beginPath(); g.moveTo(...a); g.lineTo(a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p); if (p > .9 && j && jit[s * 3 + j] > .25) { g.moveTo(...a); g.lineTo(...node(s + 1, j)); } g.stroke(); } } };
+  const run = (ms, f) => new Promise((ok) => { const t0 = performance.now(); const go = (now) => { const k = Math.min(1, (now - t0) / ms); f(k); if (k < 1) requestAnimationFrame(go); else ok(); }; requestAnimationFrame(go); });
+  const shot = db.embShot(), ease = (k) => 1 - (1 - k) ** 4;
+  Bgm.hush(true); db.embHalt(true); $('fx').appendChild(cv);
+  try {
+    Sound.crack(); shake(false); await run(90, (k) => net(.38 * ease(k))); await sleep(270);
+    Sound.crack(); shake(true); await run(110, (k) => net(.38 + .62 * ease(k))); await sleep(290);
+  } finally { db.embHalt(false); Bgm.hush(false); }
+  if (onBreak) onBreak();
+  Sound.glass(); flash('#ffffff'); shake(true);
+  // 破片:舞台のところは舞台の絵が映り、ほかはガラスの色。手前へ飛んでくる
+  const sh = []; for (let s = 0; s < SP; s++) for (let j = 0; j < J; j++) { const p = j ? [node(s, j), node(s, j + 1), node(s + 1, j + 1), node(s + 1, j)] : [node(s, 0), node(s, 1), node(s + 1, 1)], x = p.reduce((a, b) => a + b[0], 0) / p.length, y = p.reduce((a, b) => a + b[1], 0) / p.length; if (x < -60 || y < -60 || x > VWp + 60 || y > VHp + 60) continue; const a = Math.atan2(y - O.y, x - O.x), v = R * (.45 + .8 * Math.random()); sh.push({ p, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, w: (Math.random() - .5) * 7, f: 2 + Math.random() * 4, z: 1.2 + Math.random() * 2, e: .62 + Math.random() * .38 }); }
+  run(720, (k) => { const t = k * .72, e = (1 - Math.exp(-3 * t)) / 3; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, VWp, VHp);
+    for (const o of sh) { const al = 1 - Math.max(0, (k / o.e - .55) / .45); if (al <= 0) continue; const z = 1 + t * o.z; g.save(); g.globalAlpha = al; g.translate(o.x + o.vx * e, o.y + o.vy * e + R * .55 * t * t); g.rotate(o.w * t); g.scale(z * Math.cos(Math.min(1.35, t * o.f)), z); g.translate(-o.x, -o.y); g.beginPath(); o.p.forEach((q, n) => (n ? g.lineTo(...q) : g.moveTo(...q))); g.closePath(); g.save(); g.clip(); g.drawImage(shot.c, shot.r.left, shot.r.top, shot.r.width, shot.r.height); g.fillStyle = `rgba(${edge},.2)`; g.fill(); g.restore(); g.lineWidth = 1.6; g.strokeStyle = 'rgba(255,255,255,.9)'; g.stroke(); g.restore(); } }).then(() => cv.remove());
+  await sleep(420);
+}; }
+// ラリーの前の連勝を控えておく(「3連勝!」と出してよいかを見る。技でBREAKが確定したときは文字を出さない)
+{ const f0 = normalRally; normalRally = async function (...a) { DOTX.st0 = S.teams.map((t) => t.streak); return f0(...a); }; }
 // 倒れる:倒れた側が沈んで消え、勝った側は勝ちのコマ。次の番手は entryFx で駆け込む
 { const f0 = aftermath; aftermath = async function (o) {
   if (DOTX.on && o.ko) { const down = [0, 1].filter((i) => o.cards[i].hp <= 0); down.forEach((i) => { DOTX.entering[i] = true; }); await Promise.all(down.map((i) => dotDb().embFaint(i))); }
