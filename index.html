@@ -12342,22 +12342,20 @@ function makeDotBattle() {
     },
     embClose() { root.classList.remove('on'); HALT = false; root.classList.remove('halt'); if (this.duel) { this.duel.remove(); this.duel = null; } },
     // ===== 新しい見せ方(fx2):手のぶつかり合い・◇が灯る・BREAKのひび =====
-    // 手のぶつかり合い:結果が出るまで両方グーを振る(「じゃん・けん」)→ 同時に出した手に変わる → 勝った手が負けた手を弾き飛ばす。
-    // 振るのは spin が待っている時間の中なので、のびるのは最後の一撃のぶん(約0.25秒)だけ
+    // 手のぶつかり合い:結果が出た瞬間に2人の手が同時に出る → 勝った手が負けた手を弾き飛ばす。
     embDuel(m, f) {
       if (this.duel) this.duel.remove();
-      const w = W(), h = H(), z = Math.min(w * .34, h * .37), sp = FX.speed, L = document.createElement('div'); L.className = 'duel'; scene().appendChild(L); this.duel = L;
-      const pos = [{ x: w * .3, y: h * .64 }, { x: w * .72, y: h * .4 }], C = { x: w * .52, y: h * .5 }, hand = [m, f];
-      const el = [0, 1].map((i) => { const e = document.createElement('div'); e.className = 'dh' + (i ? ' foe' : ''); e.style.cssText = `left:${pos[i].x}px;top:${pos[i].y}px;height:${i ? z * .9 : z}px;`; e.appendChild(handCv('rock', CH[i])); L.appendChild(e); return e; });
+      const w = W(), h = H(), z = Math.min(w * .23, h * .25), sp = FX.speed, L = document.createElement('div'); L.className = 'duel'; scene().appendChild(L); this.duel = L;
+      const pos = [{ x: w * .44, y: h * .66 }, { x: w * .54, y: h * .41 }], C = { x: w * .5, y: h * .52 }, hand = [m, f];
+      const el = [0, 1].map((i) => { const e = document.createElement('div'); e.className = 'dh' + (i ? ' foe' : ''); e.style.cssText = `left:${pos[i].x}px;top:${pos[i].y}px;height:${i ? z * .9 : z}px;`; e.appendChild(handCv(hand[i], CH[i])); L.appendChild(e); return e; });
       const tilt = [-8, 8], T = (i, x, y, s = 1, r = 0) => `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) rotate(${tilt[i] + r}deg) scale(${s})`;
-      el.forEach((e, i) => { e.style.transform = T(i, 0, 0); e.animate([{ opacity: 0, transform: T(i, i ? 60 : -60, i ? -30 : 40, .6) }, { opacity: 1, transform: T(i, 0, 0) }], { duration: 130 * sp, easing: 'ease-out' });
-        e.animate([{ transform: T(i, 0, 0) }, { transform: T(i, 0, -z * .34, 1.03, i ? 12 : -12), offset: .5, easing: 'cubic-bezier(.6,0,1,.5)' }, { transform: T(i, 0, 0) }], { duration: 300 * sp, delay: 110 * sp, iterations: Infinity, easing: 'cubic-bezier(.2,.8,.4,1)' }); });
+      el.forEach((e, i) => { e.style.transform = T(i, 0, 0); e.style.opacity = '0'; });   // 結果が出るまでは出さない(振る動きはなくした=オーナー決定)
       const world2 = (x, y) => { const M = new DOMMatrix(getComputedStyle(world()).transform); return [(x - M.e) / M.a, (y - M.f) / M.d]; };
       const spark = (x, y, n, c, v) => { const [a, b] = world2(x, y); burst(a, b, FXQ.low ? n >> 1 : n, c, v); ring(a, b, z * 1.5, c, .4, .9, 7); };
       const gone = (ms) => setTimeout(() => { L.remove(); if (this.duel === L) this.duel = null; }, ms);
       return {
         async show() {
-          el.forEach((e, i) => { e.getAnimations().forEach((a) => a.cancel()); e.replaceChildren(handCv(hand[i], CH[i])); e.animate([{ transform: T(i, 0, 0, 1.45) }, { transform: T(i, 0, 0, .94), offset: .6 }, { transform: T(i, 0, 0) }], { duration: 170 * sp, easing: 'ease-out' }); });
+          el.forEach((e, i) => { e.style.opacity = ''; e.animate([{ opacity: 0, transform: T(i, 0, 0, .5) }, { opacity: 1, transform: T(i, 0, 0, 1.12), offset: .6 }, { opacity: 1, transform: T(i, 0, 0) }], { duration: 170 * sp, easing: 'ease-out' }); });
           Sound.click(); await sleep(300);
         },
         // win:0=自分・1=相手・-1=あいこ
