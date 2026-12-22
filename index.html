@@ -2267,21 +2267,28 @@ Object.assign(ENEMIES, {
       scissors: { name: '踏み込み', rate: RATE.normal, atkUp: 2000 },
       paper:    { name: '背負う',   rate: RATE.normal, keep: 1, heal: 5000 } } },
 });
-// 四章(番外)「刻を継ぐ者」:カジ→カジ【始】→カジ【迎】→カジ【今】→カジ【刻破】の5連戦。ありえないほど難しい(オーナー決定)
+// 四章(番外)「刻を継ぐ者」:カジ→カジ【始】→カジ【迎】→カジ【今】→カジ【刻破】の5連戦。HPで押し切らず、継ぐ刻と最後の【刻破】の特性・技で難しくする(オーナー決定)
 const QK_CHAIN = { key: 'afterBreak', name: '連鎖する刻', desc: `${BREAK_NAME}した次のラリーは、どの技で勝っても${BREAK_NAME}確定` };
 const qkChain = (e) => ({ ...e, traits: [QK_CHAIN, ...(e.traits || []).filter((t) => t.key !== 'afterBreak')] });   // どのカジにも「連鎖する刻」を1つだけ
+const QK_TSUGU = { key: 'tsugiya', name: '継ぐ刻', desc: '倒れたとき、次のカジは連勝+2で始まり、ATK+1500(刻紋。永続)', streak: 2, atk: 1500 };   // 倒すほど次のカジが手ごわくなる
+const QK_SHI = pFoe('p_kaji_shi', 'カジ【始】', 1, 1).traits || [];   // 始の刻・背水・始
 Object.assign(ENEMIES, {
-  qk_kaji: qkChain(pFoe('kaji', 'カジ', 300000, 1, { atk: 6000, dfs: 4000 })),
-  qk_shi: qkChain(pFoe('p_kaji_shi', 'カジ【始】', 400000, 1, { atk: 6500, dfs: 4500, hiddenUntilActive: true })),
-  qk_mukae: qkChain({ ...ENEMIES.s2_mukae, hp: 500000, atk: 7000, dfs: 5000, hiddenUntilActive: true, traits: MUKAE_KIT.traits }),
-  qk_ima: qkChain({ ...ENEMIES.s3_ima, hp: 600000, atk: 8000, dfs: 6000, hiddenUntilActive: true }),
-  qk_kokuha: qkChain({ name: 'カジ【刻破】', faction: '錨', hp: 1000000, atk: 9000, dfs: 5000, phys: 1.6, boss: true, hiddenUntilActive: true,
+  qk_kaji: qkChain({ ...pFoe('kaji', 'カジ', 80000, 1, { atk: 6000, dfs: 4000 }), traits: [...(pFoe('kaji', 'カジ', 1, 1).traits || []), QK_TSUGU] }),
+  qk_shi: qkChain({ ...pFoe('p_kaji_shi', 'カジ【始】', 100000, 1, { atk: 6500, dfs: 4500, hiddenUntilActive: true }), traits: [...QK_SHI, QK_TSUGU] }),
+  qk_mukae: qkChain({ ...ENEMIES.s2_mukae, hp: 120000, atk: 7000, dfs: 5000, hiddenUntilActive: true, traits: [...MUKAE_KIT.traits, QK_TSUGU] }),
+  qk_ima: qkChain({ ...ENEMIES.s3_ima, hp: 150000, atk: 8000, dfs: 6000, hiddenUntilActive: true, traits: [...ENEMIES.s3_ima.traits, QK_TSUGU] }),
+  // 最後のカジ【刻破】:前の4人の特性をすべて継いだ姿。HPではなく、特性と技でめちゃくちゃに強い(オーナー決定)
+  qk_kokuha: qkChain({ name: 'カジ【刻破】', faction: '錨', hp: 200000, atk: 9000, dfs: 5000, phys: 1.6, boss: true, hiddenUntilActive: true,
     traits: [{ key: 'oddBreak', name: '刻破', desc: `場に出て奇数ラリー目の${BREAK_NAME}は、与えるダメージ3倍`, mul: 3 },
-      { key: 'pierceMark', name: '止まれ、一瞬', desc: '技を当てるたびに、場の相手のDFS−500(刻印。永続・重複可能。上限なし)', v: 500, cap: 99999 }],
+      { key: 'pierceMark', name: '止まれ、一瞬', desc: '技を当てるたびに、場の相手のDFS−500(刻印。永続・重複可能。上限なし)', v: 500, cap: 99999 },
+      ...QK_SHI.filter((t) => t.key === 'breakGrow'),
+      ...MUKAE_KIT.traits,
+      ...ENEMIES.s3_ima.traits.filter((t) => t.key !== 'afterBreak'),
+      { key: 'unbreak', name: '刻を継いだ体', desc: `${BREAK_NAME}で受けるダメージ半減`, cut: 0.5 }],
     actions: {
       rock:     { name: '刻破り',             rate: RATE.max, breakMul: 2 },
-      scissors: { name: '一瞬',               rate: RATE.big, streak: 1 },
-      paper:    { name: '抜け落ちのない朝',   rate: RATE.huge } } }),
+      scissors: { name: '一瞬',               rate: RATE.big, breakNow: 1 },
+      paper:    { name: '抜け落ちのない朝',   rate: RATE.huge, purgeAll: 1, heal: 5000 } } }),
 });
 // ----- 刻の回廊の★2(ガチャのハズレ3体)・★3(ガチャの★3を強化した1体) -----
 const gFoe = (id, hp, atk, phys) => { const c = GACHA_CHARS.find((x) => x.id === id); return { name: c.name, faction: c.faction, hp, atk, dfs: c.dfs, phys: phys || c.phys, actions: c.actions, ...(c.trait ? { trait: c.trait } : {}), ...(c.traits ? { traits: c.traits } : {}) }; };
