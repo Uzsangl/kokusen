@@ -9351,7 +9351,7 @@ const STORY_CHARS = [
       scissors: { name: '先読み・天',   rate: RATE.normal },
       paper:    { name: '引き絞り・天', rate: RATE.normal, mods: [selfAtk(1500, 3)] } } },
   // ツル(メビウス)(★5):ツル・トマリ・ミオ・ハジメ・ウロの色を混ぜた。大きな一撃に強い
-  { ...sChar('tsuru', 'st_tsuru_mob', 'ツル(メビウス)', 'st_tmobius', 1, 1), faction: '隔絶', group: '隔絶', sameAs: null, rarity: 5, role: '輪の芯', hp: 10000, atk: 3200, dfs: 1500, phys: 1.2, trait: null,
+  { ...sChar('tsuru', 'st_tsuru_mob', 'ツル(メビウス)', 'st_tmobius', 1, 1), faction: '隔絶', group: '隔絶', sameAs: null, rarity: 5, role: '輪の芯', hp: 15000, atk: 3200, dfs: 1500, phys: 1.2, trait: null,
     traits: [{ key: 'foresight', name: '先見', desc: `${BREAK_NAME}の一撃はATK+1250`, add: 1250 },
       { key: 'immovable', name: '不動', desc: '攻撃を受けるたびにDFS+500(場にいる間・最大+3000)', gain: 500, cap: 3000 },
       { key: 'bigCut', name: '輪の芯', desc: '1回で10000以上になるダメージは、90%減らす', over: 10000, cut: 0.9 }],
