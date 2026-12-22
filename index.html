@@ -2234,14 +2234,14 @@ Object.assign(ENEMIES, {
     { key: 'void', name: '虚ろ', desc: 'ATK・DFS・最大HPは元の値のまま変わらない。強化も弱体も刻印も、味方から受け継ぐ強化も受けない' },
     { key: 'drawStrike', name: '無の間', desc: 'あいこのたびに、相手に大ダメージ(大の技1回分)。相手のDFSを無視する', rate: 1.25, pierce: true }] }),
   s4_mob: pFoe('p_tsuru_ten', 'メビウス', 2000000, 2.2, { faction: '隔絶', atk: 2500,
-    traits: [{ key: 'holdLine', name: '終わらない輪', desc: `残りHP100000で一度だけ止まる。そこからはATK+3500(ATK6000)・受けるダメージ−30%・あいこで${BREAK_NAME}確定。止まってから20ラリーで決着がつかないと、相手の全員を消し去る`, hp: 100000, atk: 3500, dfs: 0, drawBreak: true, cutAfter: 0.3, limit: 20 },
+    traits: [{ key: 'holdLine', name: '終わらない輪', desc: `残りHP100000で一度だけ止まる。そこからはATK+3500(ATK6000)・受けるダメージ−30%・あいこで${BREAK_NAME}確定。止まってから30ラリーで決着がつかないと、相手の全員を消し去る(呼び出したトキバミと戦っているあいだも数える)`, hp: 100000, atk: 3500, dfs: 0, drawBreak: true, cutAfter: 0.3, limit: 30 },
       { key: 'drawHeal', name: '巡る輪', desc: 'あいこのたびにHP2000回復(終わらない輪で止まったあとはHP10000回復)', heal: 2000, heldHeal: 10000 },
       { key: 'lastShot', name: 'ラストシュート', desc: 'HPが0になっても倒れず、1回のじゃんけんで決着をつける。相手が勝てば倒れ、あいこか負けなら相手の全員を消し去る' },
       { key: 'noMark', name: '刻まれない', desc: '刻印(ATK・DFSを下げ続ける効果)を受けない' },
       { key: 'afterBreak', name: '連鎖する刻', desc: `${BREAK_NAME}した次のラリーは、どの技で勝っても${BREAK_NAME}確定` }, { key: 'breakAmp', name: '素顔の輪', desc: `${BREAK_NAME}で与えるダメージ1.2倍・受けるダメージ−15%`, mul: 1.2, also: { outside: { cut: 0.15 } } },
       { key: 'foresight', name: '天眼の輪', desc: `${BREAK_NAME}の一撃はATK+1000`, add: 1000 }],
     actions: {
-      rock:     { name: '閉じる輪',     rate: RATE.big },
+      rock:     { name: '閉じる輪',     rate: RATE.big, markAtk: 2000, summon: 't4' },   // こちらのATK−2000(ずっと)+一章★4のトキバミを呼び出す(倒すとメビウスに戻る)
       scissors: { name: '終わらない夏', rate: RATE.max, noheal: 3 },
       paper:    { name: '巻き取り',     rate: RATE.normal, heal: 5000 } } }),
 });
@@ -2724,6 +2724,8 @@ function describe(a, rate, short) {
   if (a.cleanse) parts.push(short ? 'デバフ・時蝕解除' : '自分のデバフと時蝕を消す');
   if (a.cure) parts.push(short ? '時蝕解除' : '自分の時蝕を消す');
   if (a.purgeAll) parts.push(short ? '敵の強化すべて消す' : '相手の強化をすべて消す(ずっと残るものも)');
+  if (a.markAtk) parts.push(short ? `敵ATK−${a.markAtk}永続` : `相手のATK−${a.markAtk}(刻印。永続・重複可能)`);
+  if (a.summon) parts.push(short ? 'トキバミを呼ぶ' : 'トキバミを呼び出す(一章★★★★のトキバミ。倒すと元の相手に戻る)');
   if (a.markBoth) parts.push(short ? `敵ATK・DFS−${a.markBoth}永続` : `相手のATK−${a.markBoth}・DFS−${a.markBoth}(刻印。永続・重複可能)`);
   if (a.tide) parts.push(short ? `HP${a.tide}回復・${a.tide}ダメージ` : `自分のHPを${a.tide}回復し、相手に${a.tide}ダメージ(DFS無視)`);
   if (a.wane) parts.push(short ? '欠け+1' : '相手の技をもう1つ欠けさせる');
@@ -3085,6 +3087,19 @@ function act(S, side, hand, log, isBreak) {
   }
   const hz1 = traitOf(w, 'hazeMark');   // カジ【迎】(仲間)の「迎え火」:じゃんけんで勝つと、相手のラリー数つきの強化を1つ消す
   if (hz1 && hz1.dispelOne && !isBreak && l.hp > 0) { const i = l.mods.findIndex((m) => m.v > 0); if (i >= 0) { const m = l.mods.splice(i, 1)[0]; log(`　${nameOf(w)}の「${hz1.name}」:${nameOf(l)}の${m.stat === 'atk' ? 'ATK' : 'DFS'}+${m.v}を消した`); } }
+  if (a.markAtk && l.hp > 0 && !traitOf(l, 'void')) {   // 消えないATKダウン(メビウスの「閉じる輪」)
+    l.markAtk -= a.markAtk; S.events.push({ type: 'mod', side: 1 - side, text: `ATK−${a.markAtk}刻印`, good: false });
+    log(`　${nameOf(l)}にATKの刻印(ATK${l.markAtk})`);
+  }
+  if (a.summon && w.hp > 0 && !isBreak && typeof STAGES !== 'undefined') {   // 呼び出し:そのステージの敵を、いまの場の子の前に割り込ませる(倒すと元の子に戻る)
+    const wt = S.teams[side], st = STAGES.find((x) => x.id === a.summon), def = st && stageFoes(st)[0];
+    if (def && active(wt) === w) {
+      const nc = newTeam(wt.label, [def]).cards[0]; nc.summoned = true;
+      wt.cards.splice(wt.idx, 0, nc); w.summonAt = S.rally;
+      S.events.push({ type: 'summon', side, name: def.name, ch: def });
+      log(`　${nameOf(w)}が${def.name}を呼び出した(倒すと${nameOf(w)}に戻る)`);
+    }
+  }
   if (a.markBoth && l.hp > 0 && !traitOf(l, 'void')) {   // ゼノ【欠月】の「月蝕」:ATKとDFSの両方に、消えない弱体
     l.markAtk -= a.markBoth; l.markDfs -= a.markBoth;
     S.events.push({ type: 'mod', side: 1 - side, text: 'ATK・DFS刻印', good: false });
@@ -3320,7 +3335,7 @@ function endRally(S, log, winSide) {
   S.teams.forEach((t, side) => { const c = active(t); if (c && c.hp <= 0 && ((traitOf(c, 'lastShot') && !S.lastShotDone) || traitOf(c, 'ltRevive'))) undyingCheck(S, c, false, side, log); });
   // メビウスの「終わらない輪」:止まってから決めたラリー数で決着がつかないと、相手の全員を消し去る
   S.teams.forEach((t, side) => {
-    const c = active(t), hl = traitOf(c, 'holdLine');
+    const c = t.cards.find((x) => x.held && x.hp > 0 && traitOf(x, 'holdLine')) || active(t), hl = traitOf(c, 'holdLine');   // 呼び出したトキバミが場にいるあいだも数える(オーナー決定)
     if (!hl || !hl.limit || !c.held || c.hp <= 0 || S.lastShot || S.teams[1 - side].cards.every((x) => x.hp <= 0)) return;
     if (S.rally - c.heldAt >= hl.limit) { log(`　${nameOf(c)}の「${hl.name}」:${hl.limit}ラリーが過ぎた`); eraseTeam(S, 1 - side, log); }
   });
@@ -5510,6 +5525,7 @@ function statusList(t, f) {
   if (f.winAtk) add(`一瞬ATK+${f.winAtk}`, `止まれ、一瞬:ATK+${f.winAtk}(勝つたびに+。永続)`, 'up');
   if (f.kake) add(`欠け ${kakeList(f).map((h) => HANDS[h].label).join('・')}`, `欠け:${kakeList(f).map((h) => HANDS[h].label).join('・')}で勝っても技が出ない(ゼノ【欠月】が場にいる間)`, 'down');
   { const cl = traitOf(f, 'countLine'); if (cl && HAND_KEYS.some((h) => f['cnt_' + h])) add(`数え ${HAND_KEYS.map((h) => `${HANDS[h].label}${f['cnt_' + h] || 0}`).join('・')}`, `数え線:相手が出した手の回数 ${HAND_KEYS.map((h) => `${HANDS[h].label}${f['cnt_' + h] || 0}回`).join('・')}(2回目から1回につき受けるダメージ−${Math.round(cl.v * 100)}%、最大−${Math.round(cl.cap * 100)}%)`, 'up'); }
+  { const hf = f.summoned ? t.cards.find((x) => x.held && x.hp > 0 && traitOf(x, 'holdLine')) : null; if (hf) { const hl = traitOf(hf, 'holdLine'); add(`消滅まで${Math.max(0, hl.limit - (S.rally - hf.heldAt))}`, `${nameOf(hf)}の「${hl.name}」:あと${Math.max(0, hl.limit - (S.rally - hf.heldAt))}ラリーで決着がつかないと全員が消える(トキバミと戦っているあいだも数える)`, 'down'); } }
   { const hl = traitOf(f, 'holdLine'); if (hl && hl.limit && f.held && f.hp > 0) add(S.lastShot ? 'ラストシュート' : `消滅まで${Math.max(0, hl.limit - (S.rally - f.heldAt))}`, S.lastShot ? '次の1回のじゃんけんで決着。勝てば勝利、あいこか負けで全員消滅' : `「${hl.name}」:あと${Math.max(0, hl.limit - (S.rally - f.heldAt))}ラリーで決着がつかないと、全員が消し去られる`, 'down'); }
   if (f.rushN) { const t = S.teams.find((x) => x.cards.includes(f)); if (S.rally < f.chainAt || (t && t.breakReady)) add(`RUSH${f.rushN}`, `RUSH${f.rushN}:${BREAK_NAME}の連鎖が続いている(負けると途切れる)`, 'up'); }
   if (traitOf(f, 'ltRevive')) add(`スコア ${ltScore(S)}`, `スコア:トマリに与えたダメージの合計 ${ltScore(S)}(倒した回数 ${S.ltKills || 0})`, 'info');
@@ -6096,6 +6112,11 @@ async function stageFx(o) {
       Sound.ringTick(e.n);
       if (e.n === e.max - 1) { flash('#3a0010'); shake(false); await cutin('輪が、閉じかけている', `あと1回、グーで負けると全員が消える`, 'evil', 1500, active(S.teams[e.side]).ch, true); }
     }
+    if (e.type === 'summon') {   // 呼び出し(メビウスの「閉じる輪」→ 一章★4のトキバミ)
+      flash('#2a0a4a'); shake(true); Sound.breakIn(); Bgm.switchTo('toki');
+      await cutin(e.name, `${S.teams[e.side].label}が呼び出した。倒すと元の相手に戻る`, 'violet', 1500, e.ch, e.side === 1);
+      render();
+    }
     if (e.type === 'detach') {   // 解放キャラ・ゼノの特性「離脱」
       flash('#3a0010'); shake(true); Sound.breakIn();
       await cutin('精神離脱', `${e.side === 0 ? 'こちら' : '相手'}のゼノが、肉体を捨てて場に残る`, 'evil', 1300);
@@ -6306,7 +6327,8 @@ async function aftermath(o) {
     const tf = o.events.find((e) => e.type === 'transform' && e.late && e.side === i);   // 出てきたときに姿が変わった(カジ【刻破】)
     if (tf) { const pc = center(panelOf(i)); flash('#8b6cff'); shake(true); Sound.transform(); Particles.burst(pc.x, pc.y, 90, COLORS.violet, 10); await cutin('変身', `${S.teams[i].label}の${tf.text}`, 'violet', 1300); }
     Sound.cue(1);
-    await cutin(dispName(c.ch), `${S.teams[i].label}の次のキャラ`, i === 0 ? 'gold' : 'violet', 900, c.ch, i === 1);
+    if (o.cards[i].summoned) Bgm.switchTo((S.stage && S.stage.bgm) || 'majo');   // 呼び出された子を倒して、元の相手に戻った
+    await cutin(dispName(c.ch), o.cards[i].summoned ? `${S.teams[i].label}が戻ってきた` : `${S.teams[i].label}の次のキャラ`, i === 0 ? 'gold' : 'violet', 900, c.ch, i === 1);
     if (i === 1) rushStageFx(false);
     const fa = i === 1 && S.stage && S.stage.foeAura;   // 決めた敵が出てきたら、色つきのオーラ(二章ウロ・叛:薄紺)
     if (fa && c.ch.id === fa.id) { flash('#1a2a66'); Aura.start(S.climax ? 'gold' : fa.theme); if (fa.bgm && !S.climax && Bgm.current() !== fa.bgm) Bgm.switchTo(fa.bgm); }   // ウロ・叛:雑魚(幹部)のあいだはいつもの曲、出てきたら Devine Fencer
@@ -12741,6 +12763,7 @@ function dotSync(view) {
     const c = cs[i]; if (!c) return;
     if (DOTX.entering[i]) return;   // 交代の途中は、駆け込みの演出で入れ替える
     if (DOTX.hold > 0 && DOTX.bound[i] && DOTX.bound[i] !== c && DOTX.bound[i].hp <= 0) return;
+    if (DOTX.hold > 0 && c.summoned && DOTX.bound[i] && DOTX.bound[i] !== c && DOTX.bound[i].hp > 0) return;   // 呼び出し:カットインのあと stageFx のつなぎ目で入れ替える
     if (DOTX.hold > 0 && DOTX.bound[i] === c && c.form && /spirit/.test(dotRaw(c)) && !(DOTX.bfx[i] || /spirit/.test(DOTX.bdot[i] || ''))) return;   // 精神離脱:倒れる→カットイン→離脱体、の順に見せる(stageFx のつなぎ目で入れ替える)   // ラリーの途中で倒れた子は、倒れる演出(aftermath)まで場に残す(先に次の番手を出さない)
     const did = dotIdOf(c, i);
     const same = DOTX.bound[i] && DOTX.bound[i].ch.id === c.ch.id && DOTX.bdot[i] === did;   // 少し前の写し(view)は別の入れ物なので、キャラと絵で同じかを見る
@@ -12776,6 +12799,7 @@ for (const M of [WazaCut, GlassFall]) { const f0 = M.play; M.play = async functi
   const det = DOTX.on ? (o.events || []).filter((e) => e.type === 'detach').map((e) => e.side) : [];
   for (const i of det) await dotDb().embFaint(i);   // 肉体が崩れる
   const r = await f0(o);   // 「精神離脱」のカットイン
+  for (const e of (DOTX.on ? o.events || [] : []).filter((x) => x.type === 'summon')) { const c = S && active(S.teams[e.side]), did = c && dotIdOf(c, e.side); if (did) { dotBind(e.side, c, did); await dotDb().embEnter(e.side); } }   // 呼び出された子が駆け込む
   for (const i of det) { const c = S && active(S.teams[i]), did = c && dotIdOf(c, i); if (!DOTX.on || !did) continue;
     dotBind(i, c, did); const el = $(i ? 'dbFoe' : 'dbMe'); Sound.mu && Sound.mu();
     await el.animate([{ opacity: 0, transform: 'translateY(6%) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 650, easing: 'ease-out' }).finished; }   // 離脱体が浮かび上がる
