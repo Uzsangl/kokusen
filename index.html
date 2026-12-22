@@ -2267,6 +2267,22 @@ Object.assign(ENEMIES, {
       scissors: { name: '踏み込み', rate: RATE.normal, atkUp: 2000 },
       paper:    { name: '背負う',   rate: RATE.normal, keep: 1, heal: 5000 } } },
 });
+// 四章(番外)「刻を継ぐ者」:カジ→カジ【始】→カジ【迎】→カジ【今】→カジ【刻破】の5連戦。ありえないほど難しい(オーナー決定)
+const QK_CHAIN = { key: 'afterBreak', name: '連鎖する刻', desc: `${BREAK_NAME}した次のラリーは、どの技で勝っても${BREAK_NAME}確定` };
+const qkChain = (e) => ({ ...e, traits: [QK_CHAIN, ...(e.traits || []).filter((t) => t.key !== 'afterBreak')] });   // どのカジにも「連鎖する刻」を1つだけ
+Object.assign(ENEMIES, {
+  qk_kaji: qkChain(pFoe('kaji', 'カジ', 300000, 1, { atk: 6000, dfs: 4000 })),
+  qk_shi: qkChain(pFoe('p_kaji_shi', 'カジ【始】', 400000, 1, { atk: 6500, dfs: 4500, hiddenUntilActive: true })),
+  qk_mukae: qkChain({ ...ENEMIES.s2_mukae, hp: 500000, atk: 7000, dfs: 5000, hiddenUntilActive: true, traits: MUKAE_KIT.traits }),
+  qk_ima: qkChain({ ...ENEMIES.s3_ima, hp: 600000, atk: 8000, dfs: 6000, hiddenUntilActive: true }),
+  qk_kokuha: qkChain({ name: 'カジ【刻破】', faction: '錨', hp: 1000000, atk: 9000, dfs: 5000, phys: 1.6, boss: true, hiddenUntilActive: true,
+    traits: [{ key: 'oddBreak', name: '刻破', desc: `場に出て奇数ラリー目の${BREAK_NAME}は、与えるダメージ3倍`, mul: 3 },
+      { key: 'pierceMark', name: '止まれ、一瞬', desc: '技を当てるたびに、場の相手のDFS−500(刻印。永続・重複可能。上限なし)', v: 500, cap: 99999 }],
+    actions: {
+      rock:     { name: '刻破り',             rate: RATE.max, breakMul: 2 },
+      scissors: { name: '一瞬',               rate: RATE.big, streak: 1 },
+      paper:    { name: '抜け落ちのない朝',   rate: RATE.huge } } }),
+});
 // ----- 刻の回廊の★2(ガチャのハズレ3体)・★3(ガチャの★3を強化した1体) -----
 const gFoe = (id, hp, atk, phys) => { const c = GACHA_CHARS.find((x) => x.id === id); return { name: c.name, faction: c.faction, hp, atk, dfs: c.dfs, phys: phys || c.phys, actions: c.actions, ...(c.trait ? { trait: c.trait } : {}), ...(c.traits ? { traits: c.traits } : {}) }; };
 Object.assign(ENEMIES, {
@@ -2371,6 +2387,7 @@ const STAGES = [
   { id: 's4_5', story: 4, faction: '隔絶', stars: 5, name: 'あたしの席', foes: ['s4_tten', 's4_tkyoku', 's4_tmob'], morph: { s4_tten: { t: '極眼', sub: '全部、あたしが決めた結末', bgm: 'xeno' }, s4_tkyoku: { t: 'メビウス', sub: '輪の中なら、終わらない', bgm: 'xeno' } }, primeJoin: ['st_tmobius'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', intro: 'ナギの顔で、ツルの口調。「遅いよ。……って、もう言ったね」\nカジとレイは「止めて、戻す」の型で、ツルを体から引きはがそうとする', outro: 'ツルの精神は、5つ目の席に落ちる。「うん。決まってたとおり」\n——「終わりがなければ、誰もおびえずに済むの」(トモエのなごり。誰にも向けず、くり返す)\nツル「いい言葉だよね。……あたしは、自分のために使うけど」' },
   { id: 'ch1', challenge: true, faction: '無', stars: 5, name: '無限の果て', foes: ['ch_utsuro'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', bossAura: 'red', aura: 'red' },
   { id: 's4_6', story: 4, faction: '隔絶', stars: 5, name: '今を守って', foes: ['s4_mob'], chainFrom: 's4_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', need: ['rei'], lastFix: 'kaji', reiFallKokuha: true, joins: ['st_kokuha', 'st_tsugiya', 'st_mobius'], intro: 'ツルが、ナギの顔と声で誘う。「輪の中なら、終わらない夏がある」', outro: 'レイがカジをかばって倒れる。カジ【刻破】。「止まれ。……一瞬でいい」\nナギ「ありがとう。……守ってくれたね、今を」\n——「……見えるか。抜け落ちのない朝だ」' },
+  { id: 's4_kj', story: 4, ph: '番外', faction: '錨', stars: 5, name: '刻を継ぐ者', foes: ['qk_kaji', 'qk_shi', 'qk_mukae', 'qk_ima', 'qk_kokuha'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', bossAura: 'red', koJoin: { qk_kaji: ['st_tsugiya'] }, joins: ['st_kokuha'], intro: 'カジの刻が、5つの姿で立ちはだかる。', outro: '五つの刻を、すべて越えた。' },
 ];
 // 物語二章の挑める順番(after:先にクリアしておくステージ、afterText:鍵の説明)。
 // ★1〜★3をすべて → ★4「見届け役」(ツル・天眼) → ★4「迎えの支度」・★5「数え終わらぬ者」(「迎えに行く」は「迎えの支度」のあと) → すべて → ボスラッシュ2
@@ -3732,7 +3749,7 @@ const PERSONA_OF = {
   tsuru: 'sight', mio: 'sight', hane: 'sight', b_tsuru: 'sight', y_seer: 'sight',
   shio: 'prey', moto: 'prey', yajiri: 'prey', tokibami: 'prey', p_tokibami: 'prey', z_mask: 'prey', a_chain: 'prey',
   kaji: 'rage', haya: 'rage', xeno_body: 'rage', p_xeno: 'rage', y_runner: 'rage', y_archer: 'rage',
-  xeno_spirit: 'abyss', b_kaji: 'rage', p_kaji_shi: 'rage',
+  xeno_spirit: 'abyss', b_kaji: 'rage', p_kaji_shi: 'rage', qk_kaji: 'rage', qk_shi: 'rage', qk_mukae: 'sight', qk_ima: 'rage', qk_kokuha: 'abyss',
   // ガチャキャラ(仮)
   g_a1: 'guard', g_a2: 'guard', g_a3a: 'guard', g_a3b: 'guard', g_a3c: 'rage', g_a4: 'guard',
   g_z1: 'rewind', g_z2: 'prey', g_z3a: 'prey', g_z3b: 'rewind', g_z3c: 'rewind', g_z4: 'sight', g_z5: 'sight',
@@ -4057,7 +4074,7 @@ const PERSONA_LINES = {
   hunt:   L(['弱ったな', '守りに入ったか'], ['まだ追わない', '息が上がるのを待つ'], ['逃がさない'], ['……', '血の匂い']),
   bait:   L(['好きにしな', 'その手でいいよ'], ['どうぞ', '気持ちよく出しな'], ['もう、こちらの番だ'], ['……', 'いい手だね']),
 };
-const LINE_ALIAS = { p_xeno_adapt: 'xeno_body', p_tsuru_ten: 'tsuru', b_tomari: 'tomari', b_rei: 'rei', b_tsuru: 'tsuru', p_xeno: 'xeno_body', b_kaji: 'kaji', p_kaji_shi: 'b_kaji_shi',
+const LINE_ALIAS = { qk_kaji: 'kaji', qk_shi: 'p_kaji_shi', qk_mukae: 'kaji', qk_ima: 'kaji', qk_kokuha: 'kaji', p_xeno_adapt: 'xeno_body', p_tsuru_ten: 'tsuru', b_tomari: 'tomari', b_rei: 'rei', b_tsuru: 'tsuru', p_xeno: 'xeno_body', b_kaji: 'kaji', p_kaji_shi: 'b_kaji_shi',
   c5_xeno_body: 'xeno_body', c5_xeno_spirit: 'xeno_spirit', c5_tsuru: 'tsuru', c5_tsuru1: 'tsuru', xa_body: 'xeno_body', xa_spirit: 'xeno_spirit' };   // 刻の回廊のボスは元のキャラのセリフ
 // トキバミは自分の声を持たず、喰った者たちの声で、過去・現在・未来を混ぜて話す(場面は分けない)
 const TOKIBAMI_VOICE = [
@@ -4177,7 +4194,7 @@ const ICON_ALIAS = { kaji_lt: 'kaji', lt_tomari: 'tomari', p_xeno_adapt: 'xa_bod
   c4_toki: 'tokibami', c4_kagami: 'g_z4', c4_nagare: 'g_y4', c4_tomoshi: 'g_a4',
   c5_xeno_body: 'xeno_body', c5_xeno_spirit: 'xeno_spirit', c5_mask: 'g_z5', c5_nagare: 'g_y4', c5_tsuru: 'tsuru2', c5_tsuru1: 'tsuru' };
 // 物語 二〜四章(仮)の相手の絵
-Object.assign(ICON_ALIAS, { st_moto_hakai: 'moto_hakai', st_hajime_yura: 'hajime_yuragi', st_uro_han: 'uro_han', st_zeno_kake: 'zeno_kakezuki', st_zeno_saka: 'zeno_sakashio', st_zeno_musu: 'zeno_musubime', st_tsuru_kyoku: 'tsuru_kyokugan', st_tsuru_mob: 'tsuru_mobius', st_mobius: 'mobius', st_kaji_mukae: 'kaji_mukae', st_rei_sugao: 'rei_sugao', st_kaji_ima: 'kaji_ima', st_kaji_kokuha: 'kaji_kokuha', st_haya: 'haya',
+Object.assign(ICON_ALIAS, { qk_kaji: 'kaji', qk_shi: 'kaji_shi', qk_mukae: 'kaji_mukae', qk_ima: 'kaji_ima', qk_kokuha: 'kaji_kokuha', st_moto_hakai: 'moto_hakai', st_hajime_yura: 'hajime_yuragi', st_uro_han: 'uro_han', st_zeno_kake: 'zeno_kakezuki', st_zeno_saka: 'zeno_sakashio', st_zeno_musu: 'zeno_musubime', st_tsuru_kyoku: 'tsuru_kyokugan', st_tsuru_mob: 'tsuru_mobius', st_mobius: 'mobius', st_kaji_mukae: 'kaji_mukae', st_rei_sugao: 'rei_sugao', st_kaji_ima: 'kaji_ima', st_kaji_kokuha: 'kaji_kokuha', st_haya: 'haya',
   s2_kasumi: 'kasumi', s2_moto: 'moto_hakai', s2_hajime: 'hajime_yuragi', s2_tsuru: 'tsuru2', s2_uro: 'uro_han', s2_rei: 'rei_sugao',
   sz_mask: 'z_mask', sz_wind: 'z_wind', sz_sand: 'z_sand', sz_guard: 'a_guard', sz_lamp: 'a_lamp', sz_chain: 'a_chain',
   s3_kake: 'zeno_kakezuki', s3_saka: 'zeno_sakashio', s3_musu: 'zeno_musubime', s3_tsuru: 'tsuru_kyokugan',
@@ -6265,6 +6282,8 @@ async function aftermath(o) {
   const sub = w === 0 ? `${o.names[1]}を倒した` : w === 1 ? `${o.names[0]}が倒れた` : `${o.names[0]}と${o.names[1]}が同時に倒れた`;
   await cutin(w === 0 ? '撃破!' : w === 1 ? '一本取られた' : '相打ち', sub, w === 0 ? 'rainbow' : w === 1 ? 'violet' : 'plain', 1300);
   render();   // ここで次のカードに切り替える
+  { const kj = o.cards[1].hp <= 0 && S.stage && S.stage.koJoin && S.stage.koJoin[o.cards[1].ch.id];   // koJoin:その敵を倒した時点で仲間になる(そのあと負けても。四章「刻を継ぐ者」の1人目のカジ→ハヤ・継矢)
+    if (kj && !(S.koJoined || (S.koJoined = [])).includes(o.cards[1].ch.id)) { S.koJoined.push(o.cards[1].ch.id); await questUnlockFx(kj); } }
   // 倒されて入れ替わったら、出てきたキャラの名前をカットインで出す(刻練場の敵は「N体目」で出すので除く)
   if (S.over) return;
   for (const i of [0, 1]) {
@@ -9097,7 +9116,7 @@ function stageNoteHtml(st) {
   const foes = stageFoes(st);
   const shown = foes.filter((f) => !f.hiddenUntilActive || xenoKnown());   // ★5は、倒すまで1体に見せる
   const from = st.chainFrom && STAGES.find((x) => x.id === st.chainFrom);
-  const rule = (st.need ? `入れるキャラ:${st.need.map((id) => charById(id).name).join('・')}。` : '') + (st.lastFix ? `3番手:${charById(st.lastFix).name}(ふつうの姿)。` : '') + (st.reiFallKokuha ? 'レイが倒れると、カジがカジ【刻破】に変わる。' : '') + (st.ban ? `入れられないキャラ:${st.ban.map((id) => charById(id).name).join('・')}。` : '') + (st.joins && st.joins.length && !st.joinNeed ? `${st.viaJoin && st.chainFrom ? `${'★'.repeat(STAGES.find((x) => x.id === st.chainFrom).stars)}「${STAGES.find((x) => x.id === st.chainFrom).name}」に勝ったあと「${st.chainLabel || '続けて挑む'}」から` : ''}${st.rush ? '突破すると' : '勝つと'}、${st.joins.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinNeed ? `${st.joinNeed.map((id) => `${charById(id).name}(★${rarityOf(charById(id))})`).join('・')}を入れて勝つと、${(st.joins || []).map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinsAll ? `${st.joinsAll.need.map((id) => `「${STAGES.find((x) => x.id === id).name}」`).join('・')}をすべてクリアすると、${st.joinsAll.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.primeJoin ? `勝ったときのラリー数が素数(2・3・5・7・11・13…)なら、${st.primeJoin.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.perfectJoin ? `1体も倒されずに勝つと、${st.perfectJoin.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.fastJoin ? `${st.fastJoin.within}ラリー以内で勝つと、${st.fastJoin.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}${st.joins && st.joins.length ? 'も' : 'が'}仲間になる。` : '') + (st.clearHp ? `ボスの残りHPを${Math.round(st.clearHp * 100)}%まで削ればクリア確定(そのあと全滅してもクリア。倒しきっても勝ち)。${st.killJoin ? '倒しきると、仲間になる。' : ''}` : '');
+  const rule = (st.need ? `入れるキャラ:${st.need.map((id) => charById(id).name).join('・')}。` : '') + (st.lastFix ? `3番手:${charById(st.lastFix).name}(ふつうの姿)。` : '') + (st.reiFallKokuha ? 'レイが倒れると、カジがカジ【刻破】に変わる。' : '') + (st.ban ? `入れられないキャラ:${st.ban.map((id) => charById(id).name).join('・')}。` : '') + (st.joins && st.joins.length && !st.joinNeed ? `${st.viaJoin && st.chainFrom ? `${'★'.repeat(STAGES.find((x) => x.id === st.chainFrom).stars)}「${STAGES.find((x) => x.id === st.chainFrom).name}」に勝ったあと「${st.chainLabel || '続けて挑む'}」から` : ''}${st.rush ? '突破すると' : '勝つと'}、${st.joins.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinNeed ? `${st.joinNeed.map((id) => `${charById(id).name}(★${rarityOf(charById(id))})`).join('・')}を入れて勝つと、${(st.joins || []).map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.joinsAll ? `${st.joinsAll.need.map((id) => `「${STAGES.find((x) => x.id === id).name}」`).join('・')}をすべてクリアすると、${st.joinsAll.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.koJoin ? Object.entries(st.koJoin).map(([e, ids]) => `${ENEMIES[e].name}を倒すと、${ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる(そのあと負けても)。`).join('') : '') + (st.primeJoin ? `勝ったときのラリー数が素数(2・3・5・7・11・13…)なら、${st.primeJoin.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.perfectJoin ? `1体も倒されずに勝つと、${st.perfectJoin.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}が仲間になる。` : '') + (st.fastJoin ? `${st.fastJoin.within}ラリー以内で勝つと、${st.fastJoin.ids.map((u) => (STORY_CHARS.find((c) => c.unlock === u) || {}).name).join('・')}${st.joins && st.joins.length ? 'も' : 'が'}仲間になる。` : '') + (st.clearHp ? `ボスの残りHPを${Math.round(st.clearHp * 100)}%まで削ればクリア確定(そのあと全滅してもクリア。倒しきっても勝ち)。${st.killJoin ? '倒しきると、仲間になる。' : ''}` : '');
   const nx = st.story && STAGES.find((x) => x.chainFrom === st.id && x.story);   // 物語:勝つと続けて挑めるステージ
   if (st.challenge) return `チャレンジ「${st.name}」 敵:${shown.map(dispName).join('・')}(ボス1体と3対1)。勝ってもらえるのは称号だけ。スタミナなし・何回でも挑める・アドバンス(持っているキャラは全部使える)。${corrOpen(st) ? '' : '🔒第一章の★★★★★「始まりの前」をクリアすると挑める。'}`;
   if (st.story && !storySeen(st)) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」${st.story <= 3 ? '' : '(仮)'} 敵:？(鍵が開くと分かる)。🔒${st.afterText}挑める。`;
