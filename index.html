@@ -2400,7 +2400,7 @@ const STAGES = [
   { id: 's4_5', story: 4, faction: '隔絶', stars: 5, name: 'あたしの席', foes: ['s4_tten', 's4_tkyoku', 's4_tmob'], morph: { s4_tten: { t: '極眼', sub: '全部、あたしが決めた結末', bgm: 'xeno' }, s4_tkyoku: { t: 'メビウス', sub: '輪の中なら、終わらない', bgm: 'xeno' } }, primeJoin: ['st_tmobius'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', intro: 'ナギの顔で、ツルの口調。「遅いよ。……って、もう言ったね」\nカジとレイは「止めて、戻す」の型で、ツルを体から引きはがそうとする', outro: 'ツルの精神は、5つ目の席に落ちる。「うん。決まってたとおり」\n——「終わりがなければ、誰もおびえずに済むの」(トモエのなごり。誰にも向けず、くり返す)\nツル「いい言葉だよね。……あたしは、自分のために使うけど」' },
   { id: 'ch1', challenge: true, faction: '無', stars: 5, name: '無限の果て', foes: ['ch_utsuro'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', bossAura: 'red', aura: 'red' },
   { id: 's4_6', story: 4, faction: '隔絶', stars: 5, name: '今を守って', foes: ['s4_mob'], chainFrom: 's4_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'hane', bgmHeld: 'majo', noClimax: true, need: ['rei'], lastFix: 'kaji', reiFallKokuha: true, joins: ['st_mobius'], intro: 'ツルが、ナギの顔と声で誘う。「輪の中なら、終わらない夏がある」', outro: 'レイがカジをかばって倒れる。カジ【刻破】。「止まれ。……一瞬でいい」\nナギ「ありがとう。……守ってくれたね、今を」\n——「……見えるか。抜け落ちのない朝だ」' },
-  { id: 's4_kj', story: 4, ph: '番外', faction: '錨', stars: 5, name: '刻を継ぐ者', foes: ['qk_kaji', 'qk_shi', 'qk_mukae', 'qk_ima', 'qk_kokuha'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', bossAura: 'red', koJoin: { qk_kaji: ['st_tsugiya'] }, joins: ['st_kokuha'], intro: 'カジの刻が、5つの姿で立ちはだかる。', outro: '五つの刻を、すべて越えた。' },
+  { id: 's4_kj', story: 4, ph: '番外', faction: '錨', stars: 5, name: '刻を継ぐ者', foes: ['qk_kaji', 'qk_shi', 'qk_mukae', 'qk_ima', 'qk_kokuha'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'main', foeBgms: { qk_kaji: 'main', qk_shi: 'toki', qk_mukae: 'cirque', qk_ima: 'xeno', qk_kokuha: 'senmetsu' }, climaxAt: { id: 'qk_kokuha', hp: 0.3 }, bossAura: 'red', koJoin: { qk_kaji: ['st_tsugiya'] }, joins: ['st_kokuha'], intro: 'カジの刻が、5つの姿で立ちはだかる。', outro: '五つの刻を、すべて越えた。' },
 ];
 // 物語二章の挑める順番(after:先にクリアしておくステージ、afterText:鍵の説明)。
 // ★1〜★3をすべて → ★4「見届け役」(ツル・天眼) → ★4「迎えの支度」・★5「数え終わらぬ者」(「迎えに行く」は「迎えの支度」のあと) → すべて → ボスラッシュ2
@@ -2425,6 +2425,11 @@ const STAGES = [
   set('s3_6', ['s3_5'], '「最後の記録」をクリアすると');
   set('s3_q4', ['s3a4', 's3b4', 's3c4'], '三章の★★★★を3つともクリアすると');   // 連戦クエスト
   set('s3_q5', ['s3_q4'], '「記録の稽古」をクリアすると');
+  // 四章:3つの道(★4)を3つとも → ★4「斬れなかった者」 → ★5「あたしの席」 → 続けて ★5「今を守って」 → 番外「刻を継ぐ者」
+  set('s4_4', ['s4a', 's4b', 's4c'], '四章の3つの道を3つともクリアすると');
+  set('s4_5', ['s4_4'], '「斬れなかった者」をクリアすると');
+  set('s4_6', ['s4_5'], '「あたしの席」をクリアすると');
+  set('s4_kj', ['s4_6'], '「今を守って」をクリアすると');
   // 三章のカケラ(初回/2回目から。サーバーの solo_rewards と同じ。part31)
   Object.entries({ s3a4: [200, 20], s3b4: [200, 20], s3c4: [200, 20], s3_q4: [200, 20], s3_q5: [1000, 40], s3_5: [1000, 40], s3_6: [1000, 40] }).forEach(([id, rw]) => { STAGES.find((x) => x.id === id).reward = rw; });
 }
@@ -4678,7 +4683,7 @@ const Sound = (() => {
 // main は対戦中の曲、climax は決着が近いときの曲。ファイルが読めなければ何もせず、「曲」ボタンも出さない。
 // main:対戦中、climax:決着が近いとき、xeno:★5の肉体戦。tick(時計の音)はファイルではなく合成する
 // title:タイトル画面(climax と同じ曲)、menu:メニュー(キャラ選択)、toki:★★★★ トキバミ戦(天使迎撃戦)
-const BGM_TRACKS = { main: 'bgm/The-Battle-of-Beliefs.mp3', climax: 'bgm/Sign-of-Victory.mp3', xeno: 'bgm/Devine-Fencer.mp3', title: 'bgm/Sign-of-Victory.mp3', menu: 'bgm/Important-Thing.mp3', toki: 'bgm/Tenshi-Geigekisen.mp3', cirque: 'bgm/Le-Cirque-du-Diable.mp3', majo: 'bgm/Kokuyoku-no-Majo.mp3', hane: 'bgm/Kokuyou-no-Hane-Mau.mp3', kosen: 'bgm/Kosenjo-nite.mp3', gacha: 'bgm/Elemental-Sage.mp3' };
+const BGM_TRACKS = { main: 'bgm/The-Battle-of-Beliefs.mp3', climax: 'bgm/Sign-of-Victory.mp3', xeno: 'bgm/Devine-Fencer.mp3', title: 'bgm/Sign-of-Victory.mp3', menu: 'bgm/Important-Thing.mp3', toki: 'bgm/Tenshi-Geigekisen.mp3', cirque: 'bgm/Le-Cirque-du-Diable.mp3', majo: 'bgm/Kokuyoku-no-Majo.mp3', hane: 'bgm/Kokuyou-no-Hane-Mau.mp3', senmetsu: 'bgm/Tenshi-Senmetsusen.mp3', kosen: 'bgm/Kosenjo-nite.mp3', gacha: 'bgm/Elemental-Sage.mp3' };
 const BGM_VOLUME = 0.2;
 // 曲は、効果音と同じ仕組み(WebAudio)で鳴らす。
 // iPhoneでは <audio> での再生がうまくいかないことがあり、効果音だけ鳴って曲が鳴らなかったため。
@@ -4817,6 +4822,8 @@ const Bgm = (() => {
 // 対人戦:相手の残りが1枚になったとき。CPU戦:相手チーム全体の残りHPが25%以下になったとき
 // (ストーリーモードはまだないので、CPU戦をその代わりにしている)
 function climaxReady() {
+  const ca = S && S.stage && S.stage.climaxAt;   // climaxAt:決めた敵のHPがその割合を切ったときだけ「あとひと刻」(刻を継ぐ者:カジ【刻破】の30%)
+  if (ca) { if (!S || S.over || S.climax) return false; const c = active(S.teams[1]); return !!c && c.ch.id === ca.id && c.hp > 0 && c.hp <= c.max * ca.hp; }
   if (!S || S.over || S.climax || (S.stage && ((S.stage.bgm === 'xeno' && !S.stage.climaxOk) || S.stage.rush || S.stage.kr || S.stage.noClimax))) return false;   // noClimax:HPで「あとひと刻」にしない(メビウス戦は、ラストシュートで Sign of Victory)
   // ゼノの曲の戦いは、ずっとその曲のまま(climaxOk のステージは切り替える)
   const cards = S.teams[1].cards;
@@ -6173,7 +6180,7 @@ async function stageFx(o) {
       render();
     }
     if (e.type === 'lastBreath' && e.side === 1) {
-      Bgm.switchTo('climax');
+      if (!(S.stage && S.stage.climaxAt)) Bgm.switchTo('climax');   // 刻を継ぐ者は、カジ【始】では曲を変えない
       flash('#ffd24a'); shake(false); Sound.cue(4);
       await cutin(`${BREAK_NAME}で刻を巻き戻せ!`, `とどめは${BREAK_NAME}でしか刺せない`, 'rainbow', 1600);
       S.breakHint = true;
@@ -6368,6 +6375,8 @@ async function aftermath(o) {
     if (i === 1) rushStageFx(false);
     const fa = i === 1 && S.stage && S.stage.foeAura;   // 決めた敵が出てきたら、色つきのオーラ(二章ウロ・叛:薄紺)
     if (fa && c.ch.id === fa.id) { flash('#1a2a66'); Aura.start(S.climax ? 'gold' : fa.theme); if (fa.bgm && !S.climax && Bgm.current() !== fa.bgm) Bgm.switchTo(fa.bgm); }   // ウロ・叛:雑魚(幹部)のあいだはいつもの曲、出てきたら Devine Fencer
+    const fbs = i === 1 && S.stage && S.stage.foeBgms;   // 敵ごとの曲(刻を継ぐ者:いつもの曲→天使迎撃戦→Le Cirque→Devine Fencer→天使殲滅戦)。「あとひと刻」の曲のあいだは変えない
+    if (fbs && fbs[c.ch.id] && !S.climax && Bgm.current() !== fbs[c.ch.id]) Bgm.switchTo(fbs[c.ch.id]);
     const fb = i === 1 && S.stage && S.stage.foeBgm;   // 決めた敵のあいだだけ曲を変える(四章の3つの道:ゼノのあいだだけ天使迎撃戦。そのあとはステージの曲に戻す)
     if (fb && (c.ch.id !== fb.id || !S.climax)) { const want = c.ch.id === fb.id ? fb.bgm : (S.stage.bgm || 'main'); if (Bgm.current() !== want) Bgm.switchTo(want); if (c.ch.id !== fb.id && S.climax) Aura.stop(); }   // ゼノのあとの敵では、「あとひと刻」の曲でもステージの曲に戻す
   }
@@ -8215,7 +8224,7 @@ function pageTitle(panel) {
   if (panel.id === 'hub') return ['タイトルへ', 'メニュー'];   // ◀ でタイトルへ
   if (panel.id === 'soloHub') return 'ソロ';
   const FMT = { basic: 'ベーシック', advance: 'アドバンス', quest: '降臨', story: '物語(仮)', chapters: 'ストーリー', ch2: '第二章' };
-  if (panel.id === 'groupHub') return groupFmt === 'basic' ? ['ストーリー', '第一章'] : groupFmt === 'ch2' ? ['ストーリー', '第二章'] : groupFmt === 'ch3' ? ['ストーリー', '第三章'] : ['ソロ', FMT[groupFmt] || 'ソロ'];
+  if (panel.id === 'groupHub') return groupFmt === 'basic' ? ['ストーリー', '第一章'] : groupFmt === 'ch2' ? ['ストーリー', '第二章'] : groupFmt === 'ch3' ? ['ストーリー', '第三章'] : groupFmt === 'ch4' ? ['ストーリー', '第四章'] : ['ソロ', FMT[groupFmt] || 'ソロ'];
   if (MODE === 'pvp' || BOT.on) return '対人';
   if (MODE === 'cpu') return 'CPU戦';
   if (krSel()) return ['ソロ', 'スコアアタック'];
@@ -8403,6 +8412,12 @@ const SOLO_MAPS = {
     e: [['s', 's3a1'], ['s', 's3b1'], ['s', 's3c1'], ['s3a1', 's3a2'], ['s3a2', 's3a4'], ['s3b1', 's3b2'], ['s3b2', 's3b4'], ['s3c1', 's3c2'], ['s3c2', 's3c4'],
       ['s3a4', 's3_5'], ['s3b4', 's3_5'], ['s3c4', 's3_5'], ['s3b4', 's3_q4'], ['s3c4', 's3_q4'], ['s3_5', 's3_6'], ['s3_q4', 's3_q5', 'chain', '勝つとそのまま続けて']],
     order: ['s3a1', 's3b1', 's3c1', 's3a2', 's3b2', 's3c2', 's3a4', 's3b4', 's3c4', 's3_q4', 's3_q5', 's3_5', 's3_6'] },
+  // 第四章:3つの道(モヤイ・シオ・カスミ)→★4「斬れなかった者」→★5「あたしの席」→続けて★5「今を守って」→番外「刻を継ぐ者」
+  ch4: { title: '第四章 今を守って', sub: 'ストーリーモード・ベーシック', h: 860, fmt: 'story',
+    roads: [['モヤイの道', 60, 62], ['シオの道', 180, 62], ['カスミの道', 300, 62]],
+    n: { s4a: [60, 160], s4b: [180, 160], s4c: [300, 160], s4_4: [180, 340], s4_5: [100, 510], s4_6: [100, 690], s4_kj: [275, 790] },
+    e: [['s', 's4a'], ['s', 's4b'], ['s', 's4c'], ['s4a', 's4_4'], ['s4b', 's4_4'], ['s4c', 's4_4'], ['s4_4', 's4_5'], ['s4_5', 's4_6', 'chain', '勝つとそのまま続けて'], ['s4_6', 's4_kj', '', '番外']],
+    order: ['s4a', 's4b', 's4c', 's4_4', 's4_5', 's4_6', 's4_kj'] },
 };
 // そのステージが載っている地図('basic'・'advance'・'ch2'・'ch3')。地図にないステージは null
 const mapKeyOf = (id) => Object.keys(SOLO_MAPS).find((k) => SOLO_MAPS[k].n[id]) || null;
@@ -8499,7 +8514,7 @@ function showGroupHub(f) {
   $('groupBtns').querySelectorAll('button').forEach((b) => addFace(b, 'g:' + b.dataset.g));
   groupTags();
   $('groupBtns').querySelectorAll('button').forEach((b) => { b.onclick = () => { Sound.click(); if (f === 'quest' && b.dataset.g === 'kasane') { coopOpen(); return; }
-    if (f === 'chapters') { const g = b.dataset.g; if (!chapterOpen(g)) { openSheet('ストーリー', `<p class="sub">${chapterLockText(g)}。</p>`); return; } if (g === '1') showGroupHub('basic'); else if (g === '2') showGroupHub('ch2'); else if (g === '3') showGroupHub('ch3'); else openSolo('story', g); return; }   // 三章・四章(マスターだけ)はそのままステージの一覧へ
+    if (f === 'chapters') { const g = b.dataset.g; if (!chapterOpen(g)) { openSheet('ストーリー', `<p class="sub">${chapterLockText(g)}。</p>`); return; } if (g === '1') showGroupHub('basic'); else if (g === '2') showGroupHub('ch2'); else if (g === '3') showGroupHub('ch3'); else if (g === '4') showGroupHub('ch4'); else openSolo('story', g); return; }   // 三章・四章(マスターだけ)はそのままステージの一覧へ
     if (f === 'ch2') { if (!groupOpen(b.dataset.g)) { openSheet('決戦', '<p class="sub">残党・村・寺の★〜★★★をすべてクリアすると挑める。</p>'); return; } openSolo('story', b.dataset.g); return; }
     openSolo(f, f === 'advance' ? +b.dataset.g : b.dataset.g); }; });
   mountTop($('groupHub'));
@@ -8550,7 +8565,7 @@ function openMode(m) {
   renderMode(); setStep('menu');
 }
 function backToHub() {
-  if (MODE === 'solo' && !$('select').classList.contains('hidden')) { if (SOLO.group === 'challenge') showSoloHub(); else if (SOLO.group != null && !krSel()) showGroupHub(questSel() ? 'quest' : storySel() ? (String(SOLO.group).startsWith('2:') ? 'ch2' : SOLO.group === '3' ? 'ch3' : 'chapters') : soloCorr() ? 'advance' : 'basic'); else showSoloHub(); return; }   // ソロのメニューからは、陣営・回廊の選択か、ソロの入り口へ
+  if (MODE === 'solo' && !$('select').classList.contains('hidden')) { if (SOLO.group === 'challenge') showSoloHub(); else if (SOLO.group != null && !krSel()) showGroupHub(questSel() ? 'quest' : storySel() ? (String(SOLO.group).startsWith('2:') ? 'ch2' : SOLO.group === '3' ? 'ch3' : SOLO.group === '4' ? 'ch4' : 'chapters') : soloCorr() ? 'advance' : 'basic'); else showSoloHub(); return; }   // ソロのメニューからは、陣営・回廊の選択か、ソロの入り口へ
   $('soloHub').classList.add('hidden');
   if (PVP.spec) specStop(); else if (PVP.on && PVP.phase !== 'idle') pvpLeave();
   rankCancel(); rndCancel();
@@ -11441,7 +11456,7 @@ function init() {
   $('tPlay').onclick = () => { Sound.wake(); Bgm.unlock && Bgm.unlock(); showTitle(false); if (tutDue()) { tutorialStart(); return; } setTimeout(() => { if ($('sheet').classList.contains('hidden')) coopAd(); }, 400); };   // 刻むを押したら、共闘降臨の案内(1日1回。デイリーが開いていれば出さない)
   $('toTitle').onclick = () => {   // ハブ → タイトル、ソロの入り口 → ハブ、メニュー → ハブ(ソロはソロの入り口)
     if (!$('hub').classList.contains('hidden')) showTitle(true);
-    else if (!$('groupHub').classList.contains('hidden')) { if (groupFmt === 'basic' || groupFmt === 'ch2' || groupFmt === 'ch3') showGroupHub('chapters'); else showSoloHub(); }
+    else if (!$('groupHub').classList.contains('hidden')) { if (groupFmt === 'basic' || groupFmt === 'ch2' || groupFmt === 'ch3' || groupFmt === 'ch4') showGroupHub('chapters'); else showSoloHub(); }
     else if (!$('soloHub').classList.contains('hidden')) { $('soloHub').classList.add('hidden'); $('hub').classList.remove('hidden'); window.scrollTo(0, 0); renderHub(); }
     else backToHub();
   };
