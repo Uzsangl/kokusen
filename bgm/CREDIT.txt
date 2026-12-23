@@ -15,9 +15,10 @@ YouTube: https://www.youtube.com/@nagumorizu
   Important Thing(メニュー画面の曲)        bgm/Important-Thing.mp3
   天使迎撃戦(ソロ★4 トキバミ戦の曲)         bgm/Tenshi-Geigekisen.mp3
   Le Cirque du Diable(刻の回廊★4 カガミ・ナガレ・トモシ戦、ストーリー二章★3・ボスラッシュ2の★3の曲) bgm/Le-Cirque-du-Diable.mp3
-  黒翼の魔女(刻の回廊★5 ツル戦、ストーリー二章「見届け役」・ボスラッシュ2のツル・天眼の曲) bgm/Kokuyoku-no-Majo.mp3
+  黒翼の魔女(刻の回廊★5 ツル戦、ストーリー四章メビウス戦の終盤、ストーリー二章「見届け役」・ボスラッシュ2のツル・天眼の曲) bgm/Kokuyoku-no-Majo.mp3
   古戦場にて(刻練場「百刻スコアアタック」の曲。100体目のウツロ戦だけ Devine Fencer) bgm/Kosenjo-nite.mp3
   Elemental Sage(ガチャの画面の曲) bgm/Elemental-Sage.mp3
+  黒曜の羽根舞う(ストーリー四章「今を守って」メビウス戦の曲。消滅の数えが始まると黒翼の魔女) bgm/Kokuyou-no-Hane-Mau.mp3
 -------------------------------------------------
 
 ※本ゲーム内で使用している楽曲の著作権は、作曲者の南雲 莉翠(nagumorizu)に帰属します。

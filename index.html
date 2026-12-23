@@ -2399,7 +2399,7 @@ const STAGES = [
   { id: 's4_4', story: 4, ph: '終盤', faction: '始', stars: 4, name: '斬れなかった者', foes: ['s4_zeno'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', need: ['kaji'], ban: ['rei'], solo1: 'kaji', intro: '歪みの穴の縁。40年後のカジとの一騎打ち。\nレイ「これは、お前の負けだ。お前が決めろ」\nゼノ「姉さんを永遠にする。おまえも、望んだはずだ」', outro: 'カジ「望んだ。今も望んでる。……でも姉さんは、今を守れと言った」\n消えていくゼノ「……俺は、斬れなかった。おまえは——」' },
   { id: 's4_5', story: 4, faction: '隔絶', stars: 5, name: 'あたしの席', foes: ['s4_tten', 's4_tkyoku', 's4_tmob'], morph: { s4_tten: { t: '極眼', sub: '全部、あたしが決めた結末', bgm: 'xeno' }, s4_tkyoku: { t: 'メビウス', sub: '輪の中なら、終わらない', bgm: 'xeno' } }, primeJoin: ['st_tmobius'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', intro: 'ナギの顔で、ツルの口調。「遅いよ。……って、もう言ったね」\nカジとレイは「止めて、戻す」の型で、ツルを体から引きはがそうとする', outro: 'ツルの精神は、5つ目の席に落ちる。「うん。決まってたとおり」\n——「終わりがなければ、誰もおびえずに済むの」(トモエのなごり。誰にも向けず、くり返す)\nツル「いい言葉だよね。……あたしは、自分のために使うけど」' },
   { id: 'ch1', challenge: true, faction: '無', stars: 5, name: '無限の果て', foes: ['ch_utsuro'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', bossAura: 'red', aura: 'red' },
-  { id: 's4_6', story: 4, faction: '隔絶', stars: 5, name: '今を守って', foes: ['s4_mob'], chainFrom: 's4_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', need: ['rei'], lastFix: 'kaji', reiFallKokuha: true, joins: ['st_mobius'], intro: 'ツルが、ナギの顔と声で誘う。「輪の中なら、終わらない夏がある」', outro: 'レイがカジをかばって倒れる。カジ【刻破】。「止まれ。……一瞬でいい」\nナギ「ありがとう。……守ってくれたね、今を」\n——「……見えるか。抜け落ちのない朝だ」' },
+  { id: 's4_6', story: 4, faction: '隔絶', stars: 5, name: '今を守って', foes: ['s4_mob'], chainFrom: 's4_5', level: 4, read: 1, hp: 1, atk: 1, bgm: 'hane', bgmHeld: 'majo', need: ['rei'], lastFix: 'kaji', reiFallKokuha: true, joins: ['st_mobius'], intro: 'ツルが、ナギの顔と声で誘う。「輪の中なら、終わらない夏がある」', outro: 'レイがカジをかばって倒れる。カジ【刻破】。「止まれ。……一瞬でいい」\nナギ「ありがとう。……守ってくれたね、今を」\n——「……見えるか。抜け落ちのない朝だ」' },
   { id: 's4_kj', story: 4, ph: '番外', faction: '錨', stars: 5, name: '刻を継ぐ者', foes: ['qk_kaji', 'qk_shi', 'qk_mukae', 'qk_ima', 'qk_kokuha'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', bossAura: 'red', koJoin: { qk_kaji: ['st_tsugiya'] }, joins: ['st_kokuha'], intro: 'カジの刻が、5つの姿で立ちはだかる。', outro: '五つの刻を、すべて越えた。' },
 ];
 // 物語二章の挑める順番(after:先にクリアしておくステージ、afterText:鍵の説明)。
@@ -3201,6 +3201,7 @@ function undyingCheck(S, c, isBreak, side, log) {
   if (hl && !c.held && c.max > hl.hp && c.hp <= hl.hp) {
     c.held = true; c.heldAt = S.rally; c.hp = Math.max(c.hp, hl.hp); c.atkBonus += hl.atk; c.dfsBonus += hl.dfs; trig(c, 'holdLine');
     S.events.push({ type: 'mod', side, text: hl.name, good: true });
+    if (hl.limit) S.events.push({ type: 'holdStart', side });   // メビウス:消滅の数えが始まる(曲を切り替える)
     log(`　${nameOf(c)}の「${hl.name}」:残りHP${hl.hp}で踏みとどまった。${hl.atk || hl.dfs ? `ATK+${hl.atk}・DFS+${hl.dfs}` : ''}${hl.drawBreak ? `ここから、あいこで${BREAK_NAME}確定` : ''}`);
   }
   const ls = traitOf(c, 'lastShot');   // メビウスの「ラストシュート」:HP0になったら、次の1回のじゃんけんで決着
@@ -4677,7 +4678,7 @@ const Sound = (() => {
 // main は対戦中の曲、climax は決着が近いときの曲。ファイルが読めなければ何もせず、「曲」ボタンも出さない。
 // main:対戦中、climax:決着が近いとき、xeno:★5の肉体戦。tick(時計の音)はファイルではなく合成する
 // title:タイトル画面(climax と同じ曲)、menu:メニュー(キャラ選択)、toki:★★★★ トキバミ戦(天使迎撃戦)
-const BGM_TRACKS = { main: 'bgm/The-Battle-of-Beliefs.mp3', climax: 'bgm/Sign-of-Victory.mp3', xeno: 'bgm/Devine-Fencer.mp3', title: 'bgm/Sign-of-Victory.mp3', menu: 'bgm/Important-Thing.mp3', toki: 'bgm/Tenshi-Geigekisen.mp3', cirque: 'bgm/Le-Cirque-du-Diable.mp3', majo: 'bgm/Kokuyoku-no-Majo.mp3', kosen: 'bgm/Kosenjo-nite.mp3', gacha: 'bgm/Elemental-Sage.mp3' };
+const BGM_TRACKS = { main: 'bgm/The-Battle-of-Beliefs.mp3', climax: 'bgm/Sign-of-Victory.mp3', xeno: 'bgm/Devine-Fencer.mp3', title: 'bgm/Sign-of-Victory.mp3', menu: 'bgm/Important-Thing.mp3', toki: 'bgm/Tenshi-Geigekisen.mp3', cirque: 'bgm/Le-Cirque-du-Diable.mp3', majo: 'bgm/Kokuyoku-no-Majo.mp3', hane: 'bgm/Kokuyou-no-Hane-Mau.mp3', kosen: 'bgm/Kosenjo-nite.mp3', gacha: 'bgm/Elemental-Sage.mp3' };
 const BGM_VOLUME = 0.2;
 // 曲は、効果音と同じ仕組み(WebAudio)で鳴らす。
 // iPhoneでは <audio> での再生がうまくいかないことがあり、効果音だけ鳴って曲が鳴らなかったため。
@@ -4861,6 +4862,12 @@ const Aura = (() => {
     },
   };
 })();
+// いまのステージの曲(メビウス戦:止まって消滅の数えが始まったら bgmHeld)
+function stageBgmNow() {
+  const st = S && S.stage; if (!st) return 'main';
+  if (st.bgmHeld && S.teams[1].cards.some((x) => x.held && traitOf(x, 'holdLine'))) return st.bgmHeld;
+  return st.bgm || 'main';
+}
 // 物語のボスラッシュは、いま戦っているボスの元のステージの曲(★3は Le Cirque、ツルは黒翼の魔女…)とオーラにする
 function rushStageFx(first) {
   if (!S || !S.stage || !S.stage.rush || !S.stage.story) return;
@@ -6139,6 +6146,7 @@ async function stageFx(o) {
       Sound.ringTick(e.n);
       if (e.n === e.max - 1) { flash('#3a0010'); shake(false); await cutin('輪が、閉じかけている', `あと1回、グーで負けると全員が消える`, 'evil', 1500, active(S.teams[e.side]).ch, true); }
     }
+    if (e.type === 'holdStart' && S.stage && S.stage.bgmHeld && !S.climax && !active(S.teams[e.side]).summoned) Bgm.switchTo(S.stage.bgmHeld);   // メビウス:消滅の数えが始まったら黒翼の魔女
     if (e.type === 'summon') {   // 呼び出し(メビウスの「閉じる輪」→ 一章★4のトキバミ)
       flash('#2a0a4a'); shake(true); Sound.breakIn(); Bgm.switchTo('toki');
       await cutin(e.name, `${S.teams[e.side].label}が呼び出した。倒すと元の相手に戻る`, 'violet', 1500, e.ch, e.side === 1);
@@ -6354,13 +6362,13 @@ async function aftermath(o) {
     const tf = o.events.find((e) => e.type === 'transform' && e.late && e.side === i);   // 出てきたときに姿が変わった(カジ【刻破】)
     if (tf) { const pc = center(panelOf(i)); flash('#8b6cff'); shake(true); Sound.transform(); Particles.burst(pc.x, pc.y, 90, COLORS.violet, 10); await cutin('変身', `${S.teams[i].label}の${tf.text}`, 'violet', 1300); }
     Sound.cue(1);
-    if (o.cards[i].summoned) Bgm.switchTo((S.stage && S.stage.bgm) || 'majo');   // 呼び出された子を倒して、元の相手に戻った
+    if (o.cards[i].summoned) Bgm.switchTo(S.climax ? 'climax' : stageBgmNow());   // 呼び出された子を倒して、元の相手に戻った
     await cutin(dispName(c.ch), o.cards[i].summoned ? `${S.teams[i].label}が戻ってきた` : `${S.teams[i].label}の次のキャラ`, i === 0 ? 'gold' : 'violet', 900, c.ch, i === 1);
     if (i === 1) rushStageFx(false);
     const fa = i === 1 && S.stage && S.stage.foeAura;   // 決めた敵が出てきたら、色つきのオーラ(二章ウロ・叛:薄紺)
     if (fa && c.ch.id === fa.id) { flash('#1a2a66'); Aura.start(S.climax ? 'gold' : fa.theme); if (fa.bgm && !S.climax && Bgm.current() !== fa.bgm) Bgm.switchTo(fa.bgm); }   // ウロ・叛:雑魚(幹部)のあいだはいつもの曲、出てきたら Devine Fencer
     const fb = i === 1 && S.stage && S.stage.foeBgm;   // 決めた敵のあいだだけ曲を変える(四章の3つの道:ゼノのあいだだけ天使迎撃戦。そのあとはステージの曲に戻す)
-    if (fb && !S.climax) { const want = c.ch.id === fb.id ? fb.bgm : (S.stage.bgm || 'main'); if (Bgm.current() !== want) Bgm.switchTo(want); }
+    if (fb && (c.ch.id !== fb.id || !S.climax)) { const want = c.ch.id === fb.id ? fb.bgm : (S.stage.bgm || 'main'); if (Bgm.current() !== want) Bgm.switchTo(want); if (c.ch.id !== fb.id && S.climax) Aura.stop(); }   // ゼノのあとの敵では、「あとひと刻」の曲でもステージの曲に戻す
   }
 }
 
