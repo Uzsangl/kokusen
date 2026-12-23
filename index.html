@@ -2704,7 +2704,9 @@ function damage(S, att, def, rate, isBreak) {
   if (isBreak) { const tm = S.teams.find((t) => t.cards.includes(att)), i = tm ? tm.cards.indexOf(att) : -1, sc = i > 0 ? tm.cards.slice(0, i).find((c) => traitOf(c, 'tsugiKoku')) : null, src = sc && traitOf(sc, 'tsugiKoku'); if (src) { tk = att.ch.id === 'rei' ? src.rei : src.mul; trig(sc, 'tsugiKoku'); } }
   const lg = traitOf(def, 'lowGuard'), lgOn = !!lg && def.hp <= def.max * lg.below && !seeOn;   // ハジメ・揺の「ほどけない包帯」
   if (lgOn) trig(def, 'lowGuard');
-  return Math.round((lgOn ? 1 - lg.cut : 1) * atk * rate * att.ch.phys * (1 - dfsVs(att, def, isBreak) / 10000) * (ub ? 1 - ub.cut : 1) * (out ? 1 - Math.min(0.95, out.cut * kasaneAmp(S, def)) : 1) * tk * (def.cut && !seeOn ? 1 - def.cut : 1) * (hsOn ? hs.mul : 1));
+  const iso = traitOf(att, 'isoSlayer'), isoOn = !!iso && (def.ch.id === 'g_z5' || !['錨', '零', '矢'].includes(def.ch.faction));   // ハヤ・継矢の「隔絶を射る」:錨・零・矢のどれでもない相手(隔絶)に与えるダメージ×mul
+  if (isoOn) trig(att, 'isoSlayer');
+  return Math.round((isoOn ? iso.mul : 1) * (lgOn ? 1 - lg.cut : 1) * atk * rate * att.ch.phys * (1 - dfsVs(att, def, isBreak) / 10000) * (ub ? 1 - ub.cut : 1) * (out ? 1 - Math.min(0.95, out.cut * kasaneAmp(S, def)) : 1) * tk * (def.cut && !seeOn ? 1 - def.cut : 1) * (hsOn ? hs.mul : 1));
 }
 
 const modText = (m, short) => (short
@@ -9351,7 +9353,8 @@ const STORY_CHARS = [
   // ハヤ・継矢(★3):HPを削って攻撃に尖らせた。倒れても次の番手に矢を継ぐ
   { ...sChar('haya', 'st_haya', 'ハヤ・継矢', 'st_tsugiya', 1, 1), rarity: 3, role: '短期決戦・継ぐ', hp: 5000, atk: 4300, dfs: 900, phys: 1.2, trait: null,
     traits: [{ key: 'rush', name: '先駆け・継', desc: '場に出て1〜3ラリー目はATK+1900(あとで下がらない)', until: 3, early: 1900, from: 9999, late: 0 },
-      { key: 'tsugiya', name: '継ぐ矢', desc: '倒れたとき、次の番手は連勝+2で始まり、ATK+1500(刻紋。永続)', streak: 2, atk: 1500 }],
+      { key: 'tsugiya', name: '継ぐ矢', desc: '倒れたとき、次の番手は連勝+2で始まり、ATK+1500(刻紋。永続)', streak: 2, atk: 1500 },
+      { key: 'isoSlayer', name: '隔絶を射る', desc: '隔絶の相手(錨・零・矢のどれでもない相手。ゼノ・トキバミ・ツル・極眼・メビウスなど)に与えるダメージ2倍', mul: 2 }],
     actions: {
       rock:     { name: '継ぎ射止め', rate: RATE.huge, up: { rate: RATE.max, when: 'rallyUntil', v: 4, text: '4ラリー目までは極大' } },
       scissors: { name: '二の矢・継', rate: RATE.big, atkUp: 1500 },
