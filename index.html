@@ -6309,7 +6309,7 @@ async function entryFx() {
 }
 async function aftermath(o) {
   // メビウスの「ラストシュート」:HPを0にした技の演出が終わってから出す(前は手を出す前に出ていて早かった)
-  if (o.events.some((e) => e.type === 'lastShot')) { flash('#ffffff'); shake(true); Sound.breakIn(); await cutin('ラストシュートを決めろ', '1回のじゃんけんで決着。あいこか負けで消滅', 'evil', 2200); }
+  if (o.events.some((e) => e.type === 'lastShot')) { if (Bgm.current() !== 'climax') Bgm.switchTo('climax'); S.climax = true; flash('#ffffff'); shake(true); Sound.breakIn(); await cutin('ラストシュートを決めろ', '1回のじゃんけんで決着。あいこか負けで消滅', 'evil', 2200); }
   await traitFx();
   if (!o.ko) return;
   await sleep(150);
