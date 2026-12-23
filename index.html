@@ -2393,9 +2393,9 @@ const STAGES = [
   { id: 's3_q4', story: 3, ph: '連戦クエスト', faction: '錨', stars: 4, name: '記録の稽古', foes: ['s3_mio', 's3_mukae', 's3_rei'], level: 4, read: 0.6, hp: 1, atk: 1, bgm: 'cirque', intro: 'ミオ「記録します。今の、みなさんの全部を」', outro: 'ミオ「記録しました。……とても、良い一手でした」' },
   { id: 's3_q5', story: 3, faction: '錨', stars: 5, name: '今を守る', foes: ['s3_ima'], chainFrom: 's3_q4', chainLabel: '続けてカジ【今】に挑む', viaJoin: true, fastJoin: { within: 40, ids: ['st_ima'] },   // 続けて挑んで40ラリー以内に勝つと、カジ【今】が仲間に
     level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', intro: 'ミオが、留め置いた「今」の琥珀の粒をカジに渡す。\nカジは、記録の中の今の自分と向き合う', outro: 'カジの髪が、琥珀色に変わる。カジ【今】。\nカジ「……守れる。今なら」' },
-  { id: 's4a', story: 4, ph: '3つの道', faction: 'モヤイ', stars: 4, name: '結び直す', foes: ['sz_guard', 'sz_lamp', 'sz_chain', 'qz_justice', 's4_musu'], level: 4, read: 0.6, hp: 4, atk: 1.8, justice: S4_JUSTICE, over: { qz_justice: { name: 'ゼノ【中坊】', hp: 30000, atk: 3200 }, s4_musu: {} }, perfectJoin: ['st_musubime'], need: ['moyai'], clearHp: 0.3, intro: 'モヤイが、自分のゼノと向き合う', outro: 'モヤイ「結び目はな、ほどけるから結び目なんだ」。ゼノ【結目】は消えた' },
-  { id: 's4b', story: 4, faction: 'シオ', stars: 4, name: '今の体を治す', foes: ['sz_chain', 'sz_guard', 'sz_lamp', 'qz_justice', 's4_saka'], level: 4, read: 0.6, hp: 4, atk: 1.8, justice: S4_JUSTICE, over: { qz_justice: { name: 'ゼノ【中坊】', hp: 30000, atk: 3200 }, s4_saka: {} }, perfectJoin: ['st_sakashio'], need: ['shio'], clearHp: 0.3, intro: 'シオが、自分のゼノと向き合う', outro: 'シオ「痛みごと、今の体を治すの」。ゼノ【逆潮】は消えた' },
-  { id: 's4c', story: 4, faction: 'カスミ', stars: 4, name: '欠けたままで', foes: ['sz_mask', 'sz_wind', 'sz_sand', 'qz_justice', 's4_kake'], level: 4, read: 0.6, hp: 4, atk: 1.8, justice: S4_JUSTICE, over: { qz_justice: { name: 'ゼノ【中坊】', hp: 30000, atk: 3200 }, s4_kake: {} }, perfectJoin: ['st_kakezuki'], need: ['kasumi'], clearHp: 0.3, intro: 'カスミが、自分のゼノと向き合う', outro: 'カスミ「欠けたままでいい」。ゼノ【欠月】は消えた' },
+  { id: 's4a', story: 4, ph: '3つの道', faction: 'モヤイ', stars: 4, name: '結び直す', foes: ['sz_guard', 'sz_lamp', 'sz_chain', 'qz_justice', 's4_musu'], level: 4, read: 0.6, hp: 4, atk: 1.8, justice: S4_JUSTICE, justiceLast: true, over: { qz_justice: { name: 'ゼノ【中坊】', hp: 30000, atk: 3200 }, s4_musu: {} }, perfectJoin: ['st_musubime'], need: ['moyai'], clearHp: 0.3, intro: 'モヤイが、自分のゼノと向き合う', outro: 'モヤイ「結び目はな、ほどけるから結び目なんだ」。ゼノ【結目】は消えた' },
+  { id: 's4b', story: 4, faction: 'シオ', stars: 4, name: '今の体を治す', foes: ['sz_chain', 'sz_guard', 'sz_lamp', 'qz_justice', 's4_saka'], level: 4, read: 0.6, hp: 4, atk: 1.8, justice: S4_JUSTICE, justiceLast: true, over: { qz_justice: { name: 'ゼノ【中坊】', hp: 30000, atk: 3200 }, s4_saka: {} }, perfectJoin: ['st_sakashio'], need: ['shio'], clearHp: 0.3, intro: 'シオが、自分のゼノと向き合う', outro: 'シオ「痛みごと、今の体を治すの」。ゼノ【逆潮】は消えた' },
+  { id: 's4c', story: 4, faction: 'カスミ', stars: 4, name: '欠けたままで', foes: ['sz_mask', 'sz_wind', 'sz_sand', 'qz_justice', 's4_kake'], level: 4, read: 0.6, hp: 4, atk: 1.8, justice: S4_JUSTICE, justiceLast: true, over: { qz_justice: { name: 'ゼノ【中坊】', hp: 30000, atk: 3200 }, s4_kake: {} }, perfectJoin: ['st_kakezuki'], need: ['kasumi'], clearHp: 0.3, intro: 'カスミが、自分のゼノと向き合う', outro: 'カスミ「欠けたままでいい」。ゼノ【欠月】は消えた' },
   { id: 's4_4', story: 4, ph: '終盤', faction: '始', stars: 4, name: '斬れなかった者', foes: ['s4_zeno'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', need: ['kaji'], ban: ['rei'], solo1: 'kaji', intro: '歪みの穴の縁。40年後のカジとの一騎打ち。\nレイ「これは、お前の負けだ。お前が決めろ」\nゼノ「姉さんを永遠にする。おまえも、望んだはずだ」', outro: 'カジ「望んだ。今も望んでる。……でも姉さんは、今を守れと言った」\n消えていくゼノ「……俺は、斬れなかった。おまえは——」' },
   { id: 's4_5', story: 4, faction: '隔絶', stars: 5, name: 'あたしの席', foes: ['s4_tten', 's4_tkyoku', 's4_tmob'], morph: { s4_tten: { t: '極眼', sub: '全部、あたしが決めた結末', bgm: 'xeno' }, s4_tkyoku: { t: 'メビウス', sub: '輪の中なら、終わらない', bgm: 'xeno' } }, primeJoin: ['st_tmobius'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'majo', intro: 'ナギの顔で、ツルの口調。「遅いよ。……って、もう言ったね」\nカジとレイは「止めて、戻す」の型で、ツルを体から引きはがそうとする', outro: 'ツルの精神は、5つ目の席に落ちる。「うん。決まってたとおり」\n——「終わりがなければ、誰もおびえずに済むの」(トモエのなごり。誰にも向けず、くり返す)\nツル「いい言葉だよね。……あたしは、自分のために使うけど」' },
   { id: 'ch1', challenge: true, faction: '無', stars: 5, name: '無限の果て', foes: ['ch_utsuro'], level: 4, read: 1, hp: 1, atk: 1, bgm: 'xeno', bossAura: 'red', aura: 'red' },
@@ -2496,10 +2496,11 @@ function stageFoes(stage) {
     for (const [p, q] of stage.justice) { if (r < p) { pat = q; break; } r -= p; }
     const zako = stage.foes.filter((id) => id !== 'qz_justice' && !ENEMIES[id].boss), boss = stage.foes.filter((id) => ENEMIES[id].boss);
     let zi = 0;
-    ids = [...pat.split('').map((ch) => (ch === 'J' ? 'qz_justice' : zako[zi++ % zako.length])), ...boss];
+    ids = [...pat.split('').map((ch) => (ch === 'J' ? 'qz_justice' : zako[zi++ % zako.length])), ...boss, ...(stage.justiceLast ? ['qz_justice'] : [])];   // justiceLast:ボスのあと、最後にもう一度ジャスティス(四章の3つの道のゼノ【中坊】)
   }
-  return ids.map((id) => {
+  return ids.map((id, k) => {
     const e = ENEMIES[id];
+    if (stage.justiceLast && id === 'qz_justice' && k === ids.length - 1) return { ...e, id, ...(stage.over && stage.over[id]), hiddenUntilActive: true };   // 最後の中坊は出てくるまで伏せる
     const r10 = (v) => (stage.hp === 1 && stage.atk === 1 ? v : Math.max(1, Math.round(v / 10) * 10));   // 倍率1なら数字そのまま(44444など)
     const ov = stage.over && stage.over[id];   // 決め打ちの数値(降臨のジャスティス)
     if (ov) return { ...e, id, ...ov };
@@ -5477,7 +5478,7 @@ function renderHandStats() {
 function statusList(t, f) {
   const st = [], sign = (v) => (v > 0 ? '+' : '−'), L = (stat) => (stat === 'atk' ? 'ATK' : 'DFS');
   const add = (s, l, k) => st.push({ s, l, k });
-  if (S && S.stage && S.stage.clearHp && t === S.teams[1] && f === t.cards[t.cards.length - 1]) {   // 物語:HPを決めた割合まで削ればクリア確定
+  if (S && S.stage && S.stage.clearHp && t === S.teams[1] && f === (S.stage.justiceLast ? t.cards[t.cards.length - 2] : t.cards[t.cards.length - 1])) {   // 物語:HPを決めた割合まで削ればクリア確定
     const pc = Math.round(S.stage.clearHp * 100);
     const kj = S.stage.killJoin ? `。倒しきると${dispName(f.ch)}が仲間になる` : '';
     if (S.storyCutOk) add('クリア確定', `HPを${pc}%まで削った。このあと全滅してもクリア。倒しきれば完全勝利${kj}`, 'up');
@@ -9155,7 +9156,7 @@ function stageNoteHtml(st) {
   const nx = st.story && STAGES.find((x) => x.chainFrom === st.id && x.story);   // 物語:勝つと続けて挑めるステージ
   if (st.challenge) return `チャレンジ「${st.name}」 敵:${shown.map(dispName).join('・')}(ボス1体と3対1)。勝ってもらえるのは称号だけ。スタミナなし・何回でも挑める・アドバンス(持っているキャラは全部使える)。${corrOpen(st) ? '' : '🔒第一章の★★★★★「始まりの前」をクリアすると挑める。'}`;
   if (st.story && !storySeen(st)) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」${st.story <= 3 ? '' : '(仮)'} 敵:？(鍵が開くと分かる)。🔒${st.afterText}挑める。`;
-  if (st.story) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」${st.story <= 3 ? '' : '(仮)'} 敵:${st.justice ? `？・？・？(ゼノの雑魚と${(st.over && st.over.qz_justice && st.over.qz_justice.name) || 'ジャスティス'}。顔ぶれは出てくるまで分からない)→${dispName(shown[shown.length - 1])}` : shown.map(dispName).join('・')}。${st.after && !corrOpen(st) ? `🔒${st.afterText}挑める。` : ''}${rule}${nx ? `勝つと、そのまま「${nx.name}」に続けて挑める。` : ''}${chainLock(st) ? `一覧からは挑めません。「${STAGES.find((x) => x.id === st.chainFrom).name}」に勝った直後だけ挑めて、負けたら「${STAGES.find((x) => x.id === st.chainFrom).name}」からやり直し。` : ''}${st.intro ? `<br>${escHtml(st.intro).replace(/\n/g, '<br>')}` : ''}`;
+  if (st.story) return `第${st.story}章 ${'★'.repeat(st.stars)}「${st.name}」${st.story <= 3 ? '' : '(仮)'} 敵:${st.justice ? `？・？・？(ゼノの雑魚と${(st.over && st.over.qz_justice && st.over.qz_justice.name) || 'ジャスティス'}。顔ぶれは出てくるまで分からない)→${dispName(st.justiceLast ? foes[foes.length - 2] : shown[shown.length - 1])}${st.justiceLast ? '→？(最後にもう1体)' : ''}` : shown.map(dispName).join('・')}。${st.after && !corrOpen(st) ? `🔒${st.afterText}挑める。` : ''}${rule}${nx ? `勝つと、そのまま「${nx.name}」に続けて挑める。` : ''}${chainLock(st) ? `一覧からは挑めません。「${STAGES.find((x) => x.id === st.chainFrom).name}」に勝った直後だけ挑めて、負けたら「${STAGES.find((x) => x.id === st.chainFrom).name}」からやり直し。` : ''}${st.intro ? `<br>${escHtml(st.intro).replace(/\n/g, '<br>')}` : ''}`;
   return st.quest
     ? `降臨「${st.name}」${'★'.repeat(st.stars)} ${questWhen()}。1階で門下生3体(顔ぶれは戦うまで分からない)、2階でボスの${st.foes.map((id) => ENEMIES[id]).pop().name}。${FORMATS[st.qfmt]}で組む。初回${SHARD_IC}${st.reward[0]}個・2回目から${st.reward[1]}個。クリアするたび${(st.drop * 100).toFixed(1).replace(/\.0$/, '')}%の確率で${st.foes.map((id) => ENEMIES[id]).pop().name}が手に入る。`
     : from
@@ -10910,12 +10911,14 @@ function storyOutro() {
   openSheet(`第${S.stage.story}章「${S.stage.name}」`, `<p class="story-scene">${escHtml(S.stage.outro).replace(/\n/g, '<br>')}</p>`);
 }
 // ボスの残りHPを決めた割合まで削ったら、そこで物語が進む(勝ちあつかい)
+// クリア確定を見る相手:ふつうは最後の敵。四章の3つの道は、最後に中坊が出るので、その前のボス(justiceLast)
+function clearBoss(t) { const c = t.cards; return S && S.stage && S.stage.justiceLast ? c[c.length - 2] : c[c.length - 1]; }
 // clearHp:ボスのHPをその割合まで削ると「クリア確定」。そのあとも戦いは続き、全滅してもクリア、倒しきっても勝ち(オーナー決定)
 async function storyCutCheck() {
   const st = S && S.stage; if (!st || !st.clearHp) return;
-  const t = S.teams[1], boss = t.cards[t.cards.length - 1];
+  const t = S.teams[1], boss = clearBoss(t);
   if (S.over) { if (S.winner === 1 && S.storyCutOk) { S.winner = 0; S.storyCut = true; log(`— ${dispName(boss.ch)}は止めきれなかった。それでも、物語は進む —`); } return; }   // 確定のあとに全滅:クリアあつかい
-  if (!S.storyCutOk && t.idx === t.cards.length - 1 && boss.hp > 0 && boss.hp <= boss.max * st.clearHp) {
+  if (!S.storyCutOk && active(t) === boss && boss.hp > 0 && boss.hp <= boss.max * st.clearHp) {
     S.storyCutOk = true; log(`— ${dispName(boss.ch)}のHPを${Math.round(st.clearHp * 100)}%まで削った。クリア確定(このあと全滅してもクリア) —`);
     render(); await cutin('クリア確定', 'このあと倒れても、物語は進む。倒しきれば完全勝利', 'gold', 1800);
   }
@@ -12485,7 +12488,7 @@ function makeDotBattle() {
       const box = $(i ? 'dbBoxF' : 'dbBoxM'), nmT = [...nameOf(card)].length > 9 ? nameOf(card).replace('・精神離脱体', '・離脱体') : nameOf(card), nmE = box.querySelector('.nm'); nmE.textContent = nmT; { let fs = [...nmT].length >= 6 ? 13.5 : 15; nmE.style.fontSize = fs + 'px'; nmE.style.letterSpacing = [...nmT].length >= 9 ? '0' : ''; while (nmE.scrollWidth > nmE.clientWidth + 1 && fs > 9.5) { fs -= 0.5; nmE.style.fontSize = fs + 'px'; } }   // 1行に収まるまで字を小さく(2行にはしない)
       box.querySelector('.lv').textContent = `${card.ch.faction || ''} ★${hudStar(card)}`;   // 陣営と★(前はコメントの中に入っていて、ずっと最初の「刻 ★5」「刻 ★3」のままだった)
       if (i === 1) {   // 物語の clearHp:相手の札の中に、クリアの条件(削ったあとは「クリア確定」)を1行で出す
-        const st = S.stage, last = S.teams[1].cards[S.teams[1].cards.length - 1] === card;
+        const st = S.stage, tc = S.teams[1].cards, last = (st && st.justiceLast ? tc[tc.length - 2] : tc[tc.length - 1]) === card;
         let g = box.querySelector('.goal'); if (!g) { g = document.createElement('div'); g.className = 'goal'; box.appendChild(g); }
         const pc = st && st.clearHp ? Math.round(st.clearHp * 100) : 0;
         g.classList.toggle('hidden', !pc || !last); g.classList.toggle('ok', !!S.storyCutOk);
