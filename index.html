@@ -3831,6 +3831,7 @@ function cpuBossTable(kinds) {
   return { init: HAND_KEYS[Math.floor(Math.random() * 3)], kinds: kinds.slice(), map };
 }
 const adaptTable = (S, me) => S.cpuBoss || ADAPT[me.ch.id];
+const adaptOn = (st) => !!st && (st.stars === 5 || st.coop || st.story === 4);   // 性格が移り変わる流れを使うステージ(★5・共闘降臨・四章)
 const ADAPT = {
   lt_tomari:    { init: 'rock', kinds: ['prey', 'rewind', 'bias'], map: { chain: 'prey', winStay: 'rewind', skew: 'bias', pinch: 'rewind', lure: 'bias' } },   // ブレイクラッシュの修行相手
   qb_emo:       { init: 'rock', kinds: ['prey', 'bias', 'bait'],   map: { chain: 'prey', winStay: 'prey', skew: 'bias', pinch: 'bias', lure: 'bait' } },
@@ -3847,6 +3848,20 @@ const ADAPT = {
   c5_tsuru1:    { init: 'paper', kinds: ['sight', 'bias', 'bait'],  map: { chain: 'sight', winStay: 'sight', skew: 'bias', pinch: 'bias', lure: 'bait' } },
   c5_tsuru:     { init: 'paper', kinds: ['sight', 'bias', 'bait'],  map: { chain: 'sight', winStay: 'sight', skew: 'bias', pinch: 'bias', lure: 'bait' } },
   qb_kasane:    { init: 'scissors', kinds: ['rewind', 'bias', 'sight'], map: { chain: 'sight', winStay: 'rewind', skew: 'bias', pinch: 'rewind', lure: 'sight' } },   // 共闘降臨:プレイヤーごとに別々に読む
+  // 四章のボス(★4の3つの道・斬れなかった者もこの流れで打つ。adaptOn())
+  s4_musu: { init: 'rock', kinds: ['rewind', 'bias', 'hunt'], map: { chain: 'bias', winStay: 'rewind', skew: 'bias', pinch: 'hunt', lure: 'bias' } },
+  s4_saka: { init: 'paper', kinds: ['bait', 'rewind', 'prey'], map: { chain: 'prey', winStay: 'prey', skew: 'bait', pinch: 'rewind', lure: 'bait' } },
+  s4_kake: { init: 'scissors', kinds: ['prey', 'sight', 'bias'], map: { chain: 'prey', winStay: 'prey', skew: 'bias', pinch: 'bias', lure: 'sight' } },
+  s4_zeno: { init: 'rock', kinds: ['rage', 'hunt', 'prey'], map: { chain: 'prey', winStay: 'prey', skew: 'rage', pinch: 'hunt', lure: 'rage' } },
+  s4_tten: { init: 'paper', kinds: ['sight', 'bias', 'bait'], map: { chain: 'sight', winStay: 'sight', skew: 'bias', pinch: 'bias', lure: 'bait' } },
+  s4_tkyoku: { init: 'scissors', kinds: ['sight', 'prey', 'hunt'], map: { chain: 'prey', winStay: 'prey', skew: 'sight', pinch: 'hunt', lure: 'sight' } },
+  s4_tmob: { init: 'rock', kinds: ['sight', 'rewind', 'bait'], map: { chain: 'sight', winStay: 'rewind', skew: 'bait', pinch: 'rewind', lure: 'bait' } },
+  s4_mob: { init: 'rock', kinds: ['sight', 'prey', 'rewind'], map: { chain: 'prey', winStay: 'prey', skew: 'sight', pinch: 'rewind', lure: 'sight' } },
+  qk_kaji: { init: 'rock', kinds: ['rage', 'prey', 'bias'], map: { chain: 'prey', winStay: 'prey', skew: 'bias', pinch: 'bias', lure: 'rage' } },
+  qk_shi: { init: 'rock', kinds: ['rage', 'sight', 'prey'], map: { chain: 'prey', winStay: 'prey', skew: 'rage', pinch: 'rage', lure: 'sight' } },
+  qk_mukae: { init: 'scissors', kinds: ['sight', 'rewind', 'hunt'], map: { chain: 'sight', winStay: 'rewind', skew: 'sight', pinch: 'hunt', lure: 'sight' } },
+  qk_ima: { init: 'paper', kinds: ['rage', 'hunt', 'bait'], map: { chain: 'rage', winStay: 'rage', skew: 'bait', pinch: 'hunt', lure: 'bait' } },
+  qk_kokuha: { init: 'rock', kinds: ['prey', 'sight', 'hunt'], map: { chain: 'prey', winStay: 'prey', skew: 'sight', pinch: 'hunt', lure: 'sight' } },
 };
 const guardHand = (c, h) => { const a = c && c.actions[h]; return !!a && !!(a.heal || a.dfsUp || a.nextDfsUp || (a.team && a.team.stat === 'dfs')); };
 // プレイヤー(side の相手)の手を5つの法則で採点する。当てはまる場面が3回未満の法則は採点しない
@@ -3894,7 +3909,7 @@ function personaTarget(S, side, kind, me) {
 // 毎手の前に呼ぶ:負けを数え、くじで決めた回数に届いたら性格を選び直す
 function adaptKind(S, side, me) {
   const tbl = adaptTable(S, me);
-  if (!tbl || (!S.cpuBoss && (!S.stage || (S.stage.stars !== 5 && !S.stage.coop)))) return null;   // ★5と共闘降臨(★4)、CPU戦のボス
+  if (!tbl || (!S.cpuBoss && !adaptOn(S.stage))) return null;   // ★5・共闘降臨(★4)・四章、CPU戦のボス
   const r3 = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   // st:init ①初期性格 / persona ②③④ / ura 裏読み / tilt ティルト
   const A = S.adapt || (S.adapt = { seen: 0, st: 'init', left: 3, gap: 0, win: 0, nl: 0, uraL: 0, streak: 0, tiltAt: r3(3, 5), kind: null, picks: [], low: [], tgt: [] });
@@ -4056,7 +4071,7 @@ function aiHand(S, side, level) {
   else if (ak === 'init') {   // ①初期性格:ボスごとに決めた手を45%、残りを27.5%ずつ
     const h0 = adaptTable(S, me).init, r = Math.random();
     hand = r < 0.45 ? h0 : r < 0.725 ? HANDS[h0].beats : beaterOf(h0); mood = 'calm';
-  } else if (side === 1 && (S.cpuBoss || (ADAPT[me.ch.id] && S.stage && (S.stage.stars === 5 || S.stage.coop || S.stage.lt)))) {
+  } else if (side === 1 && (S.cpuBoss || (ADAPT[me.ch.id] && S.stage && (adaptOn(S.stage) || S.stage.lt)))) {
     const A = S.adapt;
     if (kind === 'ura') {   // 裏読み:本来の狙いに勝つ手(=相手の対策)に、さらに勝つ手
       const t0 = personaTarget(S, side, A.kind, me);
@@ -5343,12 +5358,19 @@ const BOSS_MANUAL = {
   c5_mask: [['rewind', '負けたあとの顔をよく覚えていて'], ['bias', '仮面の奥からあなたの好みを数え'], ['bait', '負けても仮面は笑ったまま']],
   c5_nagare: [['rage', '迷ったらいちばん大きいのを撃つ全力ばかりで'], ['prey', '勢いに乗ると同じ流れを見逃さず'], ['hunt', '一番の大技を叩き、守りに入った星から落としにいく']],
   c5_tsuru: [['sight', '眠そうにしているのに順番だけはしっかり見ていて'], ['bias', '未来でもあなたは同じ手を選ぶと思っており'], ['bait', '「勝っていいよ、どうせ結末は知っているから」と笑う']],
+  s4_musu: [['rewind', 'ほどけた直後の手つきを覚えていて'], ['bias', '何度も結んだ結び目の形を数え'], ['hunt', '弱って守りに入った手から締め上げる']],
+  s4_saka: [['bait', '引き潮のようにわざと退いて見せ'], ['rewind', '負けたあとに戻ってくる手を待ち'], ['prey', '同じ波が二度来れば三度目を飲み込む']],
+  s4_kake: [['prey', '同じ手が二度並ぶと欠けた月のように待ちかまえ'], ['sight', '並んだ手の続きを先に見ていて'], ['bias', 'いちばん多く出した手を忘れない']],
+  s4_zeno: [['rage', '熱くなるといちばん重い一振りしか見えなくなり'], ['hunt', '大技と守りの隙を見逃さず'], ['prey', '同じ手を二度見せた相手を斬りにくる。ただし弱ると剣先が鈍る']],
+  s4_tten: [['sight', '眠そうにしているのに順番だけはしっかり見ていて'], ['bias', 'あなたのお気に入りを知っていて'], ['bait', '「勝っていいよ」と笑う']],
+  s4_mob: [['sight', '並んだ手の続きを輪のようになぞり'], ['prey', '同じ手が二度並ぶと逃がさず'], ['rewind', '負けたあとの手を、巻き戻すように覚えている']],
+  qk_kaji: [['rage', '熱くなるといちばん重い一撃しか見えなくなり'], ['prey', '同じ手を二度許すほど甘くはなく'], ['bias', 'あなたの好きな手を数えている。しかも倒しても、次のカジがその刻を継ぐ']],
 };
 // ステージの ⓘ に出す「ボスの取扱説明書」
 function bossPersonaHtml(st) {
-  if (!st || (st.stars !== 5 && !st.coop)) return '';
+  if (!adaptOn(st)) return '';
   const done = new Set();
-  return stageFoes(st).filter((f) => ADAPT[f.id]).map((f) => {
+  return stageFoes(st).filter((f) => ADAPT[f.id] && !(st.story === 4 && f.hiddenUntilActive)).map((f) => {
     const key = HINT_ALIAS[f.id] || f.id, man = BOSS_MANUAL[key];
     if (!man || done.has(key)) return ''; done.add(key);
     const text = man.map(([, t]) => `<b>${t}</b>`).join('、') + '。';   // 初めから全部読める(どの性格のことかは考察してもらう)
