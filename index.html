@@ -8823,6 +8823,7 @@ function openSettings() {
     <div class="srow"><div>効果音の音量</div><input type="range" id="sSeVol" min="0" max="100" value="${Math.round(FX.seVol * 100)}" aria-label="効果音の音量"></div>
     <div class="srow"><div>演出パターン<small>${FX_PATTERNS[FX.pattern].note}</small></div><div class="seg seg4">${Object.entries(FX_PATTERNS).map(([k, v]) => `<button data-pt="${k}" class="${FX.pattern === k ? 'on' : ''}">${v.name}</button>`).join('')}</div></div>
     <div class="srow"><div>先バレ<small>手を出した瞬間に赤く光ったら、じゃんけん勝ち確定</small></div>${sw('sSaki', FX.sakibare)}</div>
+    <div class="srow"><div>ドット絵のバトル画面<small>オフにすると、ドット絵の舞台が入る前のバトル画面で戦う</small></div>${sw('sDot', DOTX.want)}</div>
     <div class="srow"><div>効果をいつも表示<small>バトル中、お互いにかかっている強化・弱体・状態異常を、下の欄にいつも出す(上級者向け)</small></div>${sw('sSts', FX.stsAlways)}</div>
     <div class="srow"><div>演出を軽くする<small>カットインやガラスのぼかし・光のにじみを省く。動きが重い端末では自動でオンになる</small></div>${sw('sFxLow', FXQ.low)}</div>
     <div class="srow"><div>ホーム画面に追加<small>アイコンから1タップで開ける</small></div><button id="sA2hs">見る</button></div>
@@ -8830,6 +8831,7 @@ function openSettings() {
   $('sA2hs').onclick = () => { Sound.click(); openA2hs(); };
   document.querySelectorAll('#sheetBody [data-pt]').forEach((b) => { b.onclick = () => { FX.pattern = b.dataset.pt; try { localStorage.setItem('kokusen.pattern', FX.pattern); } catch (e) { /* 保存できなくても動く */ } openSettings(); }; });
   $('sSaki').onclick = () => { FX.sakibare = !FX.sakibare; saveOpt('kokusen.sakibare', FX.sakibare); openSettings(); };
+  $('sDot').onclick = () => { DOTX.want = !DOTX.want; saveOpt('kokusen.dotBattle', DOTX.want); openSettings(); if (S) { dotSync(); render(); fitBattle(true); } };
   $('sSts').onclick = () => { FX.stsAlways = !FX.stsAlways; saveOpt('kokusen.stsAlways', FX.stsAlways); openSettings(); if (S && DOTX.on) { dotSync(); fitBattle(true); } };
   $('sFxLow').onclick = () => { FXQ.set(!FXQ.low); FXQ.auto = false; saveOpt('kokusen.fxManual', true); openSettings(); };   // 自分で切り替えたら、それからは自動で変えない
   $('sBgm').onclick = () => { FX.bgm = !FX.bgm; saveOpt('kokusen.bgm', FX.bgm); applyOpts(); openSettings(); };
@@ -12761,7 +12763,7 @@ function dotIdOf(card, side) {
 const dotFxOf = (card, side) => { if (!card || side) return ''; const id = dotRaw(card); return !(DOT_SHEETS[id] || '').includes('b') && DOT_BACK_SUB[id] ? DOT_BACK_SUB[id].fx : ''; };
 function dotBind(i, c, did) { DOTX.bound[i] = c; DOTX.bdot[i] = did; DOTX.bfx[i] = dotFxOf(c, i); dotDb().embBind(i, c.ch, did, c, S.teams[i]); $(i ? 'dbImgF' : 'dbImgM').style.filter = DOTX.bfx[i]; }
 const DOTX = { hold: 0, bfx: ['', ''], want: false, on: false, bound: [null, null], bdot: [null, null], entering: [false, false], pend: null, db: null };
-DOTX.want = true;   // ver2.63〜 全員がドット絵バトル(切り替えはなくした。オーナー決定)
+DOTX.want = (() => { try { return localStorage.getItem('kokusen.dotBattle') !== '0'; } catch (e) { return true; } })();   // ドット絵バトル(はじめはオン)。設定の「バトル画面」で前の画面(ドット絵なし)に切り替えられる(kokusen.dotBattle)
 const dotDb = () => DOTX.db || (DOTX.db = DotBattle.on ? DotBattle : (DotBattle = makeDotBattle()));
 // 舞台を出してよいか:マスター・切り替えオン・ソロかCPU戦・場の2人ともドット絵がある
 function dotUsable(cs) {
