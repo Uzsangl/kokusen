@@ -7128,14 +7128,19 @@ async function rankFind() {
 }
 // ----- レート戦のボット:20秒相手が見つからないと、人のふりをしたボットと当たる -----
 // 人との対戦と同じ仕組み(BAN・交互のピック・手の印と明かし)にそのまま乗せるため、通信の窓口(PVP.room)をボット用に差し替える。
-// 打ち方は「ボス」(性格3つ)。デッキはガチ編成(META_DECKS)だけ。自分のレートが1600以上なら上位のデッキ(RATE_BOT_TOP)だけ。
+// 打ち方は「ボス」(性格3つ)。デッキはガチ編成(META_DECKS)だけ。自分のレートが1650以上なら上位のデッキ(RATE_BOT_TOP)だけ。
 // 上位は、環境デッキどうしの総当たり(手はでたらめ・各600戦)で平均勝率53%以上の6つ
-const RATE_STAMINA = 10, RATE_BOT_AFTER = 20000, RATE_BOT_TOPR = 1600;
-const RATE_BOT_TOP = ['零単カジ', '天眼ブレイカー', '零単レイ', 'ウツロあいこ', 'トモシコントロール', '連勝イサミ'];
+const RATE_STAMINA = 10, RATE_BOT_AFTER = 20000, RATE_BOT_TOPR = 1650;
+// レート1650以上のボットのデッキ(四章公開後の総当たりの上位7つ。ゼノ二段構え・零単カジは環境デッキと同じ顔ぶれ)
+const RATE_BOT_TOP = [
+  ['エモメビ継矢', ['q_emo', 'st_tsuru_mob', 'st_haya']], ['零単カジ', ['q_rizu', 'st_kaji_mukae', 'st_rei_sugao']], ['ナガレ継矢', ['g_y4', 'q_emo', 'st_haya']],
+  ['イサミ継矢', ['q_emo', 'k_isami', 'st_haya']], ['エモツナギメビウス', ['q_emo', 'g_a3a', 'st_mobius']], ['ゼノ二段構え', ['q_emo', 'g_a3a', 'p_xeno_adapt']],
+  ['リズカガミ素顔', ['q_rizu', 'g_z4', 'st_rei_sugao']],
+];
 const RB = { on: false, real: null, id: '', name: '', foeR: 0 };
 function rateBotDeck() {
   const top = ACC.profile && ACC.profile.rating >= RATE_BOT_TOPR;
-  const list = META_DECKS.filter(([n, ids]) => (!top || RATE_BOT_TOP.includes(n)) && ids.every((id) => charById(id)) && !teamNg(ids, 'advance'));
+  const list = (top ? RATE_BOT_TOP : META_DECKS).filter(([, ids]) => ids.every((id) => charById(id)) && !teamNg(ids, 'advance'));
   const [name, ids] = pickOne(list);
   return { name, ids: ids.slice() };
 }
@@ -7144,6 +7149,8 @@ function rateBotDeck() {
 const RATE_BOT_BAN = {
   零単レイ: 'k_utsuro', 恐れヘイト: 'st_kaji_mukae', アグロフルパワー: 'g_a4', 鏡カウンター: 'g_a4', セツナバンプ: 'k_utsuro', 錨単カジ: 'k_isami',
   ゼノ二段構え: 'g_a4', 連勝イサミ: 'st_kaji_mukae', ウツロあいこ: 'g_a4', トモシコントロール: 'rei', 仮面ワンショット: 'st_kaji_mukae', 天眼ブレイカー: 'st_kaji_mukae', 零単カジ: 'rei',
+  // レート1650以上のデッキ(12パーティの総当たりで、そのキャラが入ったデッキに一番勝率が低いキャラ)
+  エモメビ継矢: 'st_kaji_mukae', ナガレ継矢: 'st_tsuru_mob', イサミ継矢: 'st_tsuru_mob', エモツナギメビウス: 'g_y4', リズカガミ素顔: 'g_a4',
 };
 // ボットのデッキのキャラがBANされたときの代わり(席はそのまま。左から順に、使えるものを入れる)。
 // 環境デッキどうしの総当たり(手はでたらめ・各組み合わせ約1800戦・レート戦と同じ★4以上1体までのルール)で、代わりに入れて勝率が高かった上位3体。
@@ -7162,6 +7169,12 @@ const RATE_BOT_SUB = {
   仮面ワンショット: { g_z5: ['k_isami', 'g_y4', 'p_xeno_adapt'], g_a3a: ['q_emo', 'q_kasane', 'mio'], st_rei_sugao: ['k_hare', 'q_kasane', 'q_emo'] },   // ゼノ【仮面】・ツナギ・レイ・素顔(ツナギ・素顔の代わりは総当たりではなく、ほかのデッキの表から)
   天眼ブレイカー: { p_tsuru_ten: ['k_isami', 'g_y4', 'p_xeno_adapt'], k_hare: ['g_y3b', 'g_y3c', 'haya'], q_emo: ['g_y3b', 'haya', 'g_y3a'] },
   零単カジ: { q_rizu: ['rei', 'st_moto_hakai', 'uro'], st_kaji_mukae: ['g_z4', 'p_xeno_adapt', 'g_z5'], st_rei_sugao: ['st_hajime_yura', 'uro', 'rei'] },
+  // レート1650以上のデッキ(上位7デッキを相手に、代わりに入れて勝率が高かった上位3体)
+  エモメビ継矢: { q_emo: ['mio', 'st_rei_sugao', 'g_y3a'], st_tsuru_mob: ['g_y4', 'k_isami', 'p_xeno_adapt'], st_haya: ['g_y3c', 'st_zeno_saka', 'st_rei_sugao'] },
+  ナガレ継矢: { g_y4: ['st_tsuru_mob', 'st_mobius', 'st_kaji_ima'], q_emo: ['moto', 'st_zeno_saka', 'g_y3c'], st_haya: ['tomari', 'g_y3b', 'k_yuragi'] },
+  イサミ継矢: { q_emo: ['st_rei_sugao', 'g_a3c', 'yugake'], k_isami: ['p_xeno_adapt', 'p_tsuru_ten', 'g_y4'], st_haya: ['g_y3c', 'yajiri', 'haya'] },
+  エモツナギメビウス: { q_emo: ['st_haya', 'mio', 'st_zeno_musu'], g_a3a: ['st_haya', 'mio', 'rei'], st_mobius: ['st_tsuru_mob', 'g_a4', 'p_xeno_adapt'] },
+  リズカガミ素顔: { q_rizu: ['q_kasane', 'uro', 'q_emo'], g_z4: ['st_kaji_mukae', 'p_xeno_adapt', 'st_kaji_ima'], st_rei_sugao: ['rei', 'st_hajime_yura', 'uro'] },
 };
 // BANが決まったあとの、ボットのデッキ(BANされた席だけ RATE_BOT_SUB の代わりにする)
 function rateBotEff(name, deck) {
@@ -7180,7 +7193,7 @@ function rankBotStart() {
 }
 function makeBotRoom() {
   const mine = {}, foe = {};
-  const metaIds = [...new Set(META_DECKS.flatMap(([, ids]) => ids))];
+  const metaIds = [...new Set([...META_DECKS, ...RATE_BOT_TOP].flatMap(([, ids]) => ids))];
   const dk = rateBotDeck(), bot = { deck: dk.ids, deckName: dk.name, kinds: shuffled(BOSS_KINDS).slice(0, 3), banSalt: rnd(), teamSalt: rnd(), picks: [], ban: null, ds: -1, hand: null, busy: false, timer: 0 };
   RB.id = 'bot-' + rnd().slice(0, 12); RB.name = botName(); RB.foeR = 0;
   const secs = (a, b) => Math.round((a + Math.random() * (b - a)) * 1000);
