@@ -129,6 +129,20 @@
   #select #pvpTop button { padding: 18px 10px 14px; font-size: 1.35rem; font-weight: 900; letter-spacing: .12em; white-space: normal; border: 2px solid var(--accent); border-radius: 16px; }
   #select #pvpTop button small { display: block; margin-top: 6px; font-size: .78rem; font-weight: 400; letter-spacing: 0; color: var(--muted, #9aa3c7); }
   #select #pvpTop button.picked { box-shadow: 0 0 16px #f5c45166; }
+  /* フリー戦・レート戦を選んだあと:大きな「始める」だけ(レート戦はレートの札も) */
+  #pvpLobby { display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 48px 0 28px; }
+  #pvpLobby.hidden { display: none; }
+  #pvpGo { width: 100%; padding: 22px 10px; font-size: 1.7rem; font-weight: 900; letter-spacing: .3em; border: 2px solid var(--accent); border-radius: 18px; background: linear-gradient(180deg, #2a2f5e, #161a3a); color: #fff; box-shadow: 0 0 18px #f5c45144; }
+  #pvpGo:disabled { opacity: .5; }
+  #pvpGo.stop { font-size: 1.2rem; letter-spacing: .08em; }
+  #pvpRate { min-width: 60%; border: 2px solid var(--accent); border-radius: 14px; overflow: hidden; text-align: center; background: #0e1230; }
+  #pvpRate.hidden, #pvpCodeBox.hidden, #pvpSpec.hidden { display: none; }
+  #pvpCodeBox { min-width: 70%; border: 2px solid var(--accent); border-radius: 14px; overflow: hidden; text-align: center; background: #0e1230; }
+  #pvpCodeBox b { display: block; padding: 6px; background: linear-gradient(180deg, #c9a43a, #8a6d1e); color: #1a1405; letter-spacing: .2em; }
+  #select #pvpCodeBox input { width: 100%; box-sizing: border-box; padding: 12px 8px; border: 0; background: transparent; color: #ffe08a; font-size: 32px !important; font-weight: 900; text-align: center; letter-spacing: .15em; outline: none; }
+  #pvpSpec { padding: 8px 22px; font-size: .9rem; }
+  #pvpRate b { display: block; padding: 6px; background: linear-gradient(180deg, #c9a43a, #8a6d1e); color: #1a1405; letter-spacing: .2em; }
+  #pvpRate span { display: block; padding: 10px 0 12px; font-size: 2.4rem; font-weight: 900; color: #ffe08a; }
   .levels button.picked { border-color: var(--accent); border-width: 2px; box-shadow: 0 0 12px #f5c45144; font-weight: 700; }
   .chars { display: grid; gap: 8px; }
   /* キャラ選択は2段階:相手を決める(menu)→ キャラを選ぶ(pick) */
@@ -1439,6 +1453,7 @@
     </div>
     <div id="netOpts" class="hidden">
       <div class="levels" id="pvpTop"><button data-t="random">フリー戦<small>ランダムな相手と1本勝負。レートは動かない</small></button><button data-t="rated">レート戦<small>レートの近い相手と。BANあり(ログインが必要)</small></button><button data-t="private">部屋へ<small>合言葉を決めて、友だちと</small></button></div>
+      <div id="pvpLobby" class="hidden"><button id="pvpGo">始める</button><div id="pvpRate" class="hidden"><b>レート</b><span id="pvpRateN"></span></div><div id="pvpCodeBox" class="hidden"><b>合言葉</b><input id="pvpCode" inputmode="numeric" maxlength="12" placeholder="例:1234" autocomplete="off"></div><button id="pvpSpec" class="hidden">観戦する</button></div>
       <div class="levels hidden" id="pvpKinds" style="grid-template-columns:1fr 1fr"><button data-k="rated">レート戦</button><button data-k="random">フリー戦</button></div>
       <p class="sub" id="pvpKindNote"></p>
       <div class="roomrow">
@@ -7703,9 +7718,9 @@ function renderMode() {
   $('soloOpts').classList.toggle('hidden', MODE !== 'solo');
   $('netOpts').classList.toggle('hidden', MODE !== 'pvp');
   if (PVP.on && !PVP.room) pvpStatus('この画面では、オンライン対人は使えません。公開サイト版(https://kokusen.org/)を、二人とも開いてください。');
-  else if (PVP.on && PVP.phase === 'idle' && PVP.kind === 'rated' && ACC.profile) { if (!RANK.searching) pvpStatus(PVP.topPicked ? '「対戦相手を探す」を押すと、レートの近い相手を探します。' : ''); }
-  else if (PVP.on && PVP.phase === 'idle' && PVP.kind === 'random') { if (!RND.searching) pvpStatus(PVP.room && !PVP.room.direct ? 'この画面では、フリー戦(ランダムマッチ)は使えません。プラベをお使いください。' : PVP.topPicked ? '「対戦相手を探す」を押すと、ランダムな相手を自動で探します。' : ''); }
-  else if (PVP.on && PVP.phase === 'idle') pvpStatus(PVP.topPicked ? '相手と決めた合言葉を入れて、「部屋に入る」を押してください。対戦を見るだけなら「観戦する」。' : '');
+  else if (PVP.on && PVP.phase === 'idle' && PVP.kind === 'rated' && ACC.profile) { if (!RANK.searching) pvpStatus(PVP.topPicked ? '「始める」を押すと、レートの近い相手を探します。' : ''); }
+  else if (PVP.on && PVP.phase === 'idle' && PVP.kind === 'random') { if (!RND.searching) pvpStatus(PVP.room && !PVP.room.direct ? 'この画面では、フリー戦(ランダムマッチ)は使えません。プラベをお使いください。' : PVP.topPicked ? '「始める」を押すと、ランダムな相手を自動で探します。' : ''); }
+  else if (PVP.on && PVP.phase === 'idle') pvpStatus(PVP.topPicked ? '相手と決めた合言葉を入れて、「始める」を押してください。対戦を見るだけなら「観戦する」。' : '');
   $('roomCode').disabled = $('joinRoom').disabled = !PVP.room || PVP.phase !== 'idle';
   $('specRoom').disabled = !PVP.room || PVP.phase !== 'idle';
   // レート戦はログインが必要。部屋に入ったあとは変えられない
@@ -7714,20 +7729,33 @@ function renderMode() {
   const top = kindNow === 'free' ? 'private' : kindNow;   // 入り口の3つ:フリー戦(random)・レート戦(rated)・部屋へ(private=free)
   [...$('pvpTop').children].forEach((b) => { b.classList.toggle('picked', PVP.topPicked && b.dataset.t === top); b.disabled = PVP.phase !== 'idle' || (b.dataset.t === 'rated' && !ACC.profile); });
   $('pvpKinds').classList.add('hidden');   // 2段目はもう使わない(入り口の3つにまとめた)
+  // フリー戦・レート戦を選んだあとは、3つのボタンの代わりに大きな「始める」(レート戦はレートの札も)
+  const lobbyOn = !!(PVP.topPicked && PVP.lobby && PVP.phase === 'idle');
+  $('pvpTop').classList.toggle('hidden', lobbyOn);
+  $('pvpLobby').classList.toggle('hidden', !lobbyOn);
+  if (lobbyOn) {
+    const srch = PVP.lobby === 'rated' ? RANK.searching : RND.searching;
+    $('pvpGo').textContent = srch ? '探すのをやめる' : '始める'; $('pvpGo').classList.toggle('stop', !!srch);
+    $('pvpGo').disabled = !PVP.room || (PVP.lobby === 'random' && !PVP.room.direct) || (PVP.lobby === 'rated' && !ACC.profile);
+    $('pvpRate').classList.toggle('hidden', PVP.lobby !== 'rated' || !ACC.profile);
+    $('pvpCodeBox').classList.toggle('hidden', PVP.lobby !== 'private');   // 部屋へ:レートの札の場所に合言葉
+    $('pvpSpec').classList.toggle('hidden', PVP.lobby !== 'private' || (!!PVP.room && !PVP.room.spectate));
+    $('pvpRateN').textContent = ACC.profile ? Math.round(ACC.profile.rating || 0) : '';
+  }
   [...$('pvpKinds').children].forEach((b) => {
     b.classList.toggle('picked', b.dataset.k === kindNow);
     b.disabled = PVP.phase !== 'idle' || (b.dataset.k === 'rated' && !ACC.profile);
   });
   // ランク戦は合言葉ではなく、自動で相手を探す
   const ranked = kindNow === 'rated', auto = ranked || kindNow === 'random';   // ランク・フリーは合言葉ではなく、自動で相手を探す
-  ['roomCode', 'joinRoom'].forEach((id) => $(id).classList.toggle('hidden', auto || !PVP.topPicked));
-  $('rankFind').classList.toggle('hidden', !auto || PVP.phase !== 'idle' || !PVP.topPicked);
+  ['roomCode', 'joinRoom'].forEach((id) => $(id).classList.toggle('hidden', auto || !PVP.topPicked || lobbyOn));   // 部屋への「始める」の画面では、合言葉は札の中
+  $('rankFind').classList.toggle('hidden', !auto || PVP.phase !== 'idle' || !PVP.topPicked || !!PVP.lobby);   // 「始める」の画面では #pvpGo が代わり
   $('rankFind').disabled = !PVP.room || (kindNow === 'random' && !PVP.room.direct);
   $('rankFind').textContent = (ranked ? RANK.searching : RND.searching) ? '探すのをやめる' : '対戦相手を探す';
   $('pvpKindNote').textContent = kindNow === 'rated' ? `ランク戦:レートの近い相手と自動で当たる1本勝負(アドバンス)。お互いにBANを1体ずつ出してから(BANしたキャラはお互いに使えない)、交互にキャラを1体ずつ選ぶ(相手と同じキャラを選んでもよい・持っているキャラだけ・★4以上は1体まで)。くわしくはルールブックの「ランク戦」。勝ち負けでレートが動く(勝つと+1のボーナス)。${SHARD_NAME}は勝ち30・負け0。`
     : `${kindNow === 'random' ? 'フリー戦:ランダムな相手と自動で当たる1本勝負(アドバンス)。' : 'プラベ:相手と決めた合言葉で部屋に入る1本勝負。'}レートは動きません。ログインなしでも遊べます。${SHARD_NAME}は勝ち20・負け5(リタイアの負けは0)。フリーとプラベ合わせて1日${FREE_SHARD_CAP}個まで(今日 ${freeShardGot()}/${FREE_SHARD_CAP})。${ACC.profile ? '' : '(レート戦はログインすると選べます)'}`;
-  $('specRoom').classList.toggle('hidden', auto || !PVP.topPicked || (!!PVP.room && !PVP.room.spectate));
-  $('pvpKindNote').classList.toggle('hidden', !PVP.topPicked);   // 観戦は、端末どうしを直接つなぐ方式のときだけ
+  $('specRoom').classList.toggle('hidden', auto || !PVP.topPicked || lobbyOn || (!!PVP.room && !PVP.room.spectate));
+  $('pvpKindNote').classList.toggle('hidden', !PVP.topPicked || !!(PVP.lobby && PVP.phase === 'idle'));   // 観戦は、端末どうしを直接つなぐ方式のときだけ
   $('leaveRoom').classList.toggle('hidden', PVP.phase === 'idle');
   renderSelect();
 }
@@ -8250,6 +8278,7 @@ function pageTitle(panel) {
   if (panel.id === 'soloHub') return 'ひとりで';
   const FMT = { basic: 'ベーシック', advance: 'アドバンス', quest: '降臨', story: '物語(仮)', chapters: 'ストーリー', ch2: '第二章' };
   if (panel.id === 'groupHub') return groupFmt === 'basic' ? ['ストーリー', '第一章'] : groupFmt === 'ch2' ? ['ストーリー', '第二章'] : groupFmt === 'ch3' ? ['ストーリー', '第三章'] : groupFmt === 'ch4' ? ['ストーリー', '第四章'] : ['ソロ', FMT[groupFmt] || 'ソロ'];
+  if (MODE === 'pvp' && PVP.lobby && PVP.phase === 'idle') return ['だれかと', PVP.lobby === 'rated' ? 'レート戦' : PVP.lobby === 'private' ? '部屋へ' : 'フリー戦'];
   if (MODE === 'pvp' || BOT.on) return 'だれかと';
   if (MODE === 'cpu') return 'CPU戦';
   if (krSel()) return ['ひとりで', 'スコアアタック'];
@@ -8583,7 +8612,7 @@ function openMode(m) {
   if (PVP.spec) specStop(); else if (PVP.on && m !== 'pvp' && PVP.phase !== 'idle') pvpLeave();
   if (m !== 'pvp') { rankCancel(); rndCancel(); }
   MODE = m; PVP.on = m === 'pvp';
-  if (m === 'pvp' && PVP.phase === 'idle' && !RND.searching && !RANK.searching) PVP.topPicked = false;   // 対人:まず「フリー戦・レート戦・部屋へ」から選ぶ
+  if (m === 'pvp' && PVP.phase === 'idle' && !RND.searching && !RANK.searching) { PVP.topPicked = false; PVP.lobby = null; }   // 対人:まず「フリー戦・レート戦・部屋へ」から選ぶ
   BOT.on = false;
   $('hub').classList.add('hidden'); $('select').classList.remove('hidden');
   window.scrollTo(0, 0);
@@ -8982,7 +9011,7 @@ const RULEBOOK = {
     <table class="rbt">${['prey', 'rewind', 'sight', 'rage', 'bias', 'hunt', 'bait'].map((k) => `<tr><td>${PERSONA_INFO[k][0]}</td><td>${PERSONA_INFO[k][1]}</td></tr>`).join('')}</table>
     <p class="rbnote">ソロではHPが減っていくことも、100ラリー判定もない</p>`,
   '対人': `<table class="rbt">
-      <tr><td>フリー戦</td><td>「対戦相手を探す」で自動で相手を探す</td></tr>
+      <tr><td>フリー戦</td><td>「始める」で自動で相手を探す</td></tr>
       <tr><td>レート戦</td><td>ログインして、レートが動く</td></tr>
       <tr><td>プラベ</td><td>合言葉で友だちと</td></tr>
     </table>
@@ -10852,7 +10881,7 @@ function renderSelHead() {
   $('toMenu').textContent = MODE === 'pvp' ? '◀ 部屋を出る' : '◀ 戻る';
   $('toPick').disabled = !canPick();
   $('toPick').classList.toggle('hidden', MODE === 'solo' && canPick());   // ソロはステージを押せばキャラ選択へ進むので、挑めないときの理由だけ出す
-  $('toPick').textContent = MODE === 'pvp' && !canPick() ? (PVP.phase === 'idle' ? (!PVP.topPicked ? '「フリー戦」「レート戦」「部屋へ」から選んでください' : PVP.kind === 'random' ? (RND.searching ? '相手が見つかるまでお待ちください' : '「対戦相手を探す」を押してください') : PVP.kind === 'rated' && ACC.profile ? (RANK.searching ? '相手が見つかるまでお待ちください' : '「対戦相手を探す」を押してください') : '合言葉で部屋に入ってください') : '相手を待っています…') : MODE === 'solo' && !canPick() ? (questSel() && !questOpen() ? `時間外(${questWhen()})` : corrOpen(STAGES.find((x) => x.id === SOLO.stage)) ? 'このステージは直接挑めません' : 'ひとつ前の段をクリアすると挑めます') : 'キャラを選ぶ ▶';
+  $('toPick').textContent = MODE === 'pvp' && !canPick() ? (PVP.phase === 'idle' ? (!PVP.topPicked ? '「フリー戦」「レート戦」「部屋へ」から選んでください' : PVP.kind === 'random' ? (RND.searching ? '相手が見つかるまでお待ちください' : '「始める」を押してください') : PVP.kind === 'rated' && ACC.profile ? (RANK.searching ? '相手が見つかるまでお待ちください' : '「始める」を押してください') : '合言葉で部屋に入ってください') : '相手を待っています…') : MODE === 'solo' && !canPick() ? (questSel() && !questOpen() ? `時間外(${questWhen()})` : corrOpen(STAGES.find((x) => x.id === SOLO.stage)) ? 'このステージは直接挑めません' : 'ひとつ前の段をクリアすると挑めます') : 'キャラを選ぶ ▶';
 }
 function renderSelect() {
   if (!$('select').dataset.step) $('select').dataset.step = selStep;
@@ -11499,6 +11528,7 @@ function init() {
     if (!$('hub').classList.contains('hidden')) showTitle(true);
     else if (!$('groupHub').classList.contains('hidden')) { if (groupFmt === 'basic' || groupFmt === 'ch2' || groupFmt === 'ch3' || groupFmt === 'ch4') showGroupHub('chapters'); else showSoloHub(); }
     else if (!$('soloHub').classList.contains('hidden')) { $('soloHub').classList.add('hidden'); $('hub').classList.remove('hidden'); window.scrollTo(0, 0); renderHub(); }
+    else if (MODE === 'pvp' && PVP.lobby && PVP.phase === 'idle' && $('select').dataset.step !== 'pick') { Sound.click(); rankCancel(); rndCancel(); PVP.lobby = null; PVP.topPicked = false; renderMode(); mountTop($('select')); }   // 「始める」の画面 → 3つのボタンへ
     else backToHub();
   };
   $('hubSolo').onclick = () => { Sound.click(); showSoloHub(); };
@@ -11620,12 +11650,16 @@ function init() {
   $('rankFind').onclick = () => { Sound.click(); if (PVP.kind === 'random') { if (RND.searching) rndCancel(); else rndFind(); } else if (RANK.searching) rankCancel(); else rankFind(); };
   [...$('pvpTop').children].forEach((b) => { b.onclick = () => { if (b.disabled) return;
     const t = b.dataset.t, same = PVP.topPicked && (t === 'private' ? PVP.kind === 'free' : PVP.kind === t);
-    if (same && t !== 'private' && (RANK.searching || RND.searching)) return;   // 探しているあいだに同じボタン:そのまま
     PVP.topPicked = true; rankCancel(); rndCancel();
     PVP.kind = t === 'private' ? 'free' : t; try { localStorage.setItem('kokusen.pvpKind', PVP.kind); } catch (e) { /* 保存できなくても動く */ }
-    Sound.click(); renderMode();
-    if (t !== 'private' && !$('rankFind').disabled) $('rankFind').click();   // フリー戦・レート戦:押したらすぐ相手を探す
+    PVP.lobby = t;   // フリー戦・レート戦・部屋へ:「始める」の画面へ
+    Sound.click(); renderMode(); mountTop($('select'));
   }; });
+  $('pvpGo').onclick = () => { if ($('pvpGo').disabled) return;   // 始める/探すのをやめる
+    if (PVP.lobby === 'private') { $('roomCode').value = $('pvpCode').value.trim(); Sound.click(); pvpJoin(); renderMode(); return; }   // 部屋へ:合言葉で部屋に入る
+    $('rankFind').onclick(); };
+  $('pvpSpec').onclick = () => { $('roomCode').value = $('pvpCode').value.trim(); specStart(); };
+  $('pvpCode').onkeydown = (e) => { if (e.key === 'Enter') $('pvpGo').onclick(); };
   [...$('pvpKinds').children].forEach((b) => { b.onclick = () => { if (b.disabled) return; if (b.dataset.k !== 'rated') rankCancel(); if (b.dataset.k !== 'random') rndCancel(); PVP.kind = b.dataset.k; try { localStorage.setItem('kokusen.pvpKind', PVP.kind); } catch (e) { /* 保存できなくても動く */ } Sound.click(); renderMode(); }; });
   try { const k = localStorage.getItem('kokusen.pvpKind'); if (k === 'rated' || k === 'free' || k === 'random') PVP.kind = k; } catch (e) { /* 読めなければフリー戦 */ }
   $('toPick').onclick = () => { if (canPick()) { Sound.click(); setStep('pick'); } };
