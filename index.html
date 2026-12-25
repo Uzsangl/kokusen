@@ -1323,9 +1323,9 @@
   /* 横長の選択ボタンは2種類の大きさに統一して、上に詰める(下は空いてよい):大きいボタン(メニュー・陣営・回廊・降臨)80px、ステージの行52px */
   #hub .hubbig, #soloHub .hubbig, #groupHub .hubbig { flex: 0 0 auto; justify-content: flex-start; }
   #hub .hubbig button, #soloHub .hubbig button, #groupHub .hubbig button, #groupHub.gq .hubbig button { flex: 0 0 auto; height: 80px; min-height: 80px; max-height: none; }
-  /* メニューだけ:ひとりで・だれかと の2つが空いた高さを分け合う(大きな空きを残さない。オーナー決定) */
+  /* メニューだけ:空いた高さは、ボタンの上下の隙間で均等に分ける(大きな空きを残さない・ボタンの大きさは変えない。オーナー決定) */
   section#hub .hubbig { flex: 1 1 auto; justify-content: space-evenly; }
-  section#hub .hubbig button { flex: 1 1 0; height: auto; min-height: 96px; max-height: 210px; }
+  section#hub .hubbig button { flex: 0 0 auto; height: 110px; min-height: 110px; max-height: none; }   /* ボタンの大きさは決まった高さ。空いた高さは隙間で分ける(space-evenly) */
   .stages.vlist button { min-height: 52px; padding-right: 72px; grid-template-columns: 52px auto 1fr; gap: 8px; line-height: 1.25; font-size: .86rem; }   /* 右端の i とクリアの ✓ のぶんは、文字を置かない(どの行も同じ位置で折り返す) */
   .stages.vlist button.cleared::after { right: 48px; }
   /* 横長のボタンの紺:下に行くほど暗くする(ノイズはなし) */
@@ -1410,7 +1410,7 @@
       <button id="hubChars"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-3.3 0-5.5 2.4-5.5 5.6 0 3.4 2.4 6.4 5.5 6.4s5.5-3 5.5-6.4C17.5 5.4 15.3 3 12 3z"/><path d="M9.3 9.2h1.6M13.1 9.2h1.6M12 15v6M7 21h10"/></svg></b><span>キャラ一覧</span></button>
       <button id="hubRule"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C9.8 5 7 4.6 3.5 5v13.5c3.5-.4 6.3 0 8.5 1.5 2.2-1.5 5-1.9 8.5-1.5V5c-3.5-.4-6.3 0-8.5 1.5z"/><path d="M12 6.5V20"/></svg></b><span>ルールブック</span></button>
       <button id="hubDaily"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3h11M6.5 21h11M7.5 3c0 4.5 4.5 5.5 4.5 9s-4.5 4.5-4.5 9M16.5 3c0 4.5-4.5 5.5-4.5 9s4.5 4.5 4.5 9"/><path d="M9.5 18.5h5"/></svg></b><span>デイリー</span></button>
-      <button id="hubGacha"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.5h12l3 4.5-9 11-9-11z"/><path d="M3 9h18M9 4.5 12 20M15 4.5 12 20M9 4.5 7.5 9M15 4.5l1.5 4.5"/></svg></b><span>ガチャ</span></button>
+      <button id="hubGacha"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><text x="12" y="16.6" text-anchor="middle" font-size="11.5" font-weight="900" fill="currentColor" stroke="none" font-family="'Zen Kaku Gothic New', 'Hiragino Sans', 'Noto Sans JP', sans-serif">刻</text></svg></b><span>ガチャ</span></button>
     </div>
   </section>
 
