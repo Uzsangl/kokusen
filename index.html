@@ -8531,7 +8531,7 @@ function showGroupHub(f) {
   const named = f === 'advance' || f === 'quest' || f === 'story';   // 回廊・降臨は名前と説明、陣営は陣営の名前と説明
   const named2 = named || f === 'chapters' || f === 'ch2';
   const lockOf = (g) => (f === 'chapters' ? !chapterOpen(g) : f === 'ch2' ? !groupOpen(g) : false);
-  $('groupBtns').innerHTML = SOLO_GROUPS[f].map((g) => `<button data-g="${g[0]}"${lockOf(g[0]) ? ' class="glock"' : ''}>${lockOf(g[0]) ? '🔒 ' : ''}${named2 ? g[1] : g[0]}<small>${f === 'chapters' && lockOf(g[0]) && ['2', '3', '4'].includes(g[0]) ? chapterLockText(g[0]) : named2 ? g[2] : g[1]}</small></button>`).join('');
+  $('groupBtns').innerHTML = SOLO_GROUPS[f].filter((g) => !(f === 'quest' && g[0] === 'kasane' && !coopOn())).map((g) => `<button data-g="${g[0]}"${lockOf(g[0]) ? ' class="glock"' : ''}>${lockOf(g[0]) ? '🔒 ' : ''}${named2 ? g[1] : g[0]}<small>${f === 'chapters' && lockOf(g[0]) && ['2', '3', '4'].includes(g[0]) ? chapterLockText(g[0]) : named2 ? g[2] : g[1]}</small></button>`).join('');
   $('groupBtns').querySelectorAll('button').forEach((b) => addFace(b, 'g:' + b.dataset.g));
   groupTags();
   $('groupBtns').querySelectorAll('button').forEach((b) => { b.onclick = () => { Sound.click(); if (f === 'quest' && b.dataset.g === 'kasane') { coopOpen(); return; }
@@ -9547,7 +9547,7 @@ function soloUnlocked(r) { if (r && Array.isArray(r.unlocked) && r.unlocked.leng
 const unlockHas = (id) => (UNL.ready ? UNL.ids.includes(id) : myTitles().includes(id));
 const charUnlocked = (ch) => IS_MASTER || (ch.gacha ? gachaOwned(ch.id) > 0 : !ch.unlock || unlockHas(ch.unlock));
 // 解放キャラの条件の書き方(隠し称号は、解放するまで名前を伏せる)
-const unlockText = (ch) => { if (ch.howGet) return ch.howGet; if (ch.gacha) return 'ガチャで手に入れると使える(ログインが必要)'; if (ch.unlock === 'kasane') return '共闘降臨★4で勝つと25%で仲間になる(ログインが必要)'; if (ch.unlock === 'xeno_adapt') return '共闘降臨★5で勝つと確定で仲間になる。刻の回廊★5「巻き戻らぬ刻」のあと、まれに続けてソロで挑めて、勝つと50%で仲間になる(ログインが必要)'; const t = titleOf(ch.unlock); if (!t) return '降臨で仲間にすると使える(ログインが必要)'; return `称号「${t.hidden ? '？？？' : t.name}」${t.hidden ? '(隠し称号)' : ''}を解放すると使える(ログインが必要)`; };
+const unlockText = (ch) => { if (ch.howGet) return ch.howGet; if (ch.gacha) return 'ガチャで手に入れると使える(ログインが必要)'; if (ch.unlock === 'kasane') return '獲得イベントを準備中(共闘降臨は終わりました)'; if (ch.unlock === 'xeno_adapt') return '刻の回廊★5「巻き戻らぬ刻」のあと、まれに続けてソロで挑めて、勝つと50%で仲間になる(ログインが必要)'; const t = titleOf(ch.unlock); if (!t) return '降臨で仲間にすると使える(ログインが必要)'; return `称号「${t.hidden ? '？？？' : t.name}」${t.hidden ? '(隠し称号)' : ''}を解放すると使える(ログインが必要)`; };
 // 押す・長押しを分ける(長押し、またはパソコンの右クリックで詳細を出す)
 function bindPress(el, onTap, onLong) {
   let timer = null, long = false, sx = 0, sy = 0;
@@ -10552,6 +10552,7 @@ async function dailyIntro() {
 // ----- 共闘降臨の案内(タイトルで「刻む」を押してメニューに入ったとき、1日1回)。画像を左右に送れる。「挑む」で部屋の画面へ -----
 const COOP_ADS = [{ img: 'img/ad-kasane.webp', stage: 'mk5' }, { img: 'img/ad-xeno-adapt.webp', stage: 'mx5' }];
 function coopAd(force) {
+  if (!coopOn()) return;   // 共闘降臨はやめた
   const day = jstNow().toISOString().slice(0, 10);
   try { if (!force && localStorage.getItem('kokusen.coopAd') === day) return; localStorage.setItem('kokusen.coopAd', day); } catch (e) { /* 保存できなくても出す */ }
   if (verBusy() || document.getElementById('coopAd')) return;
@@ -11038,6 +11039,8 @@ function soloRewardOnce() {
 // 手を出すのは、前に出ているキャラの持ち主だけ。ほかの2人は「この手が来そう」を送れる。
 // ボスは、前に出ている人の手の記録だけを見て、その人の癖を読む(人ごとに読み直す)。
 // キャラの抽選(25%)は、ホストが部屋を開くときにサーバーで1回だけ引く。当たっていれば、勝った3人ともが受け取る。
+const COOP_ON = false;   // 共闘降臨はやめた(ver2.86〜。入り口と案内を出さない。仕組みは残してある。マスターは試せる)。カサネは別の獲得イベントを作る予定
+const coopOn = () => COOP_ON || IS_MASTER;
 const COOP_STAGES = ['mk5', 'mx5'], COOP_MAX = 3;   // ★4 カサネ / ★5 ゼノ【適応】。どちらで戦うかは部屋を開いた人が選ぶ
 const COOP = { stage: 'mk5', peer: null, conns: [], hostConn: null, host: false, code: '', me: '', players: [], ch: null, playing: false, start: null,
   n: 0, queue: {}, sent: -1, draining: false, afkT: 0, gone: new Set(), stamps: {}, note: '', sheet: false };
