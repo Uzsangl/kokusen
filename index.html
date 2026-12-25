@@ -7758,6 +7758,7 @@ function renderMode() {
   $('pvpKindNote').classList.toggle('hidden', !PVP.topPicked || !!(PVP.lobby && PVP.phase === 'idle'));   // 観戦は、端末どうしを直接つなぐ方式のときだけ
   $('leaveRoom').classList.toggle('hidden', PVP.phase === 'idle');
   renderSelect();
+  fitStages();
 }
 
 // ----- ソロモード -----
@@ -8248,7 +8249,7 @@ function fitStages() {
   [...$('stages').children, ...$('corrStages').children, ...$('questStages').children, ...$('krStages').children].forEach((b) => { b.style.minHeight = ''; b.style.height = ''; });
   const sel = $('select');
   sel.style.minHeight = '';
-  if (MODE !== 'solo' || (SOLO.group == null && !krSel() && !questSel()) || sel.classList.contains('hidden')) return;
+  if (sel.classList.contains('hidden') || sel.dataset.step === 'pick') return;   // 外枠の高さは、どの画面でも画面の下まで(中身の量で伸び縮みさせない。オーナー決定)
   const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;bottom:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden'; document.body.appendChild(pr);
   const safe = parseFloat(getComputedStyle(pr).paddingBottom) || 0; pr.remove();
   const top = sel.getBoundingClientRect().top + window.scrollY;
@@ -8271,6 +8272,7 @@ function mountTop(panel) {
   $('toTitle').textContent = panel.id === 'hub' ? '◀ タイトルへ' : '◀ もどる';
   renderAcct();
   fitHub(panel);
+  if (panel.id === 'select') requestAnimationFrame(fitStages);   // メニュー(だれかと・CPU戦・ステージ一覧)の外枠も画面の下まで
 }
 // いまの画面の名前(上のバナーに出す)
 function pageTitle(panel) {
