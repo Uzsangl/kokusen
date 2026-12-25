@@ -426,6 +426,12 @@
   /* 外枠は固定:入りきらないボタンの列は、外枠の中でスクロール */
   #hub, #soloHub, #groupHub { overflow: hidden; }
   #select:not([data-step="pick"]):not(.hidden) { overflow: hidden; display: flex; flex-direction: column; }
+  #select.pickfix:not(.hidden) { overflow: hidden; display: flex; flex-direction: column; }
+  #select.pickfix .selR { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; }
+  #select.pickfix .selR > * { flex: 0 0 auto; }
+  #select.pickfix #start { position: static; margin-top: 6px; }   /* 決めるボタンは、一覧の下にいつも見える(一覧に重ねない) */
+  #select.pickfix #pickNet { margin: 2px 0; }
+  #select.pickfix #charList { flex: 1 1 0; min-height: 96px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; align-content: start; padding-bottom: 4px; }
   #select:not([data-step="pick"]) .selL { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
   #hub .hubbig, #soloHub .hubbig, #groupHub .hubbig { min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
   section#hub .hubbig.ovf, section#soloHub .hubbig.ovf, section#groupHub .hubbig.ovf { justify-content: flex-start; }
@@ -8289,7 +8295,9 @@ function fitStages() {
   [...$('stages').children, ...$('corrStages').children, ...$('questStages').children, ...$('krStages').children].forEach((b) => { b.style.minHeight = ''; b.style.height = ''; });
   const sel = $('select');
   sel.style.minHeight = ''; sel.style.height = '';
-  if (sel.classList.contains('hidden') || sel.dataset.step === 'pick') return;   // 外枠の高さは、どの画面でも画面の下まで(中身の量で伸び縮みさせない。オーナー決定)
+  const pick = sel.dataset.step === 'pick', wide = matchMedia('(min-width: 1000px) and (min-height: 560px)').matches;
+  sel.classList.toggle('pickfix', pick && !wide);   // キャラ選択も外枠は固定:キャラの一覧だけ中でスクロール、決めるボタンは下に見えたまま(スマホの縦の画面だけ)
+  if (sel.classList.contains('hidden') || (pick && wide)) return;   // 外枠の高さは、どの画面でも画面の下まで(中身の量で伸び縮みさせない。オーナー決定)
   const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;bottom:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden'; document.body.appendChild(pr);
   const safe = parseFloat(getComputedStyle(pr).paddingBottom) || 0; pr.remove();
   const top = sel.getBoundingClientRect().top + window.scrollY;
@@ -10858,7 +10866,7 @@ function setStep(st) {
   window.scrollTo(0, 0);
   renderSelect();
   placeBanner();
-  fitStages();   // キャラ選択に入ったら外枠の高さの固定を外す(一覧が長いので)。メニューに戻ったら固定し直す
+  fitStages();   // 画面が替わったら、外枠の高さを決め直す(キャラ選択も固定。一覧だけ中でスクロール)
 }
 // ステージの ⓘ:押すと説明だけを出す(キャラ選択へは進まない)
 document.addEventListener('click', (e) => {
