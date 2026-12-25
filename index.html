@@ -1375,8 +1375,8 @@
 
   <section id="hub" class="panel hidden">
     <div class="hubbig">
-      <button id="hubSolo">ソロ<small>ステージ・刻の回廊・スコアアタック・降臨</small></button>
-      <button id="hubPvp">対人<small>オンライン対戦・プラベ</small></button>
+      <button id="hubSolo">ひとりで<small>ステージ・刻の回廊・スコアアタック・降臨</small></button>
+      <button id="hubPvp">だれかと<small>オンライン対戦・プラベ</small></button>
       <button id="hubGacha">ガチャ<small>新しいキャラを手に入れる</small></button>
     </div>
     <div class="hubsmall">
@@ -8242,15 +8242,15 @@ function mountTop(panel) {
 // いまの画面の名前(上のバナーに出す)
 function pageTitle(panel) {
   if (panel.id === 'hub') return ['タイトルへ', 'メニュー'];   // ◀ でタイトルへ
-  if (panel.id === 'soloHub') return 'ソロ';
+  if (panel.id === 'soloHub') return 'ひとりで';
   const FMT = { basic: 'ベーシック', advance: 'アドバンス', quest: '降臨', story: '物語(仮)', chapters: 'ストーリー', ch2: '第二章' };
   if (panel.id === 'groupHub') return groupFmt === 'basic' ? ['ストーリー', '第一章'] : groupFmt === 'ch2' ? ['ストーリー', '第二章'] : groupFmt === 'ch3' ? ['ストーリー', '第三章'] : groupFmt === 'ch4' ? ['ストーリー', '第四章'] : ['ソロ', FMT[groupFmt] || 'ソロ'];
-  if (MODE === 'pvp' || BOT.on) return '対人';
+  if (MODE === 'pvp' || BOT.on) return 'だれかと';
   if (MODE === 'cpu') return 'CPU戦';
-  if (krSel()) return ['ソロ', 'スコアアタック'];
+  if (krSel()) return ['ひとりで', 'スコアアタック'];
   const g = SOLO.group;
-  if (g == null) return 'ソロ';
-  if (challengeSel()) return ['ソロ', 'チャレンジ'];
+  if (g == null) return 'ひとりで';
+  if (challengeSel()) return ['ひとりで', 'チャレンジ'];
   if (storySel()) return String(g).startsWith('2:') ? ['第二章', (SOLO_GROUPS.ch2.find((x) => x[0] === g) || [, g])[1]] : ['ストーリー', `第${g === '3' ? '三' : '四'}章`];
   if (questSel()) return ['降臨', g === 'rizu' ? 'リズ降臨' : g === 'kasane' ? '共闘降臨' : 'エモ降臨'];
   return typeof g === 'number' ? ['アドバンス', CORRIDORS[g]] : ['ベーシック', g];
