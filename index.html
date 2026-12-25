@@ -1111,7 +1111,7 @@
   #title .tlogo { isolation: isolate; }
   #title .tlogo::before { content: ''; position: absolute; inset: -30% -22%; z-index: -1; pointer-events: none;
     background: radial-gradient(ellipse at 50% 50%, rgba(6, 6, 18, .92) 0%, rgba(6, 6, 18, .78) 40%, rgba(6, 6, 18, .35) 60%, transparent 74%); }
-  #title .tplay { margin-top: min(calc(100vw * 1.5 * .95 - 74px), 52vh); }
+  #title .tplay { margin-top: max(120px, calc(min(calc(100vw * 1.5 * .95 - 74px), 52vh) - var(--tfit, 0px))); }   /* --tfit:1画面に収めるために上へ詰める量(fitTitle) */
   @media (min-width: 1000px) and (min-height: 560px) {   /* 横長の画面:横長の絵(3人が横に並ぶ)を上に出し、ロゴは3人の顔より下に */
     .tkv img { max-height: 64vh; object-position: 50% 8%;
       -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%), linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); -webkit-mask-composite: source-in;
@@ -8242,7 +8242,18 @@ function showTitle(on) {
   document.body.classList.toggle('on-title', on);
   window.scrollTo(0, 0);
   if (on) renderTitleAcc(); else renderHub();
+  fitTitle();
 }
+// タイトルは1画面に収める(スクロールさせない。オーナー決定):はみ出すぶんだけ「刻む」から下を上に詰める
+function fitTitle() {
+  const t = $('title'); if (!t || t.classList.contains('hidden')) return;
+  t.style.setProperty('--tfit', '0px');
+  const pad = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
+  const over = Math.ceil(t.getBoundingClientRect().bottom + window.scrollY + pad - window.innerHeight);
+  if (over > 0) t.style.setProperty('--tfit', over + 'px');
+}
+window.addEventListener('resize', () => requestAnimationFrame(fitTitle));
+{ const f0 = renderTitleAcc; renderTitleAcc = function () { f0.apply(this, arguments); requestAnimationFrame(fitTitle); }; }   // アカウントの札の高さが変わったら、収め直す
 // プレイを押したあとの画面(ハブ)。ソロ・対人・CPU戦を選ぶと、いつものメニューへ
 function renderHub() {
   mountTop($('hub'));
