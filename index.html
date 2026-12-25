@@ -705,7 +705,12 @@
   #hub, #soloHub, #groupHub { display: flex; flex-direction: column; margin-bottom: 0; }
   #hub .hubbig, #soloHub .hubbig, #groupHub .hubbig { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
   #hub .hubbig button, #soloHub .hubbig button, #groupHub .hubbig button { flex: 1; max-height: 150px; }
-  #hub .hubsmall { margin-top: 16px; }
+  /* メニュー:ひとりで・だれかと の2つが空いた高さを分け合う(大きな空きを残さない)。丸いボタン5つ(CPU戦・キャラ一覧・ルールブック・デイリー・ガチャ)は下の端 */
+  #hub .hubbig { flex: 1; justify-content: space-evenly; gap: 24px; padding: 14px 0 6px; }
+  #hub .hubbig button { flex: 1 1 0; min-height: 110px; max-height: 230px; }
+  #hub .hubsmall { margin-top: 18px; margin-bottom: 8px; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+  #select #hub .hubsmall button b, #hub .hubsmall button b { width: 56px; height: 56px; padding: 13px; }
+  #hub .hubsmall button { font-size: .68rem; letter-spacing: 0; white-space: nowrap; }
   #groupHub .hubbig button { max-height: none; }   /* 陣営・回廊・降臨の選択:ボタンが少なくても線まで埋める */
   #soloHub .hubbig button, #groupHub .hubbig button { min-height: 72px; } #soloHub .hubbig, #groupHub .hubbig { gap: 10px; }   /* 画面の名前のバナーのぶん、4つ並びでも広告の線に収める */
   #groupHub.gq .hubbig { justify-content: flex-start; }   /* 降臨(エモ降臨・リズ降臨)だけ:細くして上に詰める(下は空いてよい) */
@@ -1318,6 +1323,9 @@
   /* 横長の選択ボタンは2種類の大きさに統一して、上に詰める(下は空いてよい):大きいボタン(メニュー・陣営・回廊・降臨)80px、ステージの行52px */
   #hub .hubbig, #soloHub .hubbig, #groupHub .hubbig { flex: 0 0 auto; justify-content: flex-start; }
   #hub .hubbig button, #soloHub .hubbig button, #groupHub .hubbig button, #groupHub.gq .hubbig button { flex: 0 0 auto; height: 80px; min-height: 80px; max-height: none; }
+  /* メニューだけ:ひとりで・だれかと の2つが空いた高さを分け合う(大きな空きを残さない。オーナー決定) */
+  section#hub .hubbig { flex: 1 1 auto; justify-content: space-evenly; }
+  section#hub .hubbig button { flex: 1 1 0; height: auto; min-height: 96px; max-height: 210px; }
   .stages.vlist button { min-height: 52px; padding-right: 72px; grid-template-columns: 52px auto 1fr; gap: 8px; line-height: 1.25; font-size: .86rem; }   /* 右端の i とクリアの ✓ のぶんは、文字を置かない(どの行も同じ位置で折り返す) */
   .stages.vlist button.cleared::after { right: 48px; }
   /* 横長のボタンの紺:下に行くほど暗くする(ノイズはなし) */
@@ -1396,13 +1404,13 @@
     <div class="hubbig">
       <button id="hubSolo">ひとりで<small>ステージ・刻の回廊・スコアアタック・降臨</small></button>
       <button id="hubPvp">だれかと<small>フリー戦・レート戦・部屋へ</small></button>
-      <button id="hubGacha">ガチャ<small>新しいキャラを手に入れる</small></button>
     </div>
     <div class="hubsmall">
       <button id="hubCpu"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="7.5" width="14" height="11" rx="2.5"/><path d="M12 7.5V4.5"/><circle cx="12" cy="3.5" r="1"/><circle cx="9.2" cy="12" r="1.3"/><circle cx="14.8" cy="12" r="1.3"/><path d="M9.5 15.5h5M3 11v4M21 11v4"/></svg></b><span>CPU戦</span></button>
       <button id="hubChars"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-3.3 0-5.5 2.4-5.5 5.6 0 3.4 2.4 6.4 5.5 6.4s5.5-3 5.5-6.4C17.5 5.4 15.3 3 12 3z"/><path d="M9.3 9.2h1.6M13.1 9.2h1.6M12 15v6M7 21h10"/></svg></b><span>キャラ一覧</span></button>
       <button id="hubRule"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C9.8 5 7 4.6 3.5 5v13.5c3.5-.4 6.3 0 8.5 1.5 2.2-1.5 5-1.9 8.5-1.5V5c-3.5-.4-6.3 0-8.5 1.5z"/><path d="M12 6.5V20"/></svg></b><span>ルールブック</span></button>
       <button id="hubDaily"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3h11M6.5 21h11M7.5 3c0 4.5 4.5 5.5 4.5 9s-4.5 4.5-4.5 9M16.5 3c0 4.5-4.5 5.5-4.5 9s4.5 4.5 4.5 9"/><path d="M9.5 18.5h5"/></svg></b><span>デイリー</span></button>
+      <button id="hubGacha"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.5h12l3 4.5-9 11-9-11z"/><path d="M3 9h18M9 4.5 12 20M15 4.5 12 20M9 4.5 7.5 9M15 4.5l1.5 4.5"/></svg></b><span>ガチャ</span></button>
     </div>
   </section>
 
@@ -11534,7 +11542,7 @@ function init() {
     else backToHub();
   };
   $('hubSolo').onclick = () => { Sound.click(); showSoloHub(); };
-  ['hubSolo', 'hubPvp', 'hubGacha'].forEach((id) => addFace($(id), id));
+  ['hubSolo', 'hubPvp'].forEach((id) => addFace($(id), id));   // ガチャは下の丸いボタンの列(顔の絵なし)
   document.querySelectorAll('#soloHub [data-sf]').forEach((b) => addFace(b, 'sf:' + b.dataset.sf));
   document.querySelectorAll('#soloHub [data-sf]').forEach((b) => { b.onclick = () => { Sound.click(); if (['basic', 'advance', 'quest', 'story'].includes(b.dataset.sf)) showGroupHub(b.dataset.sf === 'basic' ? 'chapters' : b.dataset.sf); else if (b.dataset.sf === 'challenge') openSolo('challenge', 'challenge'); else openSolo(b.dataset.sf); }; });
   $('hubPvp').onclick = () => { Sound.click(); openMode('pvp'); };
