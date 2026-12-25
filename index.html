@@ -423,6 +423,12 @@
   /* ===== ソロの地図 ===== */
   #groupHub.gmap #groupBtns { display: block; }
   #groupHub.gmap { overflow: hidden; }
+  /* 外枠は固定:入りきらないボタンの列は、外枠の中でスクロール */
+  #hub, #soloHub, #groupHub { overflow: hidden; }
+  #select:not([data-step="pick"]):not(.hidden) { overflow: hidden; display: flex; flex-direction: column; }
+  #select:not([data-step="pick"]) .selL { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  #hub .hubbig, #soloHub .hubbig, #groupHub .hubbig { min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  section#hub .hubbig.ovf, section#soloHub .hubbig.ovf, section#groupHub .hubbig.ovf { justify-content: flex-start; }
   #groupHub.gmap #groupBtns { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }   /* 地図は外枠の中だけでスクロール */
   .smap { width: 100%; max-width: 420px; margin: 0 auto; }
   .smhead { display: flex; align-items: center; justify-content: space-between; padding: 8px 4px 10px; border-bottom: 1px solid rgba(240,192,64,.4); }
@@ -917,6 +923,11 @@
   @keyframes gcPop { from { transform: scale(1.8); opacity: 0; filter: brightness(3); } }
   #gOk { min-width: 140px; }
   .tacc { margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; background: #0f1226dd; padding: 12px 14px; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
+  /* タイトルのアカウントの札は小さく(名前の行・レートの行・クリア数と称号とカケラの1行)。スタミナはタイトルには出さない(オーナー決定。メニューにはある) */
+  #title .tacc { padding: 8px 12px; } #title .tacc .cico.lg { width: 44px; height: 44px; }
+  #title .tacc .nm-top .nm { margin-left: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #title .tacc .tmeta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .72rem; }
+  #title .tacc2 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
   .tacc .nm { font-weight: 800; } .tacc .rate { color: var(--gold); font-weight: 900; }
   .tacc .meta { font-size: .75rem; color: var(--sub); margin-top: 2px; }
   .tacc button { padding: 6px 12px; border-radius: 14px; font-size: .8rem; }
@@ -4425,7 +4436,7 @@ const Sound = (() => {
   return {
     setOn(v) { on = v; if (master) master.gain.value = v ? LEVEL * FX.seVol : 0; },
     setVol() { if (master) master.gain.value = on ? LEVEL * FX.seVol : 0; },
-    hush(off) { if (!master) return; const t = ctx.currentTime, v = on ? LEVEL * FX.seVol : 0; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(off ? 0.0001 : v, t + (off ? 0.06 : 0.25)); },
+    hush(off, dur) { if (!master) return; const t = ctx.currentTime, v = on ? LEVEL * FX.seVol : 0; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(off ? 0.0001 : v, t + (off ? dur || 0.06 : 0.25)); },   // dur:下げるのにかける秒数
     wake: ac,
     // 背景で鳴り続ける時計
     tick(n) { tone(n % 2 ? 1500 : 1900, 0.025, { type: 'square', vol: 0.022 }); },
@@ -4831,7 +4842,7 @@ const Bgm = (() => {
     },
     stop() { want = false; Object.keys(src).forEach((n) => stopTrack(n)); buf.climax = null; buf.xeno = null; },
     // ページが裏に回る・閉じるとき:いきなり止めると「プツッ」と鳴るので、一瞬で音量を0に下げてから止める
-    hush(off) { if (!ctx) return; const t = ctx.currentTime; Object.values(gain).forEach((g) => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(off ? 0.0001 : level(), t + (off ? 0.06 : 0.25)); }); },
+    hush(off, dur) { if (!ctx) return; const t = ctx.currentTime; Object.values(gain).forEach((g) => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(off ? 0.0001 : level(), t + (off ? dur || 0.06 : 0.25)); }); },
     // 曲を切り替える(前の曲を小さくしながら、次の曲を頭から流す)
     switchTo(name) {
       if (name === now || missing[name]) return;
@@ -8269,18 +8280,21 @@ function fitHub(panel) {
   const safe = parseFloat(getComputedStyle(pr).paddingBottom) || 0; pr.remove();   // iPhoneの下端の余白
   const hh = Math.max(0, window.innerHeight - top - AD_RESERVE - safe);
   panel.style.minHeight = hh + 'px';
-  panel.style.height = panel.classList.contains('gmap') ? hh + 'px' : '';   // 地図:外枠は画面の高さで固定、中の地図だけスクロール(オーナー決定)
+  panel.style.height = hh + 'px';   // 外枠はどの画面も同じ高さで固定。入りきらない中身は、外枠の中だけスクロール(オーナー決定)
+  const big = panel.querySelector('.hubbig');
+  if (big) { big.classList.remove('ovf'); big.classList.toggle('ovf', big.scrollHeight > big.clientHeight + 1); }   // 入りきらないときは上から並べてスクロール(均等の隙間はやめる)
 }
 // 陣営・回廊のステージ一覧:ボタンの高さは決まった大きさ(上に詰める)。パネルの下の端だけ、ほかの画面と同じ線にそろえる(下は空いてよい)
 function fitStages() {
   [...$('stages').children, ...$('corrStages').children, ...$('questStages').children, ...$('krStages').children].forEach((b) => { b.style.minHeight = ''; b.style.height = ''; });
   const sel = $('select');
-  sel.style.minHeight = '';
+  sel.style.minHeight = ''; sel.style.height = '';
   if (sel.classList.contains('hidden') || sel.dataset.step === 'pick') return;   // 外枠の高さは、どの画面でも画面の下まで(中身の量で伸び縮みさせない。オーナー決定)
   const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;bottom:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden'; document.body.appendChild(pr);
   const safe = parseFloat(getComputedStyle(pr).paddingBottom) || 0; pr.remove();
   const top = sel.getBoundingClientRect().top + window.scrollY;
-  sel.style.minHeight = Math.max(0, window.innerHeight - top - AD_RESERVE - safe) + 'px';
+  const hh = Math.max(0, window.innerHeight - top - AD_RESERVE - safe);
+  sel.style.minHeight = hh + 'px'; sel.style.height = hh + 'px';   // 外枠は固定。入りきらない中身は .selL の中でスクロール
 }
 window.addEventListener('resize', () => { ['hub', 'soloHub', 'groupHub'].forEach((id) => { if (!$(id).classList.contains('hidden')) fitHub($(id)); }); fitStages(); });
 function mountTop(panel) {
@@ -8682,9 +8696,9 @@ function renderTitleAcc() {
   }
   const fav = favChar(p);
   const stages = STAGES.filter((x) => !x.rush && !x.kr && !x.lt && !x.chainOnly && !x.story);
-  el.innerHTML = `${fav ? iconHtml(fav, 'lg') : '<span style="font-size:28px">👤</span>'}<div><div class="nm-top">${lvTag(p.exp)}${titleTag(p.title)}</div><div class="nm">${escHtml(p.name)}</div>
-    <div><span class="rate">レート${p.rating}</span> <span style="font-size:.8rem;color:var(--sub)">(${p.wins}勝${p.losses}敗)</span></div>
-    <div class="meta">クリア ${stages.filter((x) => SOLO.cleared.includes(x.id)).length} / ${stages.length}ステージ${titleReady() ? ` ・ 称号 ${myTitles().length} / ${TITLES.length}` : ''} ・ ${SHARD_IC}${SHARD_NAME} ${shardCount()}</div>${stamChip()}</div>
+  el.innerHTML = `${fav ? iconHtml(fav, 'lg') : '<span style="font-size:28px">👤</span>'}<div><div class="nm-top">${lvTag(p.exp)}${titleTag(p.title)}<span class="nm">${escHtml(p.name)}</span></div>
+    <div class="tacc2"><span class="rate">レート${p.rating}</span> <span style="font-size:.75rem;color:var(--sub)">(${p.wins}勝${p.losses}敗)</span></div>
+    <div class="meta tmeta">クリア ${stages.filter((x) => SOLO.cleared.includes(x.id)).length}/${stages.length}${titleReady() ? ` ・ 称号 ${myTitles().length}/${TITLES.length}` : ''} ・ ${SHARD_IC}${shardCount()}</div></div>
     <button id="tAccBtn">アカウント</button>`;
   $('tAccBtn').onclick = () => accOpen();
 }
@@ -11628,7 +11642,9 @@ function init() {
   const audioCtx = () => Sound.wake();
   // 音を止めるときは、先に音量を0まで下げてから(いきなり止めると「プツッ」と鳴る)
   let quietT = 0;
-  const quiet = (c) => { Sound.hush(true); Bgm.hush(true); clearTimeout(quietT); quietT = setTimeout(() => { if (document.hidden) c.suspend().catch(() => {}); }, 90); };
+  // 画面を離れるときは、0.5秒かけて少しずつ消す(一気に下げると「ぷん」と鳴って気になる。オーナー決定)
+  const QUIET_SEC = 0.5;
+  const quiet = (c) => { Sound.hush(true, QUIET_SEC); Bgm.hush(true, QUIET_SEC); clearTimeout(quietT); quietT = setTimeout(() => { if (document.hidden) c.suspend().catch(() => {}); }, QUIET_SEC * 1000 + 80); };
   document.addEventListener('visibilitychange', () => {
     const c = audioCtx();
     if (!c) return;
