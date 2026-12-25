@@ -10858,6 +10858,7 @@ function setStep(st) {
   window.scrollTo(0, 0);
   renderSelect();
   placeBanner();
+  fitStages();   // キャラ選択に入ったら外枠の高さの固定を外す(一覧が長いので)。メニューに戻ったら固定し直す
 }
 // ステージの ⓘ:押すと説明だけを出す(キャラ選択へは進まない)
 document.addEventListener('click', (e) => {
