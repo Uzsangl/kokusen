@@ -422,6 +422,8 @@
 
   /* ===== ソロの地図 ===== */
   #groupHub.gmap #groupBtns { display: block; }
+  #groupHub.gmap { overflow: hidden; }
+  #groupHub.gmap #groupBtns { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }   /* 地図は外枠の中だけでスクロール */
   .smap { width: 100%; max-width: 420px; margin: 0 auto; }
   .smhead { display: flex; align-items: center; justify-content: space-between; padding: 8px 4px 10px; border-bottom: 1px solid rgba(240,192,64,.4); }
   .smhead b { font-size: 1.15rem; letter-spacing: .08em; } .smhead small { display: block; font-size: .7rem; color: var(--sub); }
@@ -1326,6 +1328,9 @@
   /* メニューだけ:空いた高さは、ボタンの上下の隙間で均等に分ける(大きな空きを残さない・ボタンの大きさは変えない。オーナー決定) */
   section#hub .hubbig { flex: 1 1 auto; justify-content: space-evenly; }
   section#hub .hubbig button { flex: 0 0 auto; height: 110px; min-height: 110px; max-height: none; }   /* ボタンの大きさは決まった高さ。空いた高さは隙間で分ける(space-evenly) */
+  /* ひとりでの入り口・章の選択・降臨の選択も、メニューと同じ:ボタンの高さはそのまま、空いた高さは隙間で均等に(地図の画面は除く) */
+  section#soloHub .hubbig, section#groupHub:not(.gmap) .hubbig { flex: 1 1 auto; justify-content: space-evenly; }
+  section#groupHub:not(.gmap):not(.gq) .hubbig button { height: auto; min-height: 80px; letter-spacing: .14em; }   /* 章の選択:長い名前・鍵の説明がはみ出さないように(高さは中身に合わせる) */
   .stages.vlist button { min-height: 52px; padding-right: 72px; grid-template-columns: 52px auto 1fr; gap: 8px; line-height: 1.25; font-size: .86rem; }   /* 右端の i とクリアの ✓ のぶんは、文字を置かない(どの行も同じ位置で折り返す) */
   .stages.vlist button.cleared::after { right: 48px; }
   /* 横長のボタンの紺:下に行くほど暗くする(ノイズはなし) */
@@ -8250,7 +8255,9 @@ function fitHub(panel) {
   const top = panel.getBoundingClientRect().top + window.scrollY;
   const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;bottom:0;height:0;padding-bottom:env(safe-area-inset-bottom,0px);visibility:hidden'; document.body.appendChild(pr);
   const safe = parseFloat(getComputedStyle(pr).paddingBottom) || 0; pr.remove();   // iPhoneの下端の余白
-  panel.style.minHeight = Math.max(0, window.innerHeight - top - AD_RESERVE - safe) + 'px';
+  const hh = Math.max(0, window.innerHeight - top - AD_RESERVE - safe);
+  panel.style.minHeight = hh + 'px';
+  panel.style.height = panel.classList.contains('gmap') ? hh + 'px' : '';   // 地図:外枠は画面の高さで固定、中の地図だけスクロール(オーナー決定)
 }
 // 陣営・回廊のステージ一覧:ボタンの高さは決まった大きさ(上に詰める)。パネルの下の端だけ、ほかの画面と同じ線にそろえる(下は空いてよい)
 function fitStages() {
@@ -8287,7 +8294,7 @@ function pageTitle(panel) {
   if (panel.id === 'hub') return ['タイトルへ', 'メニュー'];   // ◀ でタイトルへ
   if (panel.id === 'soloHub') return 'ひとりで';
   const FMT = { basic: 'ベーシック', advance: 'アドバンス', quest: '降臨', story: '物語(仮)', chapters: 'ストーリー', ch2: '第二章' };
-  if (panel.id === 'groupHub') return groupFmt === 'basic' ? ['ストーリー', '第一章'] : groupFmt === 'ch2' ? ['ストーリー', '第二章'] : groupFmt === 'ch3' ? ['ストーリー', '第三章'] : groupFmt === 'ch4' ? ['ストーリー', '第四章'] : ['ソロ', FMT[groupFmt] || 'ソロ'];
+  if (panel.id === 'groupHub') return groupFmt === 'basic' ? ['ストーリー', '第一章'] : groupFmt === 'ch2' ? ['ストーリー', '第二章'] : groupFmt === 'ch3' ? ['ストーリー', '第三章'] : groupFmt === 'ch4' ? ['ストーリー', '第四章'] : ['ひとりで', FMT[groupFmt] || 'ひとりで'];
   if (MODE === 'pvp' && PVP.lobby && PVP.phase === 'idle') return ['だれかと', PVP.lobby === 'rated' ? 'レート戦' : PVP.lobby === 'private' ? '部屋へ' : 'フリー戦'];
   if (MODE === 'pvp' || BOT.on) return 'だれかと';
   if (MODE === 'cpu') return 'CPU戦';
