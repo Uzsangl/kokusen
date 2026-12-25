@@ -8362,7 +8362,7 @@ const CH2_PUBLIC = true;   // 二章はみんなに出している(ver2.40〜)
 const CH4_PUBLIC = true;   // 四章はみんなに出している(ver2.83〜)。開く条件は三章の★5「もう決まってるよ」(s3_6)のクリア
 const CH3_PUBLIC = true;   // 三章はみんなに出している(ver2.73〜)。開く条件は二章の★5「数え終わらぬ者」(s2_5)のクリア
 const chapterOpen = (g) => g === '1' || IS_MASTER || (g === '2' && (CH2_PUBLIC || IS_MASTER) && SOLO.cleared.includes('x5')) || (g === '3' && CH3_PUBLIC && SOLO.cleared.includes('s2_5')) || (g === '4' && CH4_PUBLIC && SOLO.cleared.includes('s3_6'));
-const chapterLockText = (g) => g === '2' ? (CH2_PUBLIC || IS_MASTER ? '第一章の★★★★★「始まりの前」でゼノを倒すと挑める' : '準備中') : g === '3' && CH3_PUBLIC ? '第二章の★★★★★「数え終わらぬ者」に勝つと挑める' : g === '4' && CH4_PUBLIC ? '第三章の★★★★★「もう決まってるよ」に勝つと挑める' : 'まだ開いていません';
+const chapterLockText = (g) => g === '2' ? (CH2_PUBLIC || IS_MASTER ? '第一章「始まりの前」でゼノを倒すと挑める' : '準備中') : g === '3' && CH3_PUBLIC ? '第二章「数え終わらぬ者」に勝つと挑める' : g === '4' && CH4_PUBLIC ? '第三章「もう決まってるよ」に勝つと挑める' : 'まだ開いていません';
 // 二章の決戦:残党・村・寺の★〜★★★をすべてクリアすると挑める(見届け役の after と同じ)
 const groupOpen = (g) => g !== '2:決戦' || IS_MASTER || corrOpen(STAGES.find((x) => x.id === 's2_4'));
 // ----- チュートリアル(練習バトル):はじめての人に、バトルで4つだけ教える -----
