@@ -7360,7 +7360,7 @@ function rankBox(dr) {
     + `BAN:あなた ${D.ban ? ic(D.ban) : '未定'} ／ 相手 ${D.bans ? ic(D.bans.foe) : D.foeBanSeal ? '決定済み' : '未定'}<br>`
     + `相手が選んだキャラ:${D.foePicks.length ? D.foePicks.map(ic).join(' ') : 'まだなし'}<br>`
     + (seq ? `取る順番:${seq}<br>` : '')
-    + `<span class="dturn">${turn}</span><br><small>★4以上は1体まで・同じ人物は1体まで${FORMAT === 'basic' ? '・アドバンス専用キャラなし' : ''}</small>`;
+    + `<span class="dturn">${turn}</span><br><small>★4以上は1体まで・同じキャラは1体まで${FORMAT === 'basic' ? '・アドバンス専用キャラなし' : ''}</small>`;
 }
 // 1試合が終わったら、そこでランク戦は終わり(1本勝負)。引き分けは引き分けのまま(レートは引き分けとして動く)
 function rankAfterGame(S) {
@@ -8988,7 +8988,7 @@ const RULEBOOK = {
     <ul class="rb sm">
       <li>すべて<b>アドバンス</b>(どのキャラも使える)</li>
       <li>★4以上は<b>1体まで</b></li>
-      <li>同じ人物は<b>1体まで</b></li>
+      <li>同じキャラは<b>1体まで</b>(カジ【始】とカジ【迎】のような、名前が同じ別の姿もふくむ。レイとレイ・素顔だけは一緒に入れられる)</li>
     </ul>
     <h3>放置・切断</h3>
     <ul class="rb sm">
@@ -9352,7 +9352,10 @@ const highLimit = () => MODE !== 'solo' || krSel();   // 降臨は★4以上の�
 const highFull = (ch, ids) => highLimit() && rarityOf(ch) >= 4 && ids.map(charById).filter((o) => o && rarityOf(o) >= 4).length >= HIGH_MAX;
 const sameOk = (a, b) => (a.sameOk || []).includes(b.id) || (b.sameOk || []).includes(a.id);   // 同じ人物でも一緒に入れてよい組み合わせ(レイとレイ・素顔)
 const clashOf = (a, b) => (a.clash || []).some((id) => b.id === id || b.sameAs === id) || (b.clash || []).some((id) => a.id === id || a.sameAs === id);   // clash:同じパーティに入れないキャラ(ツル・極眼とツル・天眼など)
-const sameClash = (ch, ids) => ids.map(charById).some((o) => o && (((o.sameAs === ch.id || ch.sameAs === o.id) && !sameOk(ch, o)) || clashOf(ch, o)));
+// 同じキャラ:元の人物が同じ(sameAs)か、名前の頭(【】・「・」・( )の前)が同じ。カジ【始】とカジ【迎】、ゼノとゼノ【仮面】なども1パーティに1枚まで(オーナー決定)。レイとレイ・素顔だけは sameOk で一緒に入れられる
+const nameKey = (c) => String(c.name).replace(/[【(（・].*$/, '');
+const sameChar = (a, b) => a !== b && a.id !== b.id && ((a.sameAs || a.id) === (b.sameAs || b.id) || nameKey(a) === nameKey(b)) && !sameOk(a, b);
+const sameClash = (ch, ids) => ids.map(charById).some((o) => o && (sameChar(ch, o) || clashOf(ch, o)));
 // 区分け:ベーシック(ガチャキャラ以外)/ アドバンス(すべて)。ソロはベーシックだけ
 const FORMATS = { basic: 'ベーシック', advance: 'アドバンス' };
 let FORMAT = 'basic';
@@ -9368,7 +9371,7 @@ function teamNg(ids, fmt = fmtNow()) {
   if (MODE === 'pvp' && cs.some((c) => c.storyOnly && !c.pub)) return 'まだ出ていない章のキャラは、対人では使えません';
   if (cs.some((c) => !inFormat(c, fmt))) return `${FORMATS[fmt]}では使えないキャラが入っています`;
   if (highLimit() && cs.filter((c) => rarityOf(c) >= 4).length > HIGH_MAX) return '★4以上は1パーティに1枚までです';
-  if (cs.some((c) => cs.some((o) => o !== c && (o.sameAs === c.id || c.sameAs === o.id) && !sameOk(c, o)))) return '同じ人物が入っています';
+  if (cs.some((c) => cs.some((o) => o !== c && sameChar(c, o)))) return '同じキャラ(名前が同じ別の姿もふくむ)が入っています';
   for (const c of cs) { const o = cs.find((x) => x !== c && clashOf(c, x)); if (o) return `${c.name}は、${o.name}と同じパーティに入れられません`; }
   return '';
 }
@@ -9571,7 +9574,7 @@ function openCharDetail(ch, back) {   // back:閉じたあとに戻る画面(ガ
     (hide ? '' : `<div class="cdstats"><span class="hp">HP ${ch.hp}</span><span class="atk">ATK ${ch.atk}</span><span class="dfs">DFS ${ch.dfs}</span></div>`) +
     `</div></div>` +
     (unlocked ? '' : `<div class="sub" style="color:var(--gold)">🔒 ${unlockText(ch)}</div>`) +
-    (clash ? `<div class="sub">${sameClash(ch, picked) ? '同じ人物なので、同じパーティには入れられない' : '★4以上は1パーティに1枚まで(もう入っている)'}</div>` : '') +
+    (clash ? `<div class="sub">${sameClash(ch, picked) ? '同じキャラ(名前が同じ別の姿)なので、同じパーティには入れられない' : '★4以上は1パーティに1枚まで(もう入っている)'}</div>` : '') +
     (hide ? '' : (trs.length ? `<div class="cdsec"><h5>特性</h5><div class="bd">${trs.map((t) => `<div class="cdtr"><b>${escHtml(t.name)}</b><br>${t.desc}</div>`).join('')}</div></div>` : '') +
       `<div class="cdsec"><h5>技</h5><div class="bd">${HAND_KEYS.map((h) => `<div class="cdac"><span class="h">${HANDS[h].icon}</span><div><b>${HANDS[h].power}「${escHtml(ch.actions[h].name)}」</b><small>${describe(ch.actions[h])}${sigNote(ch, h)}</small></div></div>`).join('')}</div></div>`) +
     (canToggle ? `<div class="row"><button id="cdPick" style="border-color:var(--gold);color:var(--gold);font-weight:700">${order >= 0 ? 'パーティから外す' : `${picked.length + 1}番手に入れる`}</button></div>` : '') + (back ? '<div class="row"><button id="cdBack">◀ ガチャに戻る</button></div>' : '') + `</div>`);
