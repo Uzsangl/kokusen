@@ -4353,7 +4353,7 @@ async function chainsDone() {
   while (CHAINS && Date.now() - t0 < 4000) await new Promise((r) => setTimeout(r, 30));
   CHAINS = 0; FX_SKIP = false;
 }
-const deadNow = () => FX_SKIP || !S || S.dead;   // やめた試合:演出を出さない
+const deadNow = () => FX_SKIP || !!(S && S.dead);   // やめた試合:演出を出さない(試合の外=タイトル・ガチャの演出は止めない)
 
 // ----- 音(WebAudioで合成。音声ファイルは使わない) -----
 const Sound = (() => {
@@ -5949,7 +5949,7 @@ const GlassFall = (() => {
 })();
 
 async function shatter(violet, at, onBreak, instant) {
-  if (deadNow()) return;   // やり直しでやめた試合
+  if (FX_SKIP) return;   // やり直し中だけ飛ばす(タイトル・ガチャでも使うので、試合の状態は見ない)
   // 対戦画面の真ん中(PC版は枠が分かれているので、両方の手の間)から入る
   const st = $('stage').getBoundingClientRect();
   const mid = () => { const a = center($('slotYou')), b = center($('slotCpu')); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
