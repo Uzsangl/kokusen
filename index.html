@@ -4341,7 +4341,19 @@ function applyOpts() {
   Sound.setOn(FX.sound);
   Bgm.setOn(FX.bgm);
 }
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms * FX.speed));
+let CHAINS = 0;        // いま進んでいる演出の流れ(手を出したあとの流れ・開戦の流れ)の数
+let FX_SKIP = false;   // やり直しのとき:前の試合の残りの演出を飛ばす(前の演出が新しい試合に重ならないように)
+const sleep = (ms) => (FX_SKIP ? Promise.resolve() : new Promise((r) => setTimeout(r, ms * FX.speed)));
+// やり直し・次の試合を始める前に、前の試合の演出の流れが終わるのを待つ(残りの演出は飛ばす)
+async function chainsDone() {
+  if (!CHAINS) return;
+  if (S) { S.over = true; S.dead = true; }
+  FX_SKIP = true;
+  const t0 = Date.now();
+  while (CHAINS && Date.now() - t0 < 4000) await new Promise((r) => setTimeout(r, 30));
+  CHAINS = 0; FX_SKIP = false;
+}
+const deadNow = () => FX_SKIP || !S || S.dead;   // やめた試合:演出を出さない
 
 // ----- 音(WebAudioで合成。音声ファイルは使わない) -----
 const Sound = (() => {
@@ -4940,7 +4952,7 @@ function rushStageFx(first) {
 }
 // 条件を満たしたら、「あとひと刻!」のカットインと同時に曲を切り替える(1試合に1回)
 async function climaxFx() {
-  if (!climaxReady()) return;
+  if (deadNow() || !climaxReady()) return;
   S.climax = true;
   Bgm.switchTo('climax');
   Aura.start();
@@ -5121,6 +5133,7 @@ const WazaCut = (() => {
   // sub:技名の下に出す小さな一言
   // hold:渡したPromiseが終わるまで出し続ける(タップで閉じるカットイン)
   async function play(ch, name, kind, ms = 1500, flip = false, sub = '', hold = null) {
+    if (FX_SKIP) return;   // やり直し中:前の試合のカットインは出さない
     // 太い字がまだ読めていなければ、少しだけ待つ(細い字のまま出さない)
     // (字の形は文字ごとに分けて配られるので、出す文字を指定して読む)
     if (document.fonts && !document.fonts.check(FONT_Q, name)) await Promise.race([document.fonts.load(FONT_Q, name).catch(() => {}), sleep(800)]);
@@ -5277,7 +5290,7 @@ const WazaCut = (() => {
       if (hold) hold.then(() => { endAt = Math.max(0.4, (performance.now() - t0) / 1000) + 0.15; });
       const step = (now) => {
         const t = (now - t0) / 1000;
-        if (t >= endAt) { cv.classList.remove('show'); ctx.clearRect(0, 0, W, H); done(); return; }
+        if (t >= endAt || FX_SKIP) { cv.classList.remove('show'); ctx.clearRect(0, 0, W, H); done(); return; }
         frame(t); requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
@@ -5850,7 +5863,7 @@ const GlassFall = (() => {
 
   // ch:映すキャラ(null なら誰も映さない)。opt.nagi:ナギを映す(ガチャの★5濃厚)
   async function play(ch, foe, opt = {}) {
-    if (REDUCE || FX.short) return;
+    if (REDUCE || FX.short || FX_SKIP) return;
     if (!opt.quiet) Sound.file(foe ? 'glassFallFoe' : 'glassFall');   // 破片が降る音(停止音とブーンと響く低音入り)
     const face = opt.nagi ? await faceOf({ id: 'kaji' }) : ch ? await faceOf(ch) : null;
     // ナギの声は、大きな破片が上から入ってきてナギの顔が見えたところ(スローに入る0.15秒前)で言い始める
@@ -5936,6 +5949,7 @@ const GlassFall = (() => {
 })();
 
 async function shatter(violet, at, onBreak, instant) {
+  if (deadNow()) return;   // やり直しでやめた試合
   // 対戦画面の真ん中(PC版は枠が分かれているので、両方の手の間)から入る
   const st = $('stage').getBoundingClientRect();
   const mid = () => { const a = center($('slotYou')), b = center($('slotCpu')); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
@@ -6048,6 +6062,7 @@ async function puchun() {
 }
 
 async function spin(hand, cpuHand, heat, reach) {
+  if (deadNow()) return;   // やり直しでやめた試合
   $('slotYou').textContent = HANDS[hand].icon;
   setResult('…');
   $('dmgLine').innerHTML = '';
@@ -6079,6 +6094,7 @@ async function spin(hand, cpuHand, heat, reach) {
 
 // 技が通った瞬間
 async function strike(side, hand, a, o, isBreak) {
+  if (deadNow()) return;   // やり直しでやめた試合
   const mine = side === 0;
   const dealt = o.hit ? o.hit.dmg : 0;
   const hits = (o.hit ? o.hit.rate : 0) * 2.5;   // 演出の強さ(極大で5)
@@ -6160,6 +6176,7 @@ function countUp(el) {
 
 // 変身(特性「仮面割れ」)
 async function transformFx(o) {
+  if (deadNow()) return;   // やり直しでやめた試合
   for (const e of o.events) {
     if (e.type !== 'transform' || e.late) continue;
     const c = center(panelOf(e.side));
@@ -6202,6 +6219,7 @@ function eraseClear() { const g = $('bpuchun'); g.classList.add('hidden'); g.inn
 
 // ★5の場面転換:精神離脱体がHP1になったとき、刻が巻き戻されたとき
 async function stageFx(o) {
+  if (deadNow()) return;   // やり直しでやめた試合
   for (const e of o.events) {
     if (e.type === 'eraseTick') {   // 消滅の溜め:輪が1つ埋まる。あと1つになったら知らせる
       Sound.ringTick(e.n);
@@ -6296,6 +6314,7 @@ async function traitShow(c, key) {
 }
 // 画面をタップするまで残すカットイン(出てから0.7秒は、うっかり閉じないようにタップを受けつけない)
 async function cutinHold(big, small, cls, ch) {
+  if (deadNow()) return;   // やり直しでやめた試合
   const cover = document.createElement('div');   // 画面全体でタップを受ける(下のボタンは押せない)
   cover.style.cssText = 'position:fixed;inset:0;z-index:8;';
   document.body.appendChild(cover);
@@ -6369,6 +6388,7 @@ async function entryFx() {
   }
 }
 async function aftermath(o) {
+  if (deadNow()) return;   // やり直しでやめた試合
   // メビウスの「ラストシュート」:HPを0にした技の演出が終わってから出す(前は手を出す前に出ていて早かった)
   if (o.events.some((e) => e.type === 'lastShot')) { if (Bgm.current() !== 'climax') Bgm.switchTo('climax'); S.climax = true; flash('#ffffff'); shake(true); Sound.breakIn(); await cutin('ラストシュートを決めろ', '1回のじゃんけんで決着。あいこか負けで消滅', 'evil', 2200); }
   await traitFx();
@@ -6460,6 +6480,7 @@ async function questUnlockFx(ids) {
 }
 // 試合の決着
 async function finale() {
+  if (S.dead) return;   // やり直しでやめた試合:結果は出さない
   clearTimeout(tickTimer);
   freeze(false);
   if (S.spectate && S.winner == null) return;   // 観戦を途中でやめた(決着していない)
@@ -6637,17 +6658,18 @@ async function normalRally(hand, cpuHand, why) {
   const reach = b.streak[0] >= BREAK_STREAK - 1 ? 0 : b.streak[1] >= BREAK_STREAK - 1 ? 1 : -1;
   const vs = `${HANDS[hand].icon} vs ${HANDS[cpuHand].icon}　`;
 
-  if (FX.sakibare && side === 0 && !S.spectate && Math.random() < SAKIBARE_RATE) await sakibareFx();
+  if (FX.sakibare && side === 0 && !S.spectate && !deadNow() && Math.random() < SAKIBARE_RATE) await sakibareFx();
   await transformFx(o);
   await spin(hand, cpuHand, pickHeat(side, o, S.teams[0].breakReady), reach);
   // こちらのカジ系が「連鎖する刻」でBREAKをそろえた瞬間(BREAKした次のラリーに勝った。カジ【LT】はあいこでも):一発告知の動画
   // 1回目のBREAK(連勝でそろったとき)は、いつもどおりカットインとボイスだけ。相手のカジのBREAKでは出さない
   S.kajiNotice = side <= 0 && S.teams[0].breakReady && !b.breakReady[0] && KajiNotice.isKaji(b.cards[0].ch) && b.cards[0].chainAt === S.rally ? 0 : -1;
-  if (S.kajiNotice >= 0 && !(await KajiNotice.play())) S.kajiNotice = -1;
+  if (S.kajiNotice >= 0 && (deadNow() || !(await KajiNotice.play()))) S.kajiNotice = -1;
+  if (S.dead) return;
 
   if (side < 0) {
     setStage('', 'あいこ');
-    Sound.tie();
+    if (!S.dead) Sound.tie();
     if (S.ticks.some((t) => t.label === '無の間' && t.dmg > 0)) setTimeout(() => Sound.mu(), 180);   // ウツロの「無の間」がダメージを与えた
     setResult(vs + 'あいこ');
     render(); flushLog(); pops(o, false);
@@ -6745,7 +6767,7 @@ async function play(hand) {
   if (PVP.on) return pvpPick(hand);
   if (S && S.coop) return coopPick(hand);   // 共闘降臨:手は全員に送ってから、全員の端末で同じ順に計算する
   if (busy || !S || S.over) return;
-  busy = true;
+  busy = true; CHAINS++;
   if (S.tutorial && S.tutNow) { S.tutSeen[S.tutNow] = true; S.tutNow = null; $('tutTip').classList.add('hidden'); }   // 手を押したら、いまの吹き出しは済み
   Sound.lever();
   render();
@@ -6761,10 +6783,8 @@ async function play(hand) {
       }
     }
   } finally {
-    busy = false;
-    flushLog();
-    render();
-    tickLoop();
+    CHAINS = Math.max(0, CHAINS - 1);
+    if (!S.dead) { busy = false; flushLog(); render(); tickLoop(); }   // やり直しでやめた試合は、次の試合の始まりにまかせる
   }
 }
 
@@ -7590,7 +7610,7 @@ function askResign() {
 // 再挑戦:今の対戦をやめて、同じチーム・同じ相手・同じ設定で最初から始める(記録には残さない)
 function retryMatch() {
   if (!LAST_MATCH) return;
-  if (S) S.over = true;
+  if (S) { S.over = true; S.dead = true; }   // dead:前の試合の残りの演出・結果を出さない
   clearTimeout(tickTimer); freeze(false);
   const { mine, theirs, foeLabel, opt } = LAST_MATCH;
   // ソロは敵を作り直す(★★★★★の巻き戻しなどの状態を持ち越さない)
@@ -11426,8 +11446,10 @@ async function startMatch(mine, theirs, foeLabel, opt = {}) {
   if (opt.stage && opt.stage.kr && !opt.spectate && accUid()) {
     try { krRun = await verRpc('kr_start', {}); } catch (e) { if (e.code === 'KV001') { verOld(); return; } krRun = null; }
   }
+  await chainsDone();   // 前の試合の演出が残っていたら、飛ばして終わるのを待つ(素早いやり直しで演出が二重にならないように)
   LAST_MATCH = { mine, theirs, foeLabel, opt };
   S = newMatch(mine, theirs);
+  const me = S;
   S.teams[1].label = foeLabel;
   if (opt.label0) S.teams[0].label = opt.label0;
   S.spectate = !!opt.spectate;
@@ -11460,7 +11482,7 @@ async function startMatch(mine, theirs, foeLabel, opt = {}) {
   setLogOpen(false);
   document.body.classList.add('in-battle');
   window.scrollTo(0, 0);
-  busy = true;
+  busy = true; CHAINS++;
   render();
   Sound.wake();
   Bgm.play(opt.stage ? (opt.stage.rush && opt.stage.story ? (STAGES.find((x) => x.id === opt.stage.rush[0]) || {}).bgm || 'main' : opt.stage.bgm || 'main') : battleBgmNow());   // ソロはステージの曲、CPU戦・対人は設定の曲
@@ -11490,6 +11512,8 @@ async function startMatch(mine, theirs, foeLabel, opt = {}) {
     else await cutin('開戦', `${active(S.teams[0]).ch.name} vs ${active(S.teams[1]).ch.name}`, 'gold', 900);
   }
   await entryFx();   // 1番手の、場に出たときから効く特性
+  CHAINS = Math.max(0, CHAINS - 1);
+  if (me.dead) return;   // 開戦の途中でやり直した:次の試合の始まりにまかせる
   busy = false;
   render();
   tickLoop();
