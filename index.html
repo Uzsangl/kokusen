@@ -594,7 +594,7 @@
   .hands.breaking button { border-color: #fff; border-width: 2px; box-shadow: 0 0 18px #fff8, 0 0 30px #8b6cff88; animation: pulse .5s ease-in-out infinite alternate; }
 
   /* 静止(BREAK中):色が抜ける */
-  body.frozen .teams, body.frozen .cols { filter: grayscale(1) brightness(.55); }
+  body.frozen .teams, body.frozen .cols > .col:last-child, body.frozen #traitYou { filter: grayscale(1) brightness(.55); }   /* 手のボタンは灰色にしない(BREAKで選ぶところなので、逆に目立たせる) */
 
   /* 揺れ */
   .shake { animation: shake calc(.3s * var(--spd)) linear; }
@@ -643,6 +643,74 @@
   .pop.t-white { color: #ffffff; } .pop.t-red { color: #ff3b4e; } .pop.t-gold { color: #ffd24a; }
   .pop.rainbow { text-shadow: none; filter: drop-shadow(0 2px 0 #000) drop-shadow(0 0 10px #fff); font-size: 3.2rem; animation: pop 1.7s ease-out forwards, hue 1.2s linear infinite; }
   @keyframes pop { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.4); } 10% { opacity: 1; transform: translate(-50%, -60%) scale(1.4); } 18% { transform: translate(-50%, -60%) scale(1); } 75% { opacity: 1; transform: translate(-50%, -75%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -130%) scale(1); } }
+  /* ===== 派手な見せ方:ダメージの数字・勝利の画面・ボスの登場(動かすのは位置・大きさ・透明度だけ) ===== */
+  .dlines { position: absolute; overflow: hidden; border-radius: 12px; pointer-events: none; animation: dlines .62s ease-out forwards; }
+  .dlines svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: dlinesIn .62s cubic-bezier(.1,.8,.3,1) forwards; }
+  @keyframes dlines { 0% { opacity: 0; } 12% { opacity: 1; } 55% { opacity: .85; } 100% { opacity: 0; } }
+  @keyframes dlinesIn { from { transform: scale(1.5); } to { transform: scale(1); } }
+  .dnum { position: absolute; font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; font-weight: 900; font-size: var(--fs); line-height: 1; white-space: nowrap; animation: dnum 1.65s linear forwards; }
+  @keyframes dnum { 0% { transform: translate(-50%,-50%) rotate(-6deg); opacity: 1; } 78% { transform: translate(-50%,-54%) rotate(-6deg); opacity: 1; } 100% { transform: translate(-50%,-78%) rotate(-6deg) scale(.94); opacity: 0; } }
+  .dnum .dr { display: block; } .dnum .dr + .dr { position: absolute; left: 0; top: 0; }
+  .dnum i { display: inline-block; font-style: normal; animation: dgt .36s cubic-bezier(.2,1.5,.4,1) both; animation-delay: calc(var(--k) * 42ms); }
+  .dnum i:nth-child(even) { margin-top: -.07em; }
+  @keyframes dgt { 0% { opacity: 0; transform: translateY(-.7em) scale(2.1); } 55% { opacity: 1; transform: translateY(.06em) scale(.94); } 100% { opacity: 1; transform: none; } }
+  .dnum .d1 { color: #3a0010; -webkit-text-stroke: .25em #3a0010; } .dnum .d2 { color: #fff; -webkit-text-stroke: .12em #fff; }
+  .dnum .d3 i { color: transparent; background: linear-gradient(180deg, #fff, #cfd8ff); -webkit-background-clip: text; background-clip: text; }
+  .dnum.lv1 .d1 { color: #10142e; -webkit-text-stroke-color: #10142e; } .dnum.lv1 .d2 { color: #10142e; -webkit-text-stroke: 0; }
+  .dnum.lv2 .d3 i { background-image: linear-gradient(180deg, #ffd9a0, #ff6a3a 45%, #ff1f3d); }
+  .dnum.lv3 .d3 i { background-image: linear-gradient(180deg, #fffbe0, #ffd23f 48%, #ff9a1a); }
+  .dnum.lv4 .d3 i { background-image: linear-gradient(180deg, #fffbe0, #ffd23f 42%, #ff7a1a 58%, #e0112b); }
+  .dnum.half .d3 i { background-image: linear-gradient(180deg, #ff5d8d, #ffb13b 28%, #ffe95c 44%, #4dff9e 60%, #4dc3ff 78%, #a56bff); }
+  .dnum.foe .d1 { color: #14062a; -webkit-text-stroke-color: #14062a; }
+  .dnum.foe .d3 i { background-image: linear-gradient(180deg, #fff, #e3b8ff 40%, #a34bff 62%, #5a14c8); }
+  .dnum small { position: absolute; left: 50%; bottom: 100%; transform: translate(-50%, -4%); padding: .1em .5em .14em; font-size: max(16px, .3em); letter-spacing: .1em; color: #fff; background: linear-gradient(90deg, #c0102a, #ff4d2e); border-radius: .2em; }
+  .dnum.foe small { background: linear-gradient(90deg, #4a12a8, #a34bff); }
+
+  #winScr, #bossIn { position: fixed; inset: 0; z-index: 65; overflow: hidden; background: #05060f; color: #fff; font-family: 'Zen Kaku Gothic New', system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  #winScr { animation: wsIn .22s ease-out; } #winScr.out, #bossIn.out { opacity: 0; transition: opacity .22s; pointer-events: none; }
+  @keyframes wsIn { from { opacity: 0; } to { opacity: 1; } }
+  #winScr .wbg { position: absolute; inset: 0; background: radial-gradient(90% 55% at 50% 32%, #7a4a0c 0%, #3a1c30 42%, #0a0b1e 78%); }
+  #winScr .wrays { position: absolute; left: 50%; top: 34%; width: 170vmax; height: 170vmax; margin: -85vmax 0 0 -85vmax; background: repeating-conic-gradient(rgba(255,214,102,.2) 0deg 5deg, transparent 5deg 15deg); animation: wrays 40s linear infinite; }
+  @keyframes wrays { to { transform: rotate(360deg); } }
+  #winScr .wbox { position: absolute; left: 50%; top: 0; bottom: 0; width: min(100vw, 520px); transform: translateX(-50%); }
+  #winScr .wface { position: absolute; left: 0; right: 0; top: 0; height: min(58%, 100vw, 520px); -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 98%); mask-image: linear-gradient(180deg, #000 62%, transparent 98%); animation: wface .5s cubic-bezier(.1,.8,.2,1) both; }
+  #winScr .wface img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; display: block; }
+  @keyframes wface { from { opacity: 0; transform: translateX(26%) scale(1.12); } to { opacity: 1; transform: none; } }
+  #winScr .wdown { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 16px max(14px, env(safe-area-inset-bottom)); text-align: center; }
+  #winScr .wtitle { position: relative; display: inline-block; font-weight: 900; font-size: clamp(74px, 25vw, 124px); line-height: 1; letter-spacing: .06em; margin-right: -.06em; }
+  #winScr .wtitle span { display: inline-block; animation: wstamp .34s cubic-bezier(.3,1.3,.5,1) both; } #winScr .wtitle span:nth-child(2) { animation-delay: .16s; }
+  #winScr .wtitle .b { color: #2a0c00; -webkit-text-stroke: .2em #2a0c00; } #winScr .wtitle .w { position: absolute; left: 0; top: 0; color: #fff6d8; -webkit-text-stroke: .075em #fff6d8; }
+  #winScr .wtitle .f { position: absolute; left: 0; top: 0; } #winScr .wtitle .f span { color: transparent; background: linear-gradient(180deg, #fffbe0, #ffd23f 45%, #f08a12 60%, #b8420a); -webkit-background-clip: text; background-clip: text; }
+  @keyframes wstamp { 0% { opacity: 0; transform: scale(3) rotate(-14deg); } 60% { opacity: 1; transform: scale(.92) rotate(2deg); } 100% { opacity: 1; transform: none; } }
+  #winScr .wsub { margin-top: 10px; font-size: 1.02rem; font-weight: 700; color: #ffe9b0; text-shadow: 0 2px 4px #000; }
+  #winScr .wline { margin-top: 8px; font-size: 1.12rem; font-weight: 900; line-height: 1.45; text-shadow: 0 2px 5px #000, 0 0 12px #000; }
+  #winScr .wline small { display: block; font-size: .78rem; font-weight: 700; color: #ffd36a; letter-spacing: .1em; }
+  #winScr .wst { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+  #winScr .wst div { min-width: 0; padding: 7px 2px 6px; border-radius: 10px; background: rgba(6,8,24,.78); border: 1px solid rgba(240,192,64,.5); animation: wrow .3s ease-out both; }
+  #winScr .wst small { display: block; font-size: .64rem; color: #c8cbe6; white-space: nowrap; } #winScr .wst b { display: block; font-size: 1.18rem; font-weight: 900; color: #ffe08a; font-variant-numeric: tabular-nums; }
+  @media (min-width: 560px) { #winScr .wface { -webkit-mask-image: radial-gradient(58% 62% at 50% 42%, #000 62%, transparent 100%); mask-image: radial-gradient(58% 62% at 50% 42%, #000 62%, transparent 100%); } #bossIn .bface { -webkit-mask-image: radial-gradient(56% 58% at 50% 45%, #000 60%, transparent 100%); mask-image: radial-gradient(56% 58% at 50% 45%, #000 60%, transparent 100%); top: 44%; margin-top: -58%; } }
+  #winScr .wrows { display: grid; align-content: start; gap: 6px; min-height: 96px; margin-top: 8px; }
+  #winScr .wrows div { display: flex; align-items: baseline; gap: 8px; padding: 8px 12px; border-radius: 10px; background: linear-gradient(90deg, rgba(90,58,8,.92), rgba(20,16,40,.88)); border: 1px solid #f0c040; text-align: left; animation: wrow .3s ease-out both; }
+  #winScr .wrows b { font-size: 1.05rem; font-weight: 900; color: #fff; } #winScr .wrows em { font-style: normal; font-weight: 900; font-size: 1.15rem; color: #ffe08a; } #winScr .wrows small { margin-left: auto; font-size: .74rem; color: #e2dcc4; text-align: right; }
+  @keyframes wrow { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  #winScr .wtap { margin-top: 8px; font-size: .74rem; color: #cfd3ee; animation: cuthint 1.2s ease-in-out infinite; }
+
+  #bossIn { --bc: #ff2a4d; background: #000; }
+  #bossIn .bbox { position: absolute; left: 50%; top: 0; bottom: 0; width: min(100vw, 620px); transform: translateX(-50%); overflow: hidden; }
+  #bossIn .bface { position: absolute; left: -4%; right: -4%; top: 50%; aspect-ratio: 1; margin-top: -66%; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 14%, #000 66%, transparent 98%); mask-image: linear-gradient(180deg, transparent 0, #000 14%, #000 66%, transparent 98%); animation: bface 2.6s cubic-bezier(.1,.7,.2,1) both; }
+  #bossIn .bface img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #bossIn .bface.sil { -webkit-mask-image: none; mask-image: none; background: radial-gradient(46% 46% at 50% 50%, var(--bc), transparent 100%); }
+  #bossIn .bface.sil img { object-fit: contain; image-rendering: pixelated; filter: brightness(0); }
+  @keyframes bface { 0% { opacity: 0; transform: scale(1.7); } 14% { opacity: 1; } 100% { opacity: 1; transform: scale(1); } }
+  #bossIn .btint { position: absolute; inset: 0; background: radial-gradient(75% 48% at 50% 40%, transparent 30%, #000c 100%); }
+  #bossIn .bbar { position: absolute; left: -20%; right: -20%; height: 3px; background: linear-gradient(90deg, transparent, var(--bc), #fff, var(--bc), transparent); transform: rotate(-7deg); }
+  #bossIn .bbar.a { top: 13%; animation: bbarA .5s .1s cubic-bezier(.1,.8,.2,1) both; } #bossIn .bbar.b { bottom: 12%; animation: bbarB .5s .1s cubic-bezier(.1,.8,.2,1) both; }
+  @keyframes bbarA { from { transform: rotate(-7deg) translateX(-120%); } to { transform: rotate(-7deg); } } @keyframes bbarB { from { transform: rotate(-7deg) translateX(120%); } to { transform: rotate(-7deg); } }
+  #bossIn .btxt { position: absolute; left: 0; right: 0; bottom: 17%; padding: 0 14px; text-align: center; }
+  #bossIn .bst { font-size: .98rem; font-weight: 900; letter-spacing: .1em; color: #ffe08a; text-shadow: 0 2px 5px #000; animation: wrow .3s .35s ease-out both; }
+  #bossIn .bnm { display: inline-block; font-weight: 900; line-height: 1.12; white-space: nowrap; color: #fff; -webkit-text-stroke: .02em #fff; text-shadow: 0 0 18px var(--bc), 0 0 42px var(--bc), 0 4px 0 #000; animation: bname .42s .42s cubic-bezier(.3,1.25,.5,1) both; }
+  @keyframes bname { 0% { opacity: 0; transform: scale(3.2); } 65% { opacity: 1; transform: scale(.95); } 100% { opacity: 1; transform: none; } }
+  #bossIn .bln { margin-top: 6px; font-size: 1.1rem; font-weight: 900; color: #fff; text-shadow: 0 2px 6px #000, 0 0 14px #000; animation: wrow .35s .85s ease-out both; }
   #wazaCut { position: fixed; left: 50%; top: 30%; width: min(100vw, 560px); aspect-ratio: 16 / 9; transform: translate(-50%, 0); z-index: 7; display: none; pointer-events: none; }
   #wazaCut.show { display: block; }
   /* 上下の端は少しずつ透明にして、境目を目立たせない */
@@ -1232,11 +1300,16 @@
 
   /* BREAK中:手のボタンを、大きいモニター(盤面)の「うっすら虹」と同じ見た目に(押せることがわかるように) */
   #battle #hands.breaking button:not(:disabled), #battle #hands.breaking button.warm:not(:disabled), #battle #hands.breaking button.hot:not(:disabled) {
-    border: 2px solid #fff;
-    background: linear-gradient(90deg, #3a0d16, #3a300d, #0d3a1c, #0d2a3a, #1c0d3a, #3a0d16);
-    background-size: 300% 100%;
-    box-shadow: 0 0 14px rgba(255,255,255,.55), 0 0 26px rgba(139,108,255,.5);
-    animation: hue 1s linear infinite; }
+    border: 3px solid transparent;
+    background: linear-gradient(180deg, #1c2260, #0c1030) padding-box, conic-gradient(from var(--brkA, 40deg), #ff4d6d, #ffb13b, #ffe95c, #4dff9e, #4dc3ff, #a56bff, #ff4d6d) border-box;
+    box-shadow: 0 0 20px rgba(255,224,138,.6), 0 0 38px rgba(139,108,255,.65);
+    animation: brkSpin 2.2s linear infinite; }
+  /* 虹の枠が回る(角度を動かせない古いブラウザでは、止まった虹の枠) */
+  @property --brkA { syntax: '<angle>'; initial-value: 40deg; inherits: false; }
+  @keyframes brkSpin { to { --brkA: 400deg; } }
+  #tstop { position: absolute; left: 0; right: 0; top: 44%; z-index: 30; text-align: center; pointer-events: none; font-family: 'Zen Kaku Gothic New', sans-serif; font-weight: 900; font-size: clamp(22px, 7.2vw, 34px); letter-spacing: .12em; color: #fff; text-shadow: 0 0 10px #6fd3ff, 0 0 26px #8b6cff, 0 2px 4px #000; opacity: 0; transition: opacity .25s; }
+  #tstop.on { opacity: 1; animation: tstop 1.5s ease-in-out infinite alternate; }
+  @keyframes tstop { from { opacity: .72; } to { opacity: 1; } }
 
   /* カンスト:ゲージが細かく震える */
   .gauge.maxed .mini { border-color: #fff; box-shadow: 0 0 6px rgba(255,255,255,.85), 0 0 12px rgba(181,123,255,.6); }   /* カンスト:震えずに光るだけ */
@@ -1345,6 +1418,11 @@
   /* メニューだけ:空いた高さは、ボタンの上下の隙間で均等に分ける(大きな空きを残さない・ボタンの大きさは変えない。オーナー決定) */
   section#hub .hubbig { flex: 1 1 auto; justify-content: space-evenly; }
   section#hub .hubbig button { flex: 0 0 auto; height: 110px; min-height: 110px; max-height: none; }   /* ボタンの大きさは決まった高さ。空いた高さは隙間で分ける(space-evenly) */
+  /* メニューの大きな2つ:ボタンの中にキャラの絵(大きさは変えない) */
+  section#hub #hubSolo { background: url(img/hub-solo.webp) center/cover padding-box, var(--goldGrad) border-box; }
+  section#hub #hubPvp { background: url(img/hub-pvp.webp) center/cover padding-box, var(--goldGrad) border-box; }
+  section#hub #hubSolo, section#hub #hubPvp { text-shadow: 0 2px 5px #000, 0 0 12px #000, 0 0 22px #000; }
+  section#hub #hubSolo small, section#hub #hubPvp small { color: #ece9ff; }
   /* ひとりでの入り口・章の選択・降臨の選択も、メニューと同じ:ボタンの高さはそのまま、空いた高さは隙間で均等に(地図の画面は除く) */
   section#soloHub .hubbig, section#groupHub:not(.gmap) .hubbig { flex: 1 1 auto; justify-content: space-evenly; }
   section#groupHub:not(.gmap):not(.gq) .hubbig button { height: auto; min-height: 80px; letter-spacing: .14em; }   /* 章の選択:長い名前・鍵の説明がはみ出さないように(高さは中身に合わせる) */
@@ -5073,6 +5151,98 @@ function pop(side, text, cls, dy = 0) {
   $('fx').appendChild(d);
   setTimeout(() => d.remove(), 1750);
 }
+// ===== 派手な見せ方 =====
+const FX_CALM = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 演出を出してよいか(短い演出・動きを減らす設定のときは、前の見せ方のまま)
+const showyOn = () => !FX.short && !FX_CALM() && !FX_SKIP;
+// ダメージの数字:1桁ずつ弾んで出る。威力が上がるほど大きく、大きな一撃とBREAKは集中線つき。相手から受けた分は紫
+function popDmg(side, dmg, tier, isBreak) {
+  if (!showyOn()) { pop(side, '-' + dmg, 'dmg ' + tier + (isBreak ? ' big' : '')); return; }
+  const dot = typeof DOTX !== 'undefined' && DOTX.on, bx = dot ? $('dotBattle').getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+  const c = (dot && dotPopAt(side)) || center(panelOf(side)), txt = String(dmg);
+  const half = tier === 'rainbow', lv = isBreak || half ? 4 : tier === 't-gold' ? 3 : tier === 't-red' ? 2 : 1;
+  const fs = Math.round(Math.min([0, 42, 58, 76, 96][lv], (bx.width * 0.8) / (txt.length * 0.62))), hw = txt.length * fs * 0.33;
+  const x = Math.max(bx.left + hw + 10, Math.min(bx.left + bx.width - hw - 10, c.x)), y = c.y;
+  if (lv >= 3 && !FXQ.low) {
+    const L = document.createElement('div'), w = bx.width, h = bx.height, ox = x - bx.left, oy = y - bx.top; L.className = 'dlines';
+    L.style.cssText = `left:${bx.left}px;top:${bx.top}px;width:${w}px;height:${h}px`;
+    let ps = ''; const n = lv >= 4 ? 34 : 22;
+    for (let i = 0; i < n; i++) {
+      const a = (i + Math.random() * 0.7) / n * Math.PI * 2, r0 = fs * (1.25 + Math.random() * 0.9) * (1 + 0.5 * Math.abs(Math.cos(a))), r1 = Math.max(w, h) * 1.3, d = 0.012 + Math.random() * 0.03, q = (r, b) => `${(ox + Math.cos(b) * r).toFixed(1)},${(oy + Math.sin(b) * r).toFixed(1)}`;
+      ps += `<polygon points="${q(r0, a)} ${q(r1, a - d)} ${q(r1, a + d)}" opacity="${(0.3 + Math.random() * 0.5).toFixed(2)}"/>`;
+    }
+    L.innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="transform-origin:${ox}px ${oy}px"><rect width="${w}" height="${h}" fill="${side ? '#1a0008' : '#0c0222'}" opacity=".38"/><g fill="${side ? '#fff6dc' : '#e6d4ff'}">${ps}</g></svg>`;
+    $('fx').appendChild(L); setTimeout(() => L.remove(), 640);
+  }
+  const d = document.createElement('div'), ds = [...txt].map((t, k) => `<i style="--k:${k}">${t}</i>`).join('');
+  d.className = `dnum lv${lv}${half ? ' half' : ''}${side ? '' : ' foe'}`; d.style.cssText = `left:${x}px;top:${y}px;--fs:${fs}px`;
+  d.innerHTML = `${isBreak ? `<small>${BREAK_NAME} HIT!</small>` : ''}<span class="dr d1">${ds}</span><span class="dr d2">${ds}</span><span class="dr d3">${ds}</span>`;
+  $('fx').appendChild(d); setTimeout(() => d.remove(), 1700);
+}
+const fxFace = (c) => { const b = ICON_ALIAS[c.ch.id] || c.ch.id, id = (c.form && ICON_FORM[b]) || b; return !secretOn(c.ch) && ICON_IDS.has(id) ? faceSrc(id) : null; };
+// 勝ったときの一言:いまあるセリフから選ぶ(仲間になったときの決めゼリフ → ガチャの一言 → 必殺技のセリフ)
+function winLine(ch) {
+  const q = ch.unlock && QUEST_LINES[ch.unlock]; if (q && q[1]) return q[1];
+  return GACHA_LINES[ch.id] || (typeof dotDb === 'function' && dotDb().sigLine(ch)) || '';
+}
+// 勝利の画面:大きい顔・決めゼリフ・この試合の記録・報酬。タップか、最後の行が出てから少したつと閉じる
+const WinScr = (() => {
+  let el = null, last = 0, wake = null, t0 = 0;
+  const close = () => { if (!el) return; const e = el; el = null; e.classList.add('out'); setTimeout(() => e.remove(), 240); if (wake) wake(); };
+  return {
+    get on() { return !!el; },
+    close,
+    async open(sub, score) {
+      if (!showyOn() || !S) return false;
+      const t = S.teams[0], c = active(t).hp > 0 ? active(t) : t.cards.find((x) => x.hp > 0) || active(t), src = fxFace(c), line = winLine(c.ch);
+      if (el) el.remove();
+      const T = (k) => `<span class="${k}"><span>勝</span><span>利</span></span>`, alive = t.cards.filter((x) => x.hp > 0).length;
+      const st = [['最大ダメージ', S.maxHit || 0], [BREAK_NAME, `${S.breaks || 0}回`], ['ラリー', S.rally], ['残り', `${alive}/${t.cards.length}体`]];
+      el = document.createElement('div'); el.id = 'winScr'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '勝利');
+      el.innerHTML = `<div class="wbg"></div>${FXQ.low ? '' : '<div class="wrays"></div>'}<div class="wbox">${src ? `<div class="wface"><img src="${src}" alt=""></div>` : ''}
+        <div class="wdown"><div class="wtitle">${T('b')}${T('w')}${T('f')}</div><div class="wsub">${escHtml(sub)}${score ? `　${escHtml(score)}` : ''}</div>
+        ${line ? `<div class="wline"><small>${escHtml(nameOf(c))}</small>「${escHtml(line)}」</div>` : ''}
+        <div class="wst">${st.map(([k, v], i) => `<div style="animation-delay:${(0.55 + i * 0.08).toFixed(2)}s"><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+        <div class="wrows"></div><div class="wtap">タップで次へ</div></div></div>`;
+      const me = el; t0 = last = Date.now();
+      el.addEventListener('pointerup', (e) => { e.preventDefault(); e.stopPropagation(); if (Date.now() - t0 > 600) close(); });
+      document.body.appendChild(el);
+      setTimeout(() => { if (el === me) { Sound.breakHit(); shake(true); } }, 180); setTimeout(() => { if (el === me) { Sound.lever(); shake(false); } }, 360);
+      await new Promise((r) => { wake = r; setTimeout(r, 1000); }); wake = null;
+      return true;
+    },
+    // 報酬などを1行足す。画面が閉じていれば false(そのときは前の帯で出す)
+    row(k, v, note) {
+      if (!el) return false;
+      const d = document.createElement('div'); d.innerHTML = `<b>${escHtml(k)}</b><em>${escHtml(v)}</em><small>${escHtml(note || '')}</small>`;
+      el.querySelector('.wrows').appendChild(d); last = Date.now(); Sound.cue(1);
+      return true;
+    },
+    async done() {
+      while (el && !FX_SKIP && Date.now() - last < 3800) await new Promise((r) => { wake = r; setTimeout(r, 120); });
+      wake = null; close();
+    },
+  };
+})();
+// ボスの登場:画面を暗くして、ボスの顔を画面いっぱいに出し、名前を打ち込む。タップで飛ばせる
+const BOSS_COL = { 錨: '#ffae2b', 零: '#9b5bff', 矢: '#ff4b3a', 隔絶: '#ff2a4d', 始: '#ff2a4d' };
+// ★5と降臨のボスだけ。「再戦する」「再挑戦」でやり直したときは、何度も待たせないように前の短い帯にする
+function bossIntroOn(c) {
+  if (!S || !S.stage || S.spectate || S.retry || !showyOn() || !c || !c.ch.boss || S.stage.rush || S.stage.kr || S.stage.lt) return false;
+  if (!(S.stage.stars >= 5 || S.stage.quest)) return false;
+  const cs = S.teams[1].cards, k = cs.indexOf(c); return k === 0 || k === cs.length - 1 || !!S.stage.quest || !cs.slice(0, k).some((x) => x.ch.boss);   // 連戦のとちゅうのボスは、いままでの帯
+}
+async function bossIntro(c, line) {
+  const ch = c.ch, nm = nameOf(c), src = fxFace(c), key = LINE_ALIAS[ch.id] || ch.id, L = CPU_LINES[key], ln = line || (L && L.peak[0] !== '……' ? L.peak[0] : '') || (!secretOn(ch) && typeof dotDb === 'function' && dotDb().sigLine(ch)) || '', n = [...nm].length;
+  const sil = !src && typeof dotIdOf === 'function' ? dotIdOf(c, 1) : null;   // 正体を伏せたボス:顔は出さず、ドット絵の影だけ
+  const el = document.createElement('div'); el.id = 'bossIn'; el.style.setProperty('--bc', BOSS_COL[ch.faction] || '#ff2a4d');
+  el.innerHTML = `<div class="bbox">${src ? `<div class="bface"><img src="${src}" alt=""></div>` : sil ? `<div class="bface sil"><img src="img/dot/${sil}_fi_1.webp" alt=""></div>` : ''}<div class="btint"></div><div class="bbar a"></div><div class="bbar b"></div>
+    <div class="btxt"><div class="bst">${'★'.repeat(S.stage.stars || 5)}　${escHtml(S.stage.name)}</div><div class="bnm" style="font-size:min(${(86 / Math.max(3, n)).toFixed(1)}vw,${Math.round(560 / Math.max(3, n))}px,112px)">${escHtml(nm)}</div>${ln ? `<div class="bln">「${escHtml(ln)}」</div>` : ''}</div></div>`;
+  Bgm.duck(true); document.body.appendChild(el); Sound.breakIn();
+  setTimeout(() => { if (el.isConnected && !FX_SKIP) { Sound.breakHit(); shake(true); flash(BOSS_COL[ch.faction] || '#ff2a4d'); } }, 640);
+  await new Promise((r) => { const t0 = Date.now(); el.addEventListener('pointerup', (e) => { e.preventDefault(); e.stopPropagation(); if (Date.now() - t0 > 350) r(); }); const iv = setInterval(() => { if (FX_SKIP || Date.now() - t0 > 2600) { clearInterval(iv); r(); } }, 60); });
+  Bgm.duck(false); el.classList.add('out'); setTimeout(() => el.remove(), 240);
+}
 // カットインに映すキャラの絵:大きい絵(img/face/、512px)があればそれを、なければアイコン(192px)を使う
 const FACE_HI = new Set(['haya_tsugiya', 'hajime_yuragi', 'moto_hakai', 'uro_han', 'rei_sugao', 'kaji_mukae', 'kaji_ima', 'kaji_kokuha', 'mobius', 'tsuru_kyokugan', 'tsuru_mobius', 'zeno_kakezuki', 'zeno_musubime', 'zeno_sakashio', 'kaji', 'tomari', 'mio', 'moyai', 'shio', 'kasumi', 'moto', 'uro', 'hajime', 'rei_open', 'hane', 'yajiri', 'haya', 'tsuru', 'xeno_spirit', 'xeno_body', 'tokibami', 'xa_spirit', 'xa_body', 'kasane', 'emo', 'rizu', 'k_isami', 'k_setsuna', 'k_yuragi', 'awai', 'rei', 'justice', 'tsuru2', 'g_z5', 'yugake', 'k_urei', 'k_hare', 'g_a1', 'g_z3a', 'g_y1', 'g_z3b', 'g_y2', 'g_a2', 'g_a3c', 'g_a4', 'g_z3c', 'g_y3a', 'kaji_shi', 'k_utsuro', 'k_osore', 'g_y3c', 'g_z4', 'g_z2', 'g_a3a', 'g_y4', 'g_y3b', 'g_a3b', 'a_chain', 'a_guard', 'z_wind', 'y_runner', 'y_seer', 'z_mask', 'a_lamp', 'y_archer', 'g_z1']);
 const faceSrc = (id) => (FACE_HI.has(id) ? `img/face/${id}.webp` : `icons/${id}.webp${ICON_REV[id] ? '?r=' + ICON_REV[id] : ''}`);
@@ -5690,6 +5860,13 @@ function actTile(card, foe, h, isBreak) {
 function foeStrip(foe, me, isBreak) {
   return `<span class="fsl">相手の技</span>${HAND_KEYS.map((h) => { const r = actTile(foe, me, h, isBreak); return `<span class="fsi">${HANDS[h].icon}${escHtml(r.name)}・<i class="${r.tcls}">${r.tier}</i></span>`; }).join('')}<span class="fsm">くわしく ▸</span>`;
 }
+// 決着のボタンを出してよいか。S.ended は finale() の初めに立てる。何かの都合で finale() に来なくても、しばらくしたら必ず出す(画面から出られなくならないように)
+function endShown() {
+  if (!S || !S.over) return false;
+  if (S.ended || S.spectate) return true;
+  if (!S.endT) { const me = S; S.endT = setTimeout(() => { if (S === me && !me.ended) { me.ended = true; render(); } }, 15000); }
+  return false;
+}
 // view を渡すと、場のカードの代わりにそのカードを表示する(倒れた直後に、倒れたカードを見せ続けるため)
 function render(view) {
   if (!$('logPanel').classList.contains('hidden')) renderHandStats();   // ログを開いているあいだは、手の集計も更新する
@@ -5718,30 +5895,30 @@ function render(view) {
   $('cpuActs').innerHTML = foeStrip(foe, me, cpu.breakReady);
   $('hands').classList.toggle('breaking', you.breakReady && !busy);
   coopBar();
-  $('retry').classList.toggle('hidden', !S.over);
-  const chainNext = S.over && S.winner === 0 && S.stage && !S.resign ? chainOf(S) : null;
+  const fin = S.over && endShown();   // 決着のボタンは、とどめ・撃破の演出が終わって結果が出るときに出す(先に出ると、結果が分かってしまう)
+  const chainNext = fin && S.winner === 0 && S.stage && !S.resign ? chainOf(S) : null;
   $('chain').classList.toggle('hidden', !chainNext);
   if (chainNext) $('chain').textContent = chainNext.chainLabel || '続けて【始】に挑む';
-  $('resign').classList.toggle('hidden', S.over && !S.spectate);
+  $('resign').classList.toggle('hidden', fin && !S.spectate);
   $('resign').textContent = S.spectate ? '観戦をやめる' : 'リタイア';
-  $('retry').classList.toggle('hidden', !S.over || !!S.spectate);
+  $('retry').classList.toggle('hidden', !fin || !!S.spectate);
   // チュートリアル:終わったら「次はストーリーへ」だけ
   if (S.tutorial || S.tutEnded) {
-    if (S.over) { S.tutEnded = true; S.tutorial = false; tutMark(); $('tutSkip').classList.add('hidden'); }
-    $('tutNext').classList.toggle('hidden', !S.over);
+    if (fin) { S.tutEnded = true; S.tutorial = false; tutMark(); $('tutSkip').classList.add('hidden'); }
+    $('tutNext').classList.toggle('hidden', !fin);
     ['rematch', 'retry', 'toQuest'].forEach((id) => $(id).classList.add('hidden'));
-    document.querySelector('#battle .foot').classList.toggle('endfoot', S.over);
+    document.querySelector('#battle .foot').classList.toggle('endfoot', fin);
     setTimeout(tutTick, 0);
   } else { $('tutNext').classList.add('hidden'); }
   // 終わったあと(ソロ・CPU戦):再戦する/キャラ選択に戻る/クエスト選択に戻る を縦に大きく並べる
-  if (!S.tutEnded) { const solo = MODE === 'solo' && !(S.stage && S.stage.lt), endOk = S.over && !S.spectate && !PVP.on && !S.botFree && !S.coop;
+  if (!S.tutEnded) { const solo = MODE === 'solo' && !(S.stage && S.stage.lt), endOk = fin && !S.spectate && !PVP.on && !S.botFree && !S.coop;
     $('rematch').classList.toggle('hidden', !(endOk && (solo || MODE === 'cpu')));
     $('toQuest').classList.toggle('hidden', !(endOk && solo));
     const nxs = endOk && solo && S.winner === 0 && !S.stage.chainOnly && !chainNext ? nextStageOf(S.stage) : null;
     $('nextStage').classList.toggle('hidden', !nxs);
     if (nxs) $('nextStage').textContent = `次へ:${nxs.st.name} ▶`;
     document.querySelector('#battle .foot').classList.toggle('endfoot', endOk && (solo || MODE === 'cpu')); }
-  $('ltBack').classList.toggle('hidden', !S.over || !!S.spectate || !(S.stage && S.stage.lt));   // ブレイクラッシュ:「もう一度挑む」のほかに、一覧へ戻る道
+  $('ltBack').classList.toggle('hidden', !fin || !!S.spectate || !(S.stage && S.stage.lt));   // ブレイクラッシュ:「もう一度挑む」のほかに、一覧へ戻る道
   $('retry').textContent = S && S.stage && S.stage.lt ? 'もう一度挑む' : MODE === 'pvp' && PVP.rank ? (PVP.rank.over ? 'ランク戦を終える' : '次の試合へ') : 'キャラ選択に戻る';
   // 観戦者の人数(プレイヤーにも見せる)。ホストは自分で数え、相手は相手の知らせを見る
   const fpSp = PVP.on && !S.spectate && pvpFoe() ? Number(pvpFoe().presence.sp) || 0 : 0;
@@ -6118,7 +6295,7 @@ async function strike(side, hand, a, o, isBreak) {
   if (tenJump) { Particles.glassBurst(c.x, c.y, 140, COLORS.crimsonViolet, 13); setTimeout(() => { flash('#5b2bd1'); Particles.glassBurst(c.x, c.y, 60, COLORS.crimsonViolet, 8); }, 320); }
   else if (dealt > 0 || isBreak) Particles.burst(c.x, c.y, isBreak ? 120 : 20 + hits * 12, isBreak ? COLORS.rainbow : mine ? COLORS.gold : COLORS.violet, isBreak ? 12 : 5 + hits);
   // このラリーを戦ったカードのまま描く。倒れたカードは、HPゲージが空になっていくところを見せる
-  render(o.cards); flushLog(); pops(o, big);
+  render(o.cards); flushLog(); pops(o, big, isBreak);
   if (kill) {
     // 降臨:勝ちが決まった瞬間に、報酬(とキャラ解放の抽選)をサーバーに聞いておく。当たっていればプチュンのあとすぐ解放の演出
     if (lastKill && S.stage && S.stage.quest && S.stage.reward && walletOn() && S.soloRun && !S.questReward)
@@ -6131,12 +6308,12 @@ async function strike(side, hand, a, o, isBreak) {
 }
 
 // 与えたダメージ・回復を、数字が浮かぶ演出と、舞台の下に残る一文の両方で見せる
-function pops(o, big) {
+function pops(o, big, isBreak) {
   const lines = [];
   const h = o.hit;
   if (h && h.dmg) {
     const tier = h.half ? 'rainbow' : h.dmg >= 5000 ? 't-gold' : h.dmg >= 3000 ? 't-red' : 't-white';
-    pop(1 - h.side, '-' + h.dmg, 'dmg ' + tier + (big ? ' big' : ''));
+    popDmg(1 - h.side, h.dmg, tier, isBreak);
     Sound.tier(tier, 0.45 * FX.speed + 0.05);
     lines.push(`<div class="dmg">${o.names[1 - h.side]}に<b class="${tier}" data-n="${h.dmg}">0</b>ダメージ!</div>`);
   }
@@ -6355,7 +6532,8 @@ async function entryFx() {
         if (S.stage.bossBgm && Bgm.current() !== S.stage.bossBgm) Bgm.switchTo(S.stage.bossBgm);   // 2階:ボスの曲(★3・★4はLe Cirque du Diable、★5はエモがいつもの★5、リズが黒翼の魔女)
         if (S.stage.bossAura) Aura.start(S.stage.bossAura);   // リズ★5:赤いオーラ
       }
-      await cutin(S.stage.coop ? '共闘降臨' : `${floor}階`, floor === 2 ? `${boss ? dispName(boss.ch) : 'ボス'}降臨` : '門下生3体', floor === 2 ? 'evil' : 'gold', floor === 2 ? 1500 : 900);
+      if (floor === 2 && !S.stage.coop && bossIntroOn(boss)) await bossIntro(boss);   // 降臨のボス
+      else await cutin(S.stage.coop ? '共闘降臨' : `${floor}階`, floor === 2 ? `${boss ? dispName(boss.ch) : 'ボス'}降臨` : '門下生3体', floor === 2 ? 'evil' : 'gold', floor === 2 ? 1500 : 900);
     }
   }
   // 刻練場:新しい層に入ったら、層の番号を出す
@@ -6449,7 +6627,8 @@ async function aftermath(o) {
     if (tf) { const pc = center(panelOf(i)); flash('#8b6cff'); shake(true); Sound.transform(); Particles.burst(pc.x, pc.y, 90, COLORS.violet, 10); await cutin('変身', `${S.teams[i].label}の${tf.text}`, 'violet', 1300); }
     Sound.cue(1);
     if (o.cards[i].summoned) Bgm.switchTo(S.climax ? 'climax' : stageBgmNow());   // 呼び出された子を倒して、元の相手に戻った
-    await cutin(dispName(c.ch), o.cards[i].summoned ? `${S.teams[i].label}が戻ってきた` : `${S.teams[i].label}の次のキャラ`, i === 0 ? 'gold' : 'violet', 900, c.ch, i === 1);
+    if (i === 1 && !o.cards[i].summoned && !(S.stage && S.stage.quest) && bossIntroOn(c)) await bossIntro(c);   // ボスが出てくるとき
+    else await cutin(dispName(c.ch), o.cards[i].summoned ? `${S.teams[i].label}が戻ってきた` : `${S.teams[i].label}の次のキャラ`, i === 0 ? 'gold' : 'violet', 900, c.ch, i === 1);
     if (i === 1) rushStageFx(false);
     const fa = i === 1 && S.stage && S.stage.foeAura;   // 決めた敵が出てきたら、色つきのオーラ(二章ウロ・叛:薄紺)
     if (fa && c.ch.id === fa.id) { flash('#1a2a66'); Aura.start(S.climax ? 'gold' : fa.theme); if (fa.bgm && !S.climax && Bgm.current() !== fa.bgm) Bgm.switchTo(fa.bgm); }   // ウロ・叛:雑魚(幹部)のあいだはいつもの曲、出てきたら Devine Fencer
@@ -6481,6 +6660,7 @@ async function questUnlockFx(ids) {
 // 試合の決着
 async function finale() {
   if (S.dead) return;   // やり直しでやめた試合:結果は出さない
+  S.ended = true;   // ここから決着のボタンを出してよい
   clearTimeout(tickTimer);
   freeze(false);
   if (S.spectate && S.winner == null) return;   // 観戦を途中でやめた(決着していない)
@@ -6553,7 +6733,8 @@ async function finale() {
     }
     const firstClear = S.stage && !SOLO.cleared.includes(S.stage.id);
     if (S.stage) soloClear(S.stage.id);
-    await cutin('勝利', S.stage ? `${S.stage.name} クリア ${score}` : `刻は、あなたの側に確定した ${score}`, 'rainbow', 1900);
+    if (!(await WinScr.open(S.stage ? `${S.stage.name} クリア` : '刻は、あなたの側に確定した', score)))
+      await cutin('勝利', S.stage ? `${S.stage.name} クリア ${score}` : `刻は、あなたの側に確定した ${score}`, 'rainbow', 1900);
     // 刻の回廊の★4・★5:クリアで空間のカケラ(初回は多め)
     if (S.stage && !S.stage.reward && S.soloRun && !S.unlockDone) {   // 称号が解放されるステージ:クリアをサーバーに知らせる
       S.unlockDone = true;
@@ -6571,10 +6752,10 @@ async function finale() {
       } else { n = S.stage.reward[firstClear ? 0 : 1]; total = await shardAdd(n); }
       if (n) {
         log(`${SHARD_NAME} +${n}(${first ? '初回クリア' : 'クリア'}・所持 ${total})`);
-        await cutin(`${SHARD_NAME} +${n}`, `${first ? '初回クリア! ' : ''}所持 ${total}`, 'gold', 1500);
+        if (!WinScr.row(SHARD_NAME, `+${n}`, `${first ? '初回クリア! ' : ''}所持 ${total}`)) await cutin(`${SHARD_NAME} +${n}`, `${first ? '初回クリア! ' : ''}所持 ${total}`, 'gold', 1500);
       } else log(`${SHARD_NAME}:この挑戦は記録できませんでした(所持 ${total})`);
       // 降臨:抽選に当たったら、ボスのキャラが使えるようになる。ガチャの★5と同じ赤いガラスの破片 → ボスの一言 → 仲間になった → 決めゼリフ
-      if (!S.questFxDone) await questUnlockFx(S.questGot || []);   // プチュンのあとに出していなければ、ここで
+      if (!S.questFxDone && (S.questGot || []).length) { await WinScr.done(); await questUnlockFx(S.questGot); }   // プチュンのあとに出していなければ、ここで
     }
     // スタミナの消費と経験値(クリアしたときだけ)
     if (S.stage && S.soloRun && STAM.on && stageStamina(S.stage) && !S.expDone) {
@@ -6585,11 +6766,12 @@ async function finale() {
         if (ACC.profile) ACC.profile.exp = r.exp;
         stamSet({ stamina: r.stamina, max: r.max, exp: r.exp });
         log(`経験値 +${r.exp_got}(Lv.${after}) ・ スタミナ −${stageStamina(S.stage).cost}(残り ${r.stamina}/${r.max})`);
-        if (after > before) { Sound.fanfare(); await cutin(`Lv.${after}`, `レベルアップ! スタミナ最大 ${r.max}`, 'gold', 1600); }
-        else await cutin(`経験値 +${r.exp_got}`, `Lv.${after} ・ ⚡${r.stamina}/${r.max}`, 'plain', 1100);
+        if (after > before) { Sound.fanfare(); if (!WinScr.row('レベルアップ!', `Lv.${after}`, `スタミナ最大 ${r.max}`)) await cutin(`Lv.${after}`, `レベルアップ! スタミナ最大 ${r.max}`, 'gold', 1600); }
+        else if (!WinScr.row('経験値', `+${r.exp_got}`, `Lv.${after} ・ ⚡${r.stamina}/${r.max}`)) await cutin(`経験値 +${r.exp_got}`, `Lv.${after} ・ ⚡${r.stamina}/${r.max}`, 'plain', 1100);
         renderTitleAcc(); renderAcct();
       }
     }
+    if (S.stage) await WinScr.done();   // 勝利の画面を閉じてから、続きの演出へ
     await chainRoll();   // 刻の回廊★5「巻き戻らぬ刻」:50%で、続けてゼノ【適応】に挑める
     if (S.stage && S.stage.story && S.winner === 0) {   // 物語(仮):仲間になる(マスターは最初から使える)。fastJoin は決めたラリー数以内で勝ったときだけ
       const fj = S.stage.fastJoin, jn = S.stage.joinNeed, jOk = !jn || jn.every((id) => S.teams[0].cards.some((c) => c.ch.id === id));   // joinNeed:そのキャラを入れて勝ったときだけ
@@ -6632,9 +6814,10 @@ async function finale() {
     }
     const capTxt = `今日のフリー戦の上限(${FREE_SHARD_CAP}個)`;
     log(n ? `${SHARD_NAME} +${n}(所持 ${total}${free ? `・今日のフリー戦 ${walletOn() ? WAL.freeGot || 0 : freeShardGot()}/${FREE_SHARD_CAP}` : ''})` : `${SHARD_NAME}:${capped ? `${capTxt}に達しているため、もらえません` : S.resign === 'me' || S.forfeit === 1 ? 'リタイア・応答なしの負けのため、もらえません' : !free && S.winner === 0 ? 'レートの記録がない対戦のため、もらえません' : 'レート戦の負けでは、もらえません'}(所持 ${total})`);
-    if (n) await cutin(`${SHARD_NAME} +${n}`, `所持 ${total}${capped ? `・${capTxt}に達しました` : ''}`, 'gold', 1300);
+    if (n) { if (!WinScr.row(SHARD_NAME, `+${n}`, `所持 ${total}${capped ? `・${capTxt}に達しました` : ''}`)) await cutin(`${SHARD_NAME} +${n}`, `所持 ${total}${capped ? `・${capTxt}に達しました` : ''}`, 'gold', 1300); }
     else if (capped) await cutin(`${capTxt}`, 'レート戦なら、まだもらえます', 'plain', 1300);
   }
+  await WinScr.done();
   if (MODE === 'pvp' && PVP.rank && !S.spectate) await rankSeriesFx(S);
   const res = rating && await rating;
   if (res) {
@@ -7608,8 +7791,10 @@ function askResign() {
   if (canRetry) $('rsRetry').onclick = () => { $('sheet').classList.add('hidden'); retryMatch(); };
 }
 // 再挑戦:今の対戦をやめて、同じチーム・同じ相手・同じ設定で最初から始める(記録には残さない)
+let RETRYING = false;
 function retryMatch() {
   if (!LAST_MATCH) return;
+  RETRYING = true;
   if (S) { S.over = true; S.dead = true; }   // dead:前の試合の残りの演出・結果を出さない
   clearTimeout(tickTimer); freeze(false);
   const { mine, theirs, foeLabel, opt } = LAST_MATCH;
@@ -8481,6 +8666,7 @@ function guideTick() {
   const tip = $('tutTip'), vis = (id) => !$(id).classList.contains('hidden'), st = STAGES.find((x) => x.id === TUT_STAGE);
   if (S && S.tutorial) return;   // 練習バトルの中は tutTick が出す
   if (vis('battle') && S && S.stage && S.stage.id === TUT_STAGE) {
+    if (S.over && !endShown()) { tip.classList.add('hidden'); return; }
     if (S.over) {
       if (S.winner === 0) { TUT_GUIDE = 'end'; tutPoint($('toQuest'), 'クリア!基本はばっちり。地図に戻って、次のステージへ進もう'); }
       else tutPoint($('rematch'), 'おしい!「再戦する」で、もう一度挑もう');
@@ -11412,7 +11598,7 @@ let LAST_MATCH = null;   // 再挑戦用:直前に始めた対戦の中身
 // 試合の前の読み込み:両チームのキャラの大きい絵(カットイン・BREAKの映り込み)と、技名などの太い字。
 // 0.25秒で終わらなければ「読み込み中」を出す。長くても8秒で打ち切って始める
 async function preloadMatch(S) {
-  const srcs = new Set(), glass = new Set(), words = new Set([BREAK_NAME, '確定刻が重なる開戦観戦撃破一本取られた相打ち勝利敗北引き分け体目次のキャラ']);
+  const srcs = new Set(), glass = new Set(), words = new Set([BREAK_NAME, '確定刻が重なる開戦観戦撃破一本取られた相打ち勝利敗北引き分け体目次のキャラ0123456789 HIT!、止まっている']);
   for (const t of S.teams) for (const c of t.cards) {
     const ch = c.ch, b = ICON_ALIAS[ch.id] || ch.id;
     if (ICON_IDS.has(b)) srcs.add(faceSrc(b));
@@ -11448,8 +11634,10 @@ async function startMatch(mine, theirs, foeLabel, opt = {}) {
   }
   await chainsDone();   // 前の試合の演出が残っていたら、飛ばして終わるのを待つ(素早いやり直しで演出が二重にならないように)
   LAST_MATCH = { mine, theirs, foeLabel, opt };
+  WinScr.close();
   S = newMatch(mine, theirs);
   const me = S;
+  S.retry = RETRYING; RETRYING = false;   // 「再戦する」「再挑戦」から来た
   S.teams[1].label = foeLabel;
   if (opt.label0) S.teams[0].label = opt.label0;
   S.spectate = !!opt.spectate;
@@ -11493,7 +11681,10 @@ async function startMatch(mine, theirs, foeLabel, opt = {}) {
   await preloadMatch(S);   // 出てくるキャラの絵と太い字を先に読み込む(カットインで抜けないように)
   Sound.cue(2);
   const bossCh = (id) => (S.teams[1].cards.find((c) => c.ch.id === id) || active(S.teams[1])).ch;   // 登場のカットインに出すボス
-  if (S.stage && S.stage.id === 'x5') {
+  if (bossIntroOn(active(S.teams[1])) && !S.stage.quest) {   // ★5のボスが最初から出てくるステージ:画面いっぱいの登場
+    clearTimeout(tickTimer);
+    await bossIntro(active(S.teams[1]), S.stage.id === 'k5' ? 'ここが、始まりだ' : '');
+  } else if (S.stage && S.stage.id === 'x5') {
     Sound.breakIn();
     await cutin(nameOf(active(S.teams[1])), '始まりの前', 'evil', 1500, active(S.teams[1]).ch, true);
   } else if (S.stage && S.stage.id === 'k5') {
@@ -11796,6 +11987,12 @@ init();
   #dotBattle .scene { position: relative; flex: 0 0 64%; overflow: hidden; background: #0a1020; }
   #dotBattle .world { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 0 0; will-change: transform; }
   #dotBattle .bg { position: absolute; left: -15%; top: -12%; width: 130%; height: 124%; background: url(bg/tower.webp) center 30%/cover; filter: brightness(.62) saturate(.95); }
+  #dotBattle .amb { position: absolute; left: -15%; top: -12%; width: 130%; height: 124%; pointer-events: none; }   /* 舞台の空気(水のきらめき・灯り・花びら・破片) */
+  /* 自分のHPが25%以下:舞台のふちが赤く脈打つ */
+  #dotBattle .danger { position: absolute; inset: 0; z-index: 16; pointer-events: none; display: none; background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 58%, rgba(255,0,34,.62) 100%); }
+  #dotBattle .danger.on { display: block; animation: dangerP 1s ease-in-out infinite alternate; }
+  @keyframes dangerP { from { opacity: .3; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #dotBattle .danger.on, #battle #hands.breaking button:not(:disabled), #tstop.on { animation: none; } }
   #dotBattle .haze { position: absolute; left: -15%; top: -12%; width: 130%; height: 124%; background: linear-gradient(180deg, rgba(10,20,50,.15), rgba(5,8,18,0) 50%, rgba(5,8,18,.55)); pointer-events: none; }
   #dotBattle .plat { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
   #dotBattle .plat svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -11928,10 +12125,10 @@ function makeDotBattle() {
   let EMB = null;   // 本物の試合に埋め込んでいるとき:{ dmg, effects(i) }。計算は本物、見せ方だけここで出す
   const sleep2 = (ms) => new Promise((r) => setTimeout(r, ms));
   const root = document.createElement('section'); root.id = 'dotBattle';
-  root.innerHTML = `<div class="app"><div class="scene"><div class="world"><div class="bg"></div><div class="plat" id="dbPlatF"></div><div class="plat" id="dbPlatM"></div>
+  root.innerHTML = `<div class="app"><div class="scene"><div class="world"><div class="bg"></div><canvas class="amb"></canvas><div class="plat" id="dbPlatF"></div><div class="plat" id="dbPlatM"></div>
     <div class="shadow" id="dbShF"></div><div class="shadow" id="dbShM"></div>
     <div class="mon noflip" id="dbFoe"><div class="inner"><img id="dbImgF" alt=""></div></div><div class="mon" id="dbMe"><div class="inner"><img id="dbImgM" alt=""></div></div><div class="haze"></div></div>
-    <canvas class="dfx"></canvas><div class="hands" id="dbHM"></div><div class="hands" id="dbHF"></div>
+    <canvas class="dfx"></canvas><div class="danger"></div><div class="hands" id="dbHM"></div><div class="hands" id="dbHF"></div>
     <div class="box" id="dbBoxF"><div class="row"><span class="nm">ゼノ</span><span class="lv">刻 ★5</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillF"></div></div></div><div class="hpnum" id="dbNumF"></div><div class="prow"><div class="pips" id="dbPipF"><i></i><i></i><i></i></div><div class="sts" id="dbStF"></div></div></div>
     <div class="box" id="dbBoxM"><div class="row"><span class="nm">カジ</span><span class="lv">刻 ★3</span></div><div class="gauge"><b>HP</b><div class="track"><div class="fill" id="dbFillM"></div></div></div><div class="hpnum" id="dbNumM"></div><div class="prow"><div class="pips" id="dbPipM"><i></i><i></i><i></i></div><div class="sts" id="dbStM"></div></div></div>
     </div><div class="ui"><div class="fstrip" id="dbFS" role="button" tabindex="0"></div><div class="msg"><span id="dbTxt"></span></div>
@@ -12004,6 +12201,53 @@ function makeDotBattle() {
   const cam = { x: 0, y: 0, s: 1, tx: 0, ty: 0, ts: 1, idle: 1, sp: .08, sh: 0, sk: 0 };
   const focus = (k, s, ms) => { const p = POS[k]; cam.tx = p.x * W(); cam.ty = (p.y - .2) * H(); cam.ts = s; cam.idle = 0; cam.sp = ms ? 16 / ms : .12; };
   const home = () => { cam.tx = W() / 2; cam.ty = H() / 2; cam.ts = 1; cam.idle = 1; cam.sp = .06; };
+  // ===== 舞台の空気:背景の絵ごとに、水のきらめき・灯りのゆらぎ・花びら・浮かぶ破片を足す(キャラの後ろ) =====
+  // 位置は背景の絵(1024×1024)の中の割合。glow 灯り[x,y,大きさ,色,強さ,速さ]・spark きらめき[x0,y0,x1,y1,数,色]・mote 光の粒[数,色]・blow 風に乗るもの[数,色の一覧,大きさ,速さ]・beam 光の筋[x,y,長さ,太さ,角度,色]・shard 浮かぶ破片[数]・bolt 稲妻[x,y の一覧]・bird 鳥[数]
+  const AMB = {
+    anchor_gate: { glow: [[.307, .33, .075, '255,190,90', .8, 7], [.69, .33, .075, '255,190,90', .8, 6.1], [.605, .315, .17, '255,214,130', .5, 1.1]], spark: [[.4, .355, .62, .43, 12, '255,226,150']], mote: [22, '255,214,140'], bird: 2 },
+    anchor_harbor: { glow: [[.925, .12, .2, '255,226,150', .5, 1]], spark: [[.32, .29, .99, .365, 26, '255,232,170']], mote: [18, '255,220,150'], bird: 3 },
+    arrow_cliff: { glow: [[.5, .27, .3, '255,150,150', .22, .8]], blow: [34, ['255,120,110', '255,225,215', '255,70,80'], 9, 1.25], mote: [8, '255,200,170'] },
+    arrow_field: { blow: [36, ['255,70,45', '255,150,60', '255,210,90'], 10, 1], glow: [[.88, .16, .07, '255,190,90', .6, 6]], mote: [8, '255,200,130'] },
+    clock_tower: { beam: [[.86, .02, .75, .1, 2.35, '255,232,170'], [.72, .0, .7, .07, 2.4, '255,232,170'], [.95, .1, .6, .06, 2.3, '255,240,200']], mote: [26, '255,232,170'], glow: [[.375, .2, .16, '255,205,110', .28, 1.3]] },
+    corridor: { glow: [[.5, .365, .2, '255,240,255', .55, 1.2], [.1, .25, .09, '255,225,170', .4, 2.2], [.9, .25, .09, '255,225,170', .4, 1.9]], mote: [24, '255,235,255'], spark: [[.35, .45, .65, .8, 10, '255,245,255']] },
+    village_ch2: { beam: [[.95, .0, .8, .1, 2.45, '255,255,220'], [.8, .0, .7, .07, 2.5, '255,255,220']], blow: [32, ['255,205,225', '255,240,246', '255,165,205'], 8, .75], mote: [8, '255,255,210'] },
+    zero_temple: { beam: [[.82, .04, .8, .1, 2.2, '190,215,255'], [.68, .02, .7, .07, 2.3, '190,215,255']], glow: [[.822, .05, .13, '220,235,255', .6, 1]], mote: [20, '170,215,255'] },
+    zero_void: { glow: [[.505, .225, .27, '190,130,255', .5, 1.2], [.5, .47, .4, '220,120,255', .28, .9]], spark: [[.02, .455, .98, .48, 16, '240,190,255'], [.6, .5, .98, .75, 8, '225,170,255']], shard: 14, bolt: [[.09, .14], [.9, .18]], mote: [12, '205,160,255'] },
+  };
+  let ambN = 0, ambK = '', ambIt = null, ambCv = null, ambG = null, ambBolt = null; const ambSp = {}, rnd = Math.random;
+  // ぼんやり光る丸の絵(色ごとに1回だけ作って使い回す)
+  const ambGlow = (c) => { if (ambSp[c]) return ambSp[c]; const e = document.createElement('canvas'); e.width = e.height = 64; const x = e.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, `rgba(${c},1)`); gr.addColorStop(.35, `rgba(${c},.45)`); gr.addColorStop(1, `rgba(${c},0)`); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return (ambSp[c] = e); };
+  function ambMake(A) {
+    const it = { spark: [], mote: [], blow: [], shard: [], bird: [] };
+    for (const [x0, y0, x1, y1, n, c] of A.spark || []) for (let i = 0; i < n; i++) it.spark.push({ x: x0 + rnd() * (x1 - x0), y: y0 + rnd() * (y1 - y0), p: rnd() * 6.28, v: 1.4 + rnd() * 2.4, w: .035 + rnd() * .05, c });
+    if (A.mote) for (let i = 0; i < A.mote[0]; i++) it.mote.push({ x: rnd(), y: rnd(), p: rnd() * 6.28, v: .008 + rnd() * .018, r: .006 + rnd() * .009, c: A.mote[1] });
+    if (A.blow) for (let i = 0; i < A.blow[0]; i++) it.blow.push({ x: rnd() * 1.3, y: rnd(), p: rnd() * 6.28, v: (.06 + rnd() * .09) * A.blow[3], s: A.blow[2] * (.6 + rnd() * .8), c: A.blow[1][rnd() * A.blow[1].length | 0] });
+    for (let i = 0; i < (A.shard || 0); i++) it.shard.push({ x: rnd(), y: .06 + rnd() * .5, p: rnd() * 6.28, v: .25 + rnd() * .5, s: 8 + rnd() * 20, k: Array.from({ length: 4 }, (_, j) => [Math.cos(j * 1.57 + rnd()) * (.5 + rnd() * .5), Math.sin(j * 1.57 + rnd()) * (.7 + rnd() * .6)]) });
+    for (let i = 0; i < (A.bird || 0); i++) it.bird.push({ x: rnd() * 1.4 - .2, y: .06 + rnd() * .12, p: rnd() * 6.28, v: .018 + rnd() * .014, s: 5 + rnd() * 3 });
+    return it;
+  }
+  function drawAmb(t) {
+    if (!EMB) return;
+    ambCv = ambCv || q('canvas.amb'); const url = q('.bg').dataset.url || '', key = url.replace(/^.*\/|\.webp$/g, ''), A = AMB[key];
+    if (!A || FXQ.low || FX.short || REDUCE) { if (ambK) { ambK = ''; ambCv.width = 1; } return; }
+    const bw = W() * 1.3, bh = H() * 1.24, k = .8;
+    if (ambK !== key || ambCv.width !== Math.round(bw * k) || ambCv.height !== Math.round(bh * k)) { ambCv.width = Math.round(bw * k); ambCv.height = Math.round(bh * k); ambG = ambCv.getContext('2d'); if (ambK !== key) { ambIt = ambMake(A); ambBolt = null; } ambK = key; }
+    const a = ambG, s = Math.max(bw, bh) * k, ox = (bw * k - s) / 2, oy = (bh * k - s) * .3, X = (u) => ox + u * s, Y = (v) => oy + v * s, dt = 1 / 30;
+    a.setTransform(1, 0, 0, 1, 0, 0); a.clearRect(0, 0, ambCv.width, ambCv.height); a.globalCompositeOperation = 'lighter';
+    for (const [x, y, len, th, ang, c] of A.beam || []) { a.save(); a.globalAlpha = .26 + .16 * Math.sin(t * .8 + x * 9); a.translate(X(x), Y(y)); a.rotate(ang); a.drawImage(ambGlow(c), -len * s * .12, -th * s / 2, len * s * 1.25, th * s); a.restore(); }
+    for (const [x, y, r, c, al, v] of A.glow || []) { const w = al * (.62 + .25 * Math.sin(t * v) + .13 * Math.sin(t * v * 2.7 + 1)); a.globalAlpha = Math.max(0, w); a.drawImage(ambGlow(c), X(x) - r * s, Y(y) - r * s, r * 2 * s, r * 2 * s); }
+    for (const p of ambIt.spark) { const w = Math.sin(t * p.v + p.p); if (w <= 0) continue; a.globalAlpha = w * w * .95; const pw = p.w * s; a.drawImage(ambGlow(p.c), X(p.x) - pw, Y(p.y) - pw * .2, pw * 2, pw * .4); a.drawImage(ambGlow('255,255,255'), X(p.x) - pw * .3, Y(p.y) - pw * .1, pw * .6, pw * .2); }
+    for (const p of ambIt.mote) { p.y -= p.v * dt; if (p.y < -.02) { p.y = 1.02; p.x = rnd(); } const r = p.r * s * 1.7; a.globalAlpha = .55 + .4 * Math.sin(t * 1.6 + p.p); a.drawImage(ambGlow(p.c), X(p.x + .015 * Math.sin(t * .7 + p.p)) - r, Y(p.y) - r, r * 2, r * 2); }
+    a.globalCompositeOperation = 'source-over';
+    for (const p of ambIt.blow) { p.x -= p.v * dt; p.y += (.018 + .03 * Math.sin(t * 1.4 + p.p)) * dt; if (p.x < -.06) { p.x = 1.06; p.y = rnd() * .95; } a.save(); a.globalAlpha = .85; a.translate(X(p.x), Y(p.y)); a.rotate(t * 1.8 + p.p); a.scale(1, .35 + .65 * Math.abs(Math.cos(t * 2.3 + p.p))); a.fillStyle = `rgb(${p.c})`; a.beginPath(); a.ellipse(0, 0, p.s * k * .9, p.s * k * .45, 0, 0, 6.28); a.fill(); a.restore(); }
+    for (const p of ambIt.shard) { a.save(); a.translate(X(p.x + .012 * Math.sin(t * .4 + p.p)), Y(p.y + .018 * Math.sin(t * p.v + p.p))); a.rotate(t * p.v * .4 + p.p); a.scale(Math.cos(t * p.v + p.p), 1); a.beginPath(); p.k.forEach(([x, y], j) => (j ? a.lineTo(x * p.s, y * p.s) : a.moveTo(x * p.s, y * p.s))); a.closePath(); a.globalAlpha = .32; a.fillStyle = '#c9b0ff'; a.fill(); a.globalAlpha = .85; a.strokeStyle = '#efe4ff'; a.lineWidth = 1.2; a.stroke(); a.restore(); }
+    for (const p of ambIt.bird) { p.x += p.v * dt; if (p.x > 1.15) { p.x = -.15; p.y = .06 + rnd() * .12; } const f = Math.sin(t * 5 + p.p) * p.s * .5, x = X(p.x), y = Y(p.y); a.globalAlpha = .75; a.strokeStyle = '#3a2540'; a.lineWidth = 1.6; a.lineCap = 'round'; a.beginPath(); a.moveTo(x - p.s, y - f); a.quadraticCurveTo(x - p.s * .4, y - p.s * .35, x, y); a.quadraticCurveTo(x + p.s * .4, y - p.s * .35, x + p.s, y - f); a.stroke(); }
+    if (A.bolt) {   // ときどき、雲の中で稲妻
+      if (!ambBolt && rnd() < .008) { const [x, y] = A.bolt[rnd() * A.bolt.length | 0], pt = [[x, y - .1]]; for (let j = 1; j < 8; j++) pt.push([pt[j - 1][0] + (rnd() - .5) * .07, pt[j - 1][1] + .035]); ambBolt = { t, pt, x, y }; }
+      if (ambBolt) { const e = t - ambBolt.t, al = e < .06 ? 1 : e < .12 ? .2 : e < .2 ? .9 : 1 - (e - .2) / .35; if (al <= 0) ambBolt = null; else { a.globalCompositeOperation = 'lighter'; a.globalAlpha = al * .55; a.drawImage(ambGlow('190,140,255'), X(ambBolt.x) - .2 * s, Y(ambBolt.y) - .2 * s, .4 * s, .4 * s); a.globalAlpha = al; a.strokeStyle = '#f2e6ff'; a.lineWidth = 2; a.beginPath(); ambBolt.pt.forEach(([x, y], j) => (j ? a.lineTo(X(x), Y(y)) : a.moveTo(X(x), Y(y)))); a.stroke(); } }
+    }
+    a.globalAlpha = 1; a.globalCompositeOperation = 'source-over';
+  }
   const camShake = (px, ms) => { cam.sh = px; cam.sk = px / (ms / 16); };
   let parts = [], rings = [], slashes = [];
   const t0 = performance.now();
@@ -12022,6 +12266,7 @@ function makeDotBattle() {
     const tx = clampT(w / 2 - (cam.x + ix) * s + sx, w - 1.15 * w * s, .15 * w * s), ty = clampT(h / 2 - (cam.y + iy) * s + sy, h - 1.12 * h * s, .12 * h * s);
     world().style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
     bob('dbMe', t, 1.9, .010, 0); bob('dbFoe', t, 2.4, .012, 1.3);
+    if (!FROZEN && (ambN = (ambN + 1) % 2) === 0) drawAmb(t);
     g.clearRect(0, 0, w, h); g.globalCompositeOperation = 'lighter';
     rings = rings.filter((r) => { r.t += 1 / 60; const k = r.t / r.d; if (k > 1) return false; const p = toScreen(r.x, r.y); g.strokeStyle = `rgba(${r.c},${1 - k})`; g.lineWidth = r.lw * (1 - k) + 1; g.beginPath(); g.ellipse(p.x, p.y, r.r * k, r.r * k * r.fl, 0, 0, Math.PI * 2); g.stroke(); return true; });
     slashes = slashes.filter((sl) => { sl.t += 1 / 60; const k = sl.t / sl.d; if (k > 1) return false; const p = toScreen(sl.x, sl.y), len = sl.len * Math.min(1, k * 4), a = 1 - Math.max(0, (k - .35) / .65); g.save(); g.translate(p.x, p.y); g.rotate(sl.ang);
@@ -12709,6 +12954,7 @@ function makeDotBattle() {
       if (t.breakReady) EMB.brk[i] = true;   // BREAKがたまった:技を打つまで◇3つ+「BREAK!」のまま
       const st0 = D.st[i]; D.max[i] = card.max; D.st[i] = EMB.brk[i] ? 3 : Math.min(t.streak, 3); if (!now && D.st[i] > st0 && fx2On()) this.embPip(i, st0, D.st[i]); const was = D.hp[i]; D.hp[i] = Math.max(0, card.hp);
       this.embBrk(i);
+      if (!i) q('.danger').classList.toggle('on', card.hp > 0 && card.hp <= card.max * .25 && !(S && S.over));
       if (now || shown[i] === D.hp[i]) { shown[i] = D.hp[i]; setHud(); } else if (was !== D.hp[i] || shown[i] !== D.hp[i]) drain(i);
     },
     // 「BREAK!」の虹の文字(連勝の◇の右)
@@ -12734,6 +12980,7 @@ function makeDotBattle() {
       await sleep2(180); home();
     },
     sigHand(i, hand) { return !!sigOf(i, hand); },
+    sigLine(ch) { const id = ICON_ALIAS[ch.id] || ch.id; return { kaji: '止まれ。……一瞬でいい', p_xeno: '失くしたものは、もう数えない', p_xeno_adapt: '失くしたものは、もう数えない' }[ch.id] || (SIGFX[ch.id] || SIGFX[id] || {}).line || ''; },   // 勝利の画面の一言に使う
     embClash() { return clash(); },
     embFaint(i) { return faint(i); },
     // 出した手:それぞれのキャラの頭の横に出す(舞台が小さくても札にかぶらないように、絵の位置から決める)
@@ -12757,8 +13004,8 @@ function makeDotBattle() {
     },
   };
 }
-// ===== 新しい見せ方(fx2):手のぶつかり合い・◇が灯る・BREAKのひび(試作。FX2_PUBLIC が false のあいだはマスターか ?fx2 だけ) =====
-const FX2_PUBLIC = false, FX2_URL = /[?&]fx2\b/.test(location.search);
+// ===== 新しい見せ方(fx2):手のぶつかり合い・◇が灯る・BREAKのひび(みんなに公開。止めたいときは FX2_PUBLIC を false に) =====
+const FX2_PUBLIC = true, FX2_URL = /[?&]fx2\b/.test(location.search);
 const fx2On = () => (FX2_PUBLIC || FX2_URL || window.FX2_FORCE || IS_MASTER) && !REDUCE && !FX.short;
 // 手のドット絵(オーナーが選んだデザイン)。1文字=1粒:0 ふち・1〜3 肌(明るい→影)・4,5 袖・6,7 袖口の線。行は / で区切る
 const HAND_PX = { rock: '...........00..000..../.......000022002120.../.....002321112211130../....0211121111111130../..000111131111211130../.0111211131111211130../01111311113111333330../01111131113233111130../022111311132111111130./0131113112311111111130/0113223223311112221130/0113333333332223322110/0111222222223322322110/0111112222232211132120/0111111122231111111130/0211111112321111111130/.01111111121111111130./.0211111111111111120../..011111111111111130../..02111111111111130.../...031111111111130..../....0000000000000...../.....06666666660....../.....07777777770....../.....05444444440....../.....05444444440....../.....05444444440....../.....05444444440....../.....00000000000......', scissors: '.......0......../......020....00./.....02130..0130/.....02120.02120/.....02120.01130/......0110.01130/......011302110./......011302110./....00011301120./..0021311201120./.02311121111130./021121132221130./011122232113130./023123111111330./012223111221130./011232333321110./011122221132110./021111221111110./.01111121111130./.0111111111110../..011111111130../...0000000000.../...066666660..../...077777770..../...054444440..../...054444440..../...054444440..../...054444440..../...000000000....', paper: '.........0........../.....0..010........./....02001130.00...../...0110011300130..../...0113011301130..../.000113011301130..../013011201130110...../012011201130110...../011001201131120...../011301201131120...../011201121131120..00./.0112111111113000110/.0111111111113011110/.0111111111113111130/.011111111111111130./.01111111111111130../.0111111111111130.../.011111111111120..../..01111111111130..../..0111111111120...../...01111111120....../....000000000......./....066666660......./....077777770......./....054444440......./....054444440......./....054444440......./....054444440......./....000000000.......' };
@@ -12967,7 +13214,7 @@ function dotParty() {
   stsClip(); fitBattle();
 }
 function dotSync(view) {
-  const over = !!(S && S.over && !S.spectate && !$('battle').classList.contains('hidden'));
+  const over = !!(S && S.over && endShown() && !S.spectate && !$('battle').classList.contains('hidden'));
   if (over !== document.body.classList.contains('match-over')) { document.body.classList.toggle('match-over', over); if (over) setTimeout(() => { const f = document.querySelector('#battle .foot'); if (f && f.getBoundingClientRect().bottom > innerHeight) f.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, 200); }
   const cs = view || (S ? [active(S.teams[0]), active(S.teams[1])] : []), use = dotUsable(cs);
   if (use !== DOTX.on) { DOTX.on = use; document.body.classList.toggle('dot-on', use); if (use) { dotDb().embOpen($('battle'), $('result'), { dmg: 0, effects: (i) => statusList(S.teams[i], DOTX.bound[i] || active(S.teams[i])).map((x) => ({ s: x.s, k: x.k })) }); DOTX.bound = [null, null]; } else if (DOTX.db) DOTX.db.embClose(); }
@@ -12986,11 +13233,18 @@ function dotSync(view) {
     else dotDb().embHud(i, c, S.teams[i]);
   });
 }
+// BREAKがたまって手を選ぶあいだ:舞台の時間を止める(灰色・動きも止まる)。手のボタンだけが虹に光る
+{ const f0 = freeze; freeze = function (v) { f0(v); if (DOTX.db) DOTX.db.embHalt(!!v && DOTX.on && !!S && S.teams.some((t) => t.breakReady)); }; }
+function tstopSync() {
+  let e = $('tstop'); const on = !!(DOTX.on && frozen && S && !S.over && !S.spectate && S.teams[0].breakReady && $('hands').classList.contains('breaking'));
+  if (!e) { if (!on) return; e = document.createElement('div'); e.id = 'tstop'; e.textContent = '刻が、止まっている'; $('dotBattle').appendChild(e); void e.offsetWidth; }
+  e.classList.toggle('on', on);
+}
 const DOT_PW = (rate, dmg) => (!dmg ? 0 : rate >= RATE.max ? 4 : rate >= RATE.huge ? 3 : rate >= RATE.big ? 2 : 1);
 // キャラ選択:陣営ボーナスの一言を、見出し「出す順に3枚選ぶ」の横に移す(1行へらす)
 { const h = $('pickTitle') && $('pickTitle').parentNode, bn = $('bonusNote'); if (h && bn) h.appendChild(bn); }
 // 画面の描き直しのたびに、舞台も合わせる
-{ const f0 = render; render = function (view) { f0(view); try { dotSync(view); } catch (e) { console.error(e); } }; }
+{ const f0 = render; render = function (view) { f0(view); try { dotSync(view); tstopSync(); } catch (e) { console.error(e); } }; }
 // 出した手:両方の頭の上に手を出す。あいこならぶつかり合い
 { const f0 = spin; spin = async function (hand, cpuHand, heat, reach) {
   if (DOTX.on && fx2On()) {   // 新しい見せ方:振って→出して→ぶつかる
